@@ -1,6 +1,7 @@
 // Einstellungs-Schema: Neue Einstellungen hier ergänzen – der Admin-Bereich
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
+  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['leek', 'TheLeek'], ['tsv', 'TSV']], default: 'leek' },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: '1vs1 im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'badgePopups', label: 'Abzeichen-Pop-ups', hint: 'Einblendung beim Freischalten (Abzeichen werden immer gesammelt)', type: 'toggle', default: true },

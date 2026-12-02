@@ -1,7 +1,7 @@
 // Höher 41 – Tiefer 26: Mehrspieler an einem Gerät. Über die obere ODER unter die untere Grenze werfen – sonst raus.
 import { h, icon, segmented, stepper, toast } from '../ui.js';
 import { sound } from '../sound.js';
-import { store, uid } from '../store.js';
+import { store, uid, resume } from '../store.js';
 import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
 
 const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
@@ -88,7 +88,7 @@ export default {
       if (alive().length <= 1) return winner();
       nextPlayer();
       render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      document.getElementById('app').scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function back() {
@@ -135,6 +135,7 @@ export default {
           h('div', { class: 'hl-mode' }, segmented([['darts', '3 Darts'], ['sum', 'Summe']], mode, v => { mode = v; darts = []; digits = ''; render(); })),
           input,
           historyCard())));
+      resume.save({ type: 'game', gameId: 'hilo', label: `Höher/Tiefer: ${st.players.map(x => x.name).join(', ')} – Runde ${st.round}`, data: { st, mode, startedAt } });
     }
 
     function historyCard() {
@@ -148,6 +149,7 @@ export default {
 
     function winner() {
       phase = 'result';
+      resume.clear();
       const w = alive()[0];
       const run = { id: uid(), date: Date.now(), players: st.players.map(x => x.name), winner: w?.name, rounds: st.round, turns: st.log.length, durationMs: Date.now() - startedAt };
       store.log('hiloGames', run);
@@ -172,7 +174,11 @@ export default {
       if (phase !== 'play' || mode !== 'sum') return;
       if (/^\d$/.test(e.key)) { e.preventDefault(); if ((digits + e.key).length <= 3 && Number(digits + e.key) <= 180) { digits = (digits + e.key).replace(/^0+(?=\d)/, ''); render(); } }
     });
-    setup();
+    if (ctx.resume) {
+      st = ctx.resume.st; mode = ctx.resume.mode || mode; startedAt = ctx.resume.startedAt || Date.now();
+      hist = []; darts = []; digits = ''; fx = null; phase = 'play';
+      render();
+    } else setup();
   },
   summary(data) {
     return { value: `Sieger: ${data.winner ?? '–'}`, note: `${data.rounds} Runden · ${data.players} Spieler`, bad: null };

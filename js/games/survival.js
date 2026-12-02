@@ -3,7 +3,7 @@ import { h, icon, pick, pct, fmtDuration, stepper } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys } from '../board.js';
 import { checkoutPath, checkablePool } from '../checkouts.js';
-import { store, uid } from '../store.js';
+import { store, uid, resume } from '../store.js';
 import { svLives } from '../settings.js';
 
 export const DIFFICULTIES = {
@@ -200,11 +200,13 @@ export default {
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !snapshot, onClick: undo }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: gameOver }, 'Aufgeben')))));
+      resume.save({ type: 'game', gameId: 'survival', label: `Leek Survival ${DIFFICULTIES[diff].label} – Runde ${st.round}`, data: { st, diff, startedAt } });
     }
 
     function gameOver() {
       if (phase !== 'play') return;
       phase = 'result';
+      resume.clear();
       const prev = runsOf(diff).at(-1);
       const best = bestOf(diff);
       const total = st.ok + st.fail;
@@ -247,7 +249,11 @@ export default {
         else if (e.key === 'Backspace') { e.preventDefault(); undo(); }
       }
     });
-    ctx.leek ? start() : setup();
+    if (ctx.resume) {
+      diff = ctx.resume.diff; st = ctx.resume.st; startedAt = ctx.resume.startedAt || Date.now();
+      engine = makeTaskEngine(diff); phase = 'play'; flash = { ok: true, msg: 'Spielstand wiederhergestellt' };
+      render();
+    } else ctx.leek ? start() : setup();
   },
   summary(data) {
     return { value: `Runde ${data.highestRound}`, note: `${DIFFICULTIES[data.difficulty]?.label ?? ''} · ${data.quote}% · ${data.record ? 'Rekord!' : `${data.livesLost} Leben verloren`}`, bad: null };

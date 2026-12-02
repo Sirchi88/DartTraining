@@ -86,3 +86,11 @@ export const store = {
 };
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// Laufendes Spiel sichern (z. B. 1vs1 über Nacht) – eigener Speicherplatz, wird bei jedem Zug überschrieben
+const RESUME_KEY = 'leek-darttraining-resume';
+export const resume = {
+  save(obj) { try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...obj, savedAt: Date.now() })); } catch { /* voll */ } },
+  get() { try { return JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch { return null; } },
+  clear() { try { localStorage.removeItem(RESUME_KEY); } catch { /* egal */ } },
+};

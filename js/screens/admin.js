@@ -39,6 +39,7 @@ export function renderAdmin({ onBack }) {
     const onChange = v => {
       update({ [f.key]: v });
       if (f.key === 'sound') { sound.setEnabled(v); if (v) sound.play('hit'); }
+      if (f.key === 'theme') applyTheme(v);
       // z. B. Range-Grenzen getauscht → neu zeichnen
       if (store.settings[f.key] !== v) render();
     };
@@ -171,4 +172,9 @@ function quizCard() {
   }
   loadQuiz().then(d => { data = JSON.parse(JSON.stringify(d)); paint(); }).catch(() => { card.replaceChildren(h('h3', {}, 'Quiz-Fragen'), h('p', { class: 'muted' }, 'Fragen konnten nicht geladen werden.')); });
   return card;
+}
+
+export function applyTheme(t) {
+  if (t === 'tsv') document.documentElement.dataset.theme = 'tsv'; else delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'tsv' ? '#0F1113' : '#121612');
 }

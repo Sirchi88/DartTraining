@@ -2,7 +2,7 @@
 import { h, icon, fmtDuration, segmented } from '../ui.js';
 import { sound } from '../sound.js';
 import { checkoutPath, BOGEYS } from '../checkouts.js';
-import { store, uid } from '../store.js';
+import { store, uid, resume } from '../store.js';
 import { pathKeys } from '../board.js';
 
 export const VARIANTS_121 = {
@@ -150,10 +150,12 @@ export default {
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !st.history.length, onClick: () => { game.undo(); flash = ''; render(); } }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: finish }, 'Fertig')))));
+      resume.save({ type: 'game', gameId: 'l121', label: `121 ${VARIANTS_121[variant].label}${variant === 'grob' ? ` (${grobMax} Darts)` : ''} – bei ${st.n}`, data: { variant, grobMax, st: { ...st, history: [] }, startedAt } });
     }
 
     function finish() {
       phase = 'result';
+      resume.clear();
       const st = game.st;
       const prevBest = Math.max(0, ...store.list('l121Runs').filter(r => r.variant === variant).map(r => r.highest || 0));
       const run = { id: uid(), date: Date.now(), variant, grobDarts: variant === 'grob' ? grobMax : null, highest: st.highest, checks: st.checks, attempts: st.attempts, darts: st.darts, maxLives: st.maxLives, durationMs: Date.now() - startedAt };
@@ -185,7 +187,14 @@ export default {
         else if (e.key === 'Backspace') { e.preventDefault(); game.undo(); flash = ''; render(); }
       }
     });
-    ctx.leek ? start() : setup();
+    if (ctx.resume) {
+      const r = ctx.resume;
+      variant = r.variant; grobMax = r.grobMax ?? 9;
+      game = create121(variant, { maxDarts: grobMax });
+      Object.assign(game.st, r.st, { history: [] });
+      startedAt = r.startedAt || Date.now(); phase = 'play'; flash = 'Spielstand wiederhergestellt';
+      render();
+    } else ctx.leek ? start() : setup();
   },
   summary(data) {
     return { value: `Höchste: ${data.highest || '–'}`, note: `${VARIANTS_121[data.variant]?.label ?? ''} · ${data.checks} Checks`, bad: null };

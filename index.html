@@ -16,12 +16,17 @@
   <link rel="preload" href="fonts/rajdhani-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sora-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
+  <script>
+    // Design (TheLeek / TSV) schon vor dem Splash setzen
+    try { if ((JSON.parse(localStorage.getItem('leek-darttraining-v1') || '{}').settings || {}).theme === 'tsv') document.documentElement.dataset.theme = 'tsv'; } catch (e) {}
+  </script>
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
     <div class="logo-stack">
       <img src="icons/logo.webp" alt="" width="640" height="640">
       <img class="wink-img" src="icons/logo-wink.webp" alt="" width="640" height="640">
+      <img class="tsv-img" src="icons/tsv.webp" alt="" width="420" height="418">
     </div>
     <p class="splash-title">Darttraining mit The Leek</p>
   </div>
