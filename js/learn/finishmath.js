@@ -53,3 +53,19 @@ export function solution(n) {
   };
   return search(n, need) || t;
 }
+
+// Jeder rechnerisch gültige Weg (max. 3 Darts, letzter Dart Doppel/Bullseye) zählt
+export function validStatus(n, keys) {
+  if (keys.includes('MISS')) return 'wrong';
+  const sum = keys.reduce((a, k) => a + dartValue(k), 0);
+  const rest = n - sum;
+  if (rest === 0) return isDoubleKey(keys[keys.length - 1]) ? 'ok' : 'wrong';
+  if (rest < 2 || keys.length >= 3) return 'wrong';
+  return minDarts(rest) <= 3 - keys.length ? 'pending' : 'wrong';
+}
+
+// Konventioneller Weg (gängige Profi-Checkout-Tabelle)
+export function conventional(n) {
+  const t = parseTable(checkoutPath(n));
+  return t.length && validStatus(n, t) === 'ok' ? t : solution(n);
+}

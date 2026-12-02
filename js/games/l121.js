@@ -1,5 +1,5 @@
 // 121 – 9 Darts pro Zahl. Varianten: Klassisch, Leek (Einloggen), GROB Boys (Leben).
-import { h, icon, fmtDuration, segmented } from '../ui.js';
+import { h, icon, fmtDuration, segmented, heartImg, heartText, fastTap, infoDot } from '../ui.js';
 import { sound } from '../sound.js';
 import { checkoutPath, BOGEYS } from '../checkouts.js';
 import { store, uid, resume } from '../store.js';
@@ -55,18 +55,20 @@ export function create121(variant, { maxDarts = 9 } = {}) {
 // Die vier Eingabe-Buttons (auch im 1vs1 genutzt)
 export function buttons121(variant, onAttempt, maxDarts = 9) {
   const max = variant === 'grob' ? maxDarts : 9;
-  const sub = d => variant === 'grob' ? (grobLives(d, max) ? `+${grobLives(d, max)} Leben` : 'nur weiter')
+  const sub = d => variant === 'grob' ? (grobLives(d, max) ? heartText(`+${grobLives(d, max)} ♥`) : 'nur weiter')
     : variant === 'leek' ? (d === 3 ? 'Zahl einloggen 🔒' : 'weiter') : 'weiter';
-  const okBtn = d => h('button', { 'data-key': String(d / 3), class: 'btn check c121', 'data-snd': 'none', onClick: () => onAttempt(d) },
-    h('span', { class: 'dn-row' }, h('span', { class: 'dn-in' }, 'in'), h('b', { class: 'dn' }, d), h('span', { class: 'dn-in' }, 'Darts')), h('small', { class: 'btn-sub' }, sub(d)));
+  const okBtn = d => fastTap(h('button', { 'data-key': String(d / 3), class: 'btn check c121', 'data-snd': 'none' },
+    h('span', { class: 'dn-top' }, 'gecheckt in'),
+    h('span', { class: 'dn-row' }, h('b', { class: 'dn' }, d), h('span', { class: 'dn-unit' }, 'Darts')),
+    h('small', { class: 'btn-sub dn-reward' }, sub(d))), () => onAttempt(d));
   return h('div', { class: `grid121${max === 12 ? ' g12' : ''}` },
     ...Array.from({ length: max / 3 }, (_, i) => okBtn((i + 1) * 3)),
-    h('button', { 'data-key': 'Space', class: 'btn fail c121', 'data-snd': 'none', onClick: () => onAttempt(0) },
-      h('b', { class: 'dn' }, 'Nicht'), h('span', {}, 'gecheckt'), h('small', { class: 'btn-sub' }, variant === 'grob' ? '−1 Leben' : 'zurück')));
+    fastTap(h('button', { 'data-key': 'Space', class: 'btn fail c121', 'data-snd': 'none' },
+      h('span', { class: 'dn-top' }, 'nicht'), h('b', { class: 'dn dn-fail' }, 'gecheckt'), h('small', { class: 'btn-sub dn-reward' }, variant === 'grob' ? heartText('−1 ♥') : 'zurück')), () => onAttempt(0)));
 }
 
 export function lifeHearts(n) {
-  return h('span', { class: 'green-hearts' }, n <= 0 ? '' : n <= 6 ? '💚'.repeat(n) : '💚 ×');
+  return h('span', { class: 'green-hearts' }, n <= 0 ? '' : n <= 5 ? Array.from({ length: n }, () => heartImg()) : [heartImg(), '×']);
 }
 
 export const sound121 = (ev) => sound.play(ev.locked ? 'lock' : ev.lives ? 'lifeGain' : ev.lap ? 'record' : ev.ok ? 'hit' : (ev.lifeLost || ev.fallback) ? 'lifeLost' : 'miss');
@@ -98,14 +100,14 @@ export default {
 
     function setup() {
       phase = 'setup';
-      const cards = h('div', { class: 'variant-list' });
+      const cards = h('div', { class: 'vtile-grid' });
       const grobBox = h('div', { class: 'card' });
       const paint = (scroll = false) => {
-        cards.replaceChildren(...Object.entries(VARIANTS_121).flatMap(([k, v]) => [
-          h('button', { class: `variant${k === variant ? ' on' : ''}`, onClick: () => { variant = k; paint(k === 'grob'); } },
-            h('span', { class: 'v-emoji' }, v.emoji),
-            h('span', { class: 'v-txt' }, h('b', {}, v.label), h('span', {}, k === 'grob' ? grobDesc(grobMax) : v.desc))),
-          k === 'grob' ? grobBox : null].filter(Boolean)));
+        cards.replaceChildren(...Object.entries(VARIANTS_121).map(([k, v]) =>
+          h('button', { class: `vtile${k === variant ? ' on' : ''}`, onClick: () => { variant = k; paint(k === 'grob'); } },
+            infoDot(`121 ${v.label}`, k === 'grob' ? grobDesc(grobMax) : v.desc),
+            h('span', { class: 'v-emoji' }, k === 'grob' ? heartImg('v-heart') : v.emoji),
+            h('b', {}, v.label))));
         grobBox.hidden = variant !== 'grob';
         if (scroll) requestAnimationFrame(() => grobBox.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         grobBox.replaceChildren(h('div', { class: 'field' },
@@ -114,7 +116,7 @@ export default {
       };
       paint();
       root.replaceChildren(h('div', { class: 'game' },
-        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'label' }, 'Variante wählen'), cards),
+        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Start bei 121'))));
     }
 
@@ -126,14 +128,14 @@ export default {
     function act(darts) {
       const ev = game.attempt(darts);
       sound121(ev);
-      flash = ev.locked ? `🔒 ${ev.locked} eingeloggt` : ev.lives ? `+${ev.lives} Leben 💚` : ev.lap ? '170 gecheckt! Neue Runde ab 121'
-        : ev.ok ? 'Sauber – weiter!' : ev.lifeLost ? '−1 Leben' : `Zurück auf ${ev.fallback}`;
+      flash = ev.locked ? `🔒 ${ev.locked} eingeloggt` : ev.lives ? `+${ev.lives} ♥` : ev.lap ? '170 gecheckt! Neue Runde ab 121'
+        : ev.ok ? 'Sauber – weiter!' : ev.lifeLost ? '−1 ♥' : `Zurück auf ${ev.fallback}`;
       render();
     }
 
     function render() {
       const st = game.st;
-      root.replaceChildren(h('div', { class: 'game' },
+      root.replaceChildren(h('div', { class: 'game fit-screen' },
         h('div', { class: 'stage s121' },
           h('div', { class: 'info121' },
             h('div', { class: 'i-item small' }, h('span', {}, 'Variante'), h('b', {}, VARIANTS_121[variant].label, variant === 'grob' ? ` (${grobMax})` : '')),
@@ -144,7 +146,7 @@ export default {
           h('div', { class: 'label' }, 'Checke'),
           h('div', { class: 'big n121' }, st.n),
           h('div', { class: 'path' }, checkoutPath(st.n)),
-          h('div', { class: `flash ${flash ? '' : 'empty'}` }, flash || ' ')),
+          h('div', { class: `flash ${flash ? '' : 'empty'}` }, flash ? heartText(flash) : '\u00a0')),
         h('div', { class: 'controls' },
           buttons121(variant, act, grobMax),
           h('div', { class: 'btn-row' },

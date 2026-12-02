@@ -1,5 +1,5 @@
 // Leek Survival – endlos, bis die Leben weg sind. Aufgaben werden mit jeder Runde schwerer.
-import { h, icon, pick, pct, fmtDuration, stepper } from '../ui.js';
+import { h, icon, pick, pct, fmtDuration, stepper, heartImg, heartText } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys } from '../board.js';
 import { checkoutPath, checkablePool } from '../checkouts.js';
@@ -119,7 +119,7 @@ export default {
         return h('button', { class: `diff${k === diff ? ' on' : ''}`, onClick: () => { diff = k; paint(); } },
           h('span', { class: 'd-emoji' }, d.emoji),
           h('b', {}, d.label),
-          h('span', { class: 'd-lives' }, `❤ ${lives0[k]}`),
+          h('span', { class: 'd-lives' }, heartImg(), ` ${lives0[k]}`),
           h('span', { class: 'd-desc' }, d.desc),
           h('span', { class: 'd-best' }, best ? `Rekord: Runde ${best}` : 'Noch kein Rekord'));
       }));
@@ -154,14 +154,14 @@ export default {
         let gain = t.kind === 'boss' ? 2 : t.kind === 'bonus' || t.kind === 'danger' ? 1 : 0;
         let msg = pick(QUIPS_OK);
         if (st.streak > 0 && st.streak % 5 === 0) { gain++; msg = `🔥 ${st.streak}er-Serie!`; }
-        if (gain) { st.lives += gain; st.gained += gain; msg += ` +${gain} ❤`; sound.play('lifeGain'); } else sound.play('hit');
+        if (gain) { st.lives += gain; st.gained += gain; msg += ` +${gain} ♥`; sound.play('lifeGain'); } else sound.play('hit');
         flash = { ok: true, msg };
       } else {
         st.fail++; st.streak = 0;
         st.catFails[t.cat] = (st.catFails[t.cat] || 0) + 1;
         const loss = t.kind === 'bonus' ? 0 : t.kind === 'boss' || t.kind === 'danger' ? 2 : 1;
         st.lost += Math.min(loss, st.lives); st.lives -= loss;
-        flash = { ok: false, msg: loss ? `${pick(QUIPS_FAIL)} −${loss} ❤` : 'Bonus verpasst – kein Leben weg.' };
+        flash = { ok: false, msg: loss ? `${pick(QUIPS_FAIL)} −${loss} ♥` : 'Bonus verpasst – kein Leben weg.' };
         sound.play(loss ? 'lifeLost' : 'miss');
       }
       if (st.lives <= 0) { st.lives = 0; return gameOver(); }
@@ -175,8 +175,8 @@ export default {
       const t = st.task;
       board.highlight(t.hl || [], 'blink');
       const hearts = st.lives <= 12
-        ? Array.from({ length: st.lives }, () => h('span', { class: 'heart' }, '❤'))
-        : [h('span', { class: 'heart' }, '❤'), ` × ${st.lives}`];
+        ? Array.from({ length: st.lives }, () => heartImg('heart'))
+        : [heartImg('heart'), ` × ${st.lives}`];
       const badge = t.kind === 'boss' ? h('div', { class: 'task-badge boss' }, 'BOSS 💀 · Einsatz 2 Leben · Sieg +2')
         : t.kind === 'bonus' ? h('div', { class: 'task-badge bonus' }, 'BONUS 🎁 · +1 Leben · kein Risiko')
         : t.kind === 'danger' ? h('div', { class: 'task-badge danger' }, '⚡ Doppelte Gefahr · −2 / +1')
@@ -192,7 +192,7 @@ export default {
             h('div', { class: 'task-text' }, t.text),
             h('div', { class: 'task-sub' }, t.sub)),
           h('div', { class: 'board-wrap small' }, board.el),
-          h('div', { class: `flash ${flash ? (flash.ok ? 'ok' : 'bad') : 'empty'}` }, flash ? flash.msg : '\u00a0')),
+          h('div', { class: `flash ${flash ? (flash.ok ? 'ok' : 'bad') : 'empty'}` }, flash ? heartText(flash.msg) : '\u00a0')),
         h('div', { class: 'controls' },
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => answer(false) }, 'Verfehlt'),

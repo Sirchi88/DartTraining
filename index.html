@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Design (TheLeek / TSV) schon vor dem Splash setzen
-    try { if ((JSON.parse(localStorage.getItem('leek-darttraining-v1') || '{}').settings || {}).theme === 'tsv') document.documentElement.dataset.theme = 'tsv'; } catch (e) {}
+    try { if ((JSON.parse(localStorage.getItem('leek-darttraining-v1') || '{}').settings || {}).theme === 'tsv') document.documentElement.dataset.theme = 'tsv'; else if ((JSON.parse(localStorage.getItem('leek-darttraining-v1') || '{}').settings || {}).theme === 'diagonal') document.documentElement.dataset.theme = 'diagonal'; } catch (e) {}
   </script>
 </head>
 <body>

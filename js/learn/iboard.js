@@ -45,7 +45,7 @@ export function interactiveBoard({ onPick = null } = {}) {
   const loupeSvg = svg.cloneNode(true);
   loupeSvg.setAttribute('class', 'board ib-loupe-svg');
   const loupe = h('div', { class: 'ib-loupe' }, loupeSvg, h('i', { class: 'ib-cross' }));
-  const wrap = h('div', { class: `ib-wrap${onPick ? ' pick' : ''}` }, svg, label, loupe);
+  const wrap = h('div', { class: `ib-wrap${onPick ? ' pickable' : ''}` }, svg, label, loupe);
   let hoverKey = null;
 
   const toBoard = (cx, cy) => {
@@ -114,11 +114,16 @@ export function interactiveBoard({ onPick = null } = {}) {
     const [x, y] = pointIn(key, rng);
     const g = el('g', { transform: `translate(${x.toFixed(2)},${y.toFixed(2)})`, class: 'fly-dart' });
     const inner = el('g', { class: 'fd-inner' });
+    // Großer, klar erkennbarer Pfeil: Schatten, Spitze, Barrel, Schaft, Flights + Einschlagpunkt
     inner.append(
-      el('line', { x1: 0, y1: 0, x2: 4, y2: -4, class: 'fd-tip' }),
-      el('line', { x1: 4, y1: -4, x2: 11, y2: -11, class: 'fd-barrel' }),
-      el('line', { x1: 11, y1: -11, x2: 17, y2: -17, class: 'fd-shaft' }),
-      el('path', { d: 'M15 -15 L23 -13 L19 -19 L17 -23 Z', class: 'fd-flight' }));
+      el('line', { x1: 3, y1: 3, x2: 33, y2: -27, class: 'fd-shadow' }),
+      el('line', { x1: 0, y1: 0, x2: 7, y2: -7, class: 'fd-tip' }),
+      el('line', { x1: 7, y1: -7, x2: 19, y2: -19, class: 'fd-barrel' }),
+      el('line', { x1: 9, y1: -9, x2: 17, y2: -17, class: 'fd-grip' }),
+      el('line', { x1: 19, y1: -19, x2: 28, y2: -28, class: 'fd-shaft' }),
+      el('path', { d: 'M24 -24 L38 -22 L33 -29 Z', class: 'fd-flight' }),
+      el('path', { d: 'M24 -24 L26 -38 L29 -33 Z', class: 'fd-flight b' }),
+      el('circle', { r: 2.2, class: 'fd-hit' }));
     g.append(inner);
     board.layer.append(g);
   }

@@ -1,5 +1,5 @@
 // 1vs1 auf einem Gerät: Namen, zufällige Charaktere, Duelle (ATC, 121, Random Checkouts).
-import { h, icon, iconBtn, pick, shuffle, confirmDialog, toggleSwitch, gameTile, segmented, confetti, toast } from '../ui.js';
+import { h, icon, iconBtn, pick, shuffle, confirmDialog, toggleSwitch, gameTile, segmented, confetti, toast, heartText, fastTap } from '../ui.js';
 import { sound } from '../sound.js';
 import { store, uid, resume } from '../store.js';
 import { createBoard, pathKeys } from '../board.js';
@@ -8,6 +8,7 @@ import { create121, VARIANTS_121, buttons121, lifeHearts, sound121 } from '../ga
 import { checkoutPath, checkablePool, BOGEYS } from '../checkouts.js';
 import { showInfo } from '../info.js';
 import { checkBadges } from '../badges.js';
+import { groupedGrid } from '../categories.js';
 
 // Gemüse-Alter-Egos frei nach bekannten Dartprofis
 export const CHARACTERS = [
@@ -107,9 +108,10 @@ export function versusFlow(app) {
   function choose() {
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', players[0].ch ? reveal : names), h('h2', {}, 'Duell wählen', h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
-      h('div', { class: 'scroll' }, h('div', { class: 'tile-grid' }, DUELS.map(d => gameTile({
-        glyph: d.glyph, title: d.name, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc, onClick: () => startDuel(d),
-      }))))),
+      h('div', { class: 'scroll' }, groupedGrid(DUELS, d => gameTile({
+        glyph: d.glyph, title: d.name, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc,
+        info: DUEL_INFO[d.kind]?.lines?.slice(0, 2).join(' '), onClick: () => startDuel(d),
+      }), [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }], d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind)))),
     { back: players[0].ch ? reveal : names });
   }
 
@@ -231,14 +233,14 @@ export function versusFlow(app) {
     const hist = [];
     const render = () => {
       const g = games[cur].st;
-      const under = duel.v === 'grob' ? h('div', { class: 'tb-lives' }, lifeHearts(g.lives), h('em', {}, `${g.lives} Leben`))
+      const under = duel.v === 'grob' ? h('div', { class: 'tb-lives' }, lifeHearts(g.lives), h('em', {}, `${g.lives}`))
         : duel.v === 'leek' ? h('div', { class: 'tb-lives lock' }, `🔒 eingeloggt: ${g.base}`) : null;
-      const f = frame(duel, h('div', { class: 'game' },
+      const f = frame(duel, h('div', { class: 'game fit-screen' },
         h('div', { class: 'stage s121' },
           h('div', { class: 'label' }, 'Checke'),
           h('div', { class: 'big n121' }, g.n),
           h('div', { class: 'path' }, checkoutPath(g.n)),
-          h('div', { class: `flash ${msg ? '' : 'empty'}` }, msg || '\u00a0')),
+          h('div', { class: `flash ${msg ? '' : 'empty'}` }, msg ? heartText(msg) : '\u00a0')),
         h('div', { class: 'controls' },
           buttons121(duel.v, attempt, grobMax),
           h('div', { class: 'btn-row' },
@@ -254,7 +256,7 @@ export function versusFlow(app) {
       const ev = games[cur].attempt(darts);
       sound121(ev);
       const n = players[cur].name;
-      msg = ev.locked ? `🔒 ${n} loggt ${ev.locked} ein` : ev.lives ? `+${ev.lives} Leben für ${n} 💚` : ev.lifeLost ? `${n}: −1 Leben` : ev.fallback ? `${n} fällt zurück auf ${ev.fallback}` : `${n} checkt!`;
+      msg = ev.locked ? `🔒 ${n} loggt ${ev.locked} ein` : ev.lives ? `+${ev.lives} ♥ für ${n}` : ev.lifeLost ? `${n}: −1 ♥` : ev.fallback ? `${n} fällt zurück auf ${ev.fallback}` : `${n} checkt!`;
       cur = 1 - cur;
       render();
     };
@@ -345,7 +347,7 @@ export function versusFlow(app) {
         h('div', { class: 'rem' }, st.rem[i]),
         h('div', { class: 'co' }, checkable(st.rem[i]) ? checkoutPath(st.rem[i]) : ' '),
         h('div', { class: 'meta' }, `Ø ${avg(i)} · Letzte ${st.last[i] ?? '–'}`));
-      const key = (label, fn, cls = '', k = null) => h('button', { class: cls, 'data-snd': 'none', onClick: fn, 'data-key': k ?? (/^\d$/.test(String(label)) ? String(label) : null) }, label);
+      const key = (label, fn, cls = '', k = null) => fastTap(h('button', { class: cls, 'data-snd': 'none', 'data-key': k ?? (/^\d$/.test(String(label)) ? String(label) : null) }, label), fn);
       const f = frame(duel, h('div', { class: 'game' },
         h('div', { class: 'stage x01-stage' },
           h('div', { class: 'x01-scores' }, card(0), card(1)),

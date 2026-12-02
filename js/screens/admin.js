@@ -16,7 +16,9 @@ export function renderAdmin({ onBack }) {
 
     // Schema-basierte Felder, nach Sektion gruppiert
     const sections = new Map();
+    body.append(designCard(), categoriesCard());
     for (const f of SETTINGS_SCHEMA) {
+      if (f.custom) continue;
       if (!sections.has(f.section)) sections.set(f.section, []);
       sections.get(f.section).push(f);
     }
@@ -47,6 +49,53 @@ export function renderAdmin({ onBack }) {
     else if (f.type === 'number') control = stepper(value, f, onChange);
     else if (f.type === 'toggle') control = toggleSwitch(value, onChange, f.label);
     return h('div', { class: 'field' }, h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), control);
+  }
+
+  // ---- Designs (aufklappbar) ----
+  function designCard() {
+    const cur = store.settings.theme;
+    const DESIGNS = [
+      ['leek', 'TheLeek', 'Klassische Kacheln, Lauch-Maskottchen', 'icons/mascot.webp'],
+      ['diagonal', 'TheLeek Diagonal', 'Startseite mit schrägen Feldern', 'icons/thrower.webp'],
+      ['tsv', 'TSV', 'TSV 1913 Ettringen – Blau/Rot/Grün', 'icons/tsv.webp'],
+    ];
+    return h('details', { class: 'card fold' },
+      h('summary', {}, h('span', {}, '🎨 Designs'), h('span', { class: 'muted small-text' }, DESIGNS.find(d => d[0] === cur)?.[1] ?? '')),
+      h('div', { class: 'design-grid' }, DESIGNS.map(([k, name, desc, img]) => h('button', { class: `design-opt d-${k}${k === cur ? ' on' : ''}`, onClick: () => { update({ theme: k }); applyTheme(k); render(); toast(`Design: ${name}`); } },
+        h('span', { class: 'do-prev' }, h('img', { src: img, alt: '' })),
+        h('b', {}, name), h('span', {}, desc)))));
+  }
+
+  // ---- Kategorien (aufklappbar) ----
+  function categoriesCard() {
+    const s = store.settings;
+    const box = h('div', { class: 'stack', style: { gap: '8px' } });
+    const save = patch => { update(patch); paint(); };
+    function paint() {
+      const st = store.settings;
+      box.replaceChildren(
+        h('div', { class: 'label' }, 'Kategorien'),
+        ...st.categories.map((c, i) => {
+          const inp = h('input', { class: 'text-input small', value: c.name, maxlength: 28 });
+          inp.addEventListener('change', () => save({ categories: st.categories.map((x, k) => k === i ? { ...x, name: inp.value.trim() || x.name } : x) }));
+          return h('div', { class: 'cat-row' }, inp,
+            h('button', { class: 'btn ghost small', disabled: st.categories.length <= 1, onClick: () => {
+              const rest = st.categories.filter((_, k) => k !== i);
+              const gameCats = { ...st.gameCats }; for (const g in gameCats) if (gameCats[g] === c.id) gameCats[g] = rest[0].id;
+              save({ categories: rest, gameCats });
+            } }, '🗑'));
+        }),
+        h('button', { class: 'btn ghost small', onClick: () => save({ categories: [...st.categories, { id: `c${Date.now().toString(36)}`, name: 'Neue Kategorie' }] }) }, '+ Kategorie'),
+        h('div', { class: 'label', style: { marginTop: '10px' } }, 'Zuordnung der Spiele'),
+        ...GAME_IDS.map(id => {
+          const sel = h('select', { class: 'text-input small' }, st.categories.map(c => h('option', { value: c.id, selected: st.gameCats[id] === c.id }, c.name)));
+          sel.addEventListener('change', () => save({ gameCats: { ...store.settings.gameCats, [id]: sel.value } }));
+          return h('div', { class: 'cat-row' }, h('span', { class: 'cat-game' }, gameById(id).name), sel);
+        }),
+        h('button', { class: 'btn ghost small', onClick: () => { const d = defaultSettings(GAME_IDS); save({ categories: d.categories, gameCats: d.gameCats }); } }, 'Standard-Kategorien'));
+    }
+    paint();
+    return h('details', { class: 'card fold' }, h('summary', {}, h('span', {}, '🗂 Kategorien'), h('span', { class: 'muted small-text' }, `${s.categories.length} Kategorien`)), box);
   }
 
   // ---- Leek'sches Programm: Auswahl & Reihenfolge ----
@@ -175,6 +224,6 @@ function quizCard() {
 }
 
 export function applyTheme(t) {
-  if (t === 'tsv') document.documentElement.dataset.theme = 'tsv'; else delete document.documentElement.dataset.theme;
+  if (t === 'tsv' || t === 'diagonal') document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'tsv' ? '#0F1113' : '#121612');
 }

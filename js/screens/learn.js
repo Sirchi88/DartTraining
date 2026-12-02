@@ -1,5 +1,6 @@
 // „Darts lernen“: Hub, Einstellungen, Ergebnis, 1vs1 per Code/Link (gleiche Aufgaben durch Seed).
-import { h, iconBtn, gameTile, segmented, stepper, rangeSlider, confirmDialog, toast } from '../ui.js';
+import { h, iconBtn, gameTile, segmented, stepper, rangeSlider, confirmDialog, toast, infoDot } from '../ui.js';
+import { createBoard } from '../board.js';
 import { sound } from '../sound.js';
 import { store, uid } from '../store.js';
 import { makeRng } from '../rng.js';
@@ -9,7 +10,7 @@ import { loadQuiz } from '../learn/quizdata.js';
 import { checkBadges } from '../badges.js';
 
 export const LEARN_GAMES = {
-  finish: { name: 'Finish-Wege', glyph: '✓', desc: 'Restzahl auschecken – mit minimal vielen Darts.', run: runFinish, timed: true },
+  finish: { name: 'Finish-Wege', glyph: '✓', desc: 'Restzahl auschecken – jeder gültige Weg zählt.', run: runFinish, timed: true },
   caller: { name: 'Ich werde Caller', glyph: '🎙', desc: '3 Darts fliegen ein – Summe ansagen.', run: runCaller, timed: true },
   quiz: { name: 'Dart-Quiz', glyph: '?', desc: 'Spieler, Turniere, Regeln, Checkouts.', run: runQuiz, timed: false },
 };
@@ -60,9 +61,26 @@ export function learnFlow(app) {
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Darts lernen', h('span', { class: 'sub' }, 'Rechnen, Wissen, Duelle'))),
       h('div', { class: 'scroll' },
-        h('div', { class: 'tile-grid' }, Object.entries(LEARN_GAMES).map(([id, g]) => gameTile({ glyph: g.glyph, title: g.name, desc: g.desc, onClick: () => setup(id) }))),
+        h('div', { class: 'learn-cards' }, Object.entries(LEARN_GAMES).map(([id, g]) => learnCard(id, g))),
         h('button', { class: 'btn ghost', style: { width: '100%', marginTop: '14px' }, onClick: joinByCode }, '1vs1-Code eingeben'))),
     { back: app.home });
+  }
+
+  // Große Lern-Karte mit Mini-Dartscheibe
+  function learnCard(id, g) {
+    let art;
+    if (id === 'quiz') art = h('span', { class: 'lc-qmark' }, '?');
+    else {
+      const b = createBoard({ numbers: false, className: 'lc-board' });
+      if (id === 'finish') b.highlight(['T20', 'D20'], 'steady');
+      else { b.highlight(['SEG20', 'SEG1', 'SEG5'], 'steady'); ['T20', 'S1', 'S5'].forEach(k => b.dart(k, true)); }
+      art = b.el;
+    }
+    const more = { finish: 'Restzahl ansagen und den Weg aufs Board tippen. Jeder gültige Weg zählt – danach siehst du den schnellsten und den konventionellen Weg.', caller: 'Drei Darts fliegen ins Board – du rechnest die Summe aus. Drei Werfer-Typen von Amateur bis The Leek.', quiz: 'Multiple Choice rund um Spieler, Turniere, Regeln und Checkouts.' }[id];
+    return h('button', { class: `learn-card lc-${id}`, onClick: () => setup(id) },
+      h('span', { class: 'lc-art' }, art),
+      h('span', { class: 'lc-txt' }, h('b', {}, g.name), h('span', {}, g.desc), h('span', { class: 'lc-go' }, 'Los →')),
+      infoDot(g.name, more));
   }
 
   // ---------- Einstellungen ----------
@@ -75,7 +93,6 @@ export function learnFlow(app) {
     fields.push(h('div', { class: 'field' }, h('div', { class: 'f-label' }, game === 'quiz' ? 'Fragen' : 'Runden', h('small', {}, 'bis 50')), stepper(c.rounds, { min: 1, max: 50 }, v => { c.rounds = v; })));
     if (game === 'finish') {
       fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Zahlenbereich'), rangeSlider({ min: 2, max: 170, from: c.min, to: c.max, onChange: (a, b) => { c.min = a; c.max = b; } })));
-      fields.push(h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Eingabe'), segmented([['board', 'Dartboard'], ['keys', 'Feld-Tastatur']], c.input, v => { c.input = v; })));
     }
     if (game === 'caller') {
       const tDesc = h('small', {}, THROWERS[c.thrower].desc);

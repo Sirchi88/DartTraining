@@ -4,6 +4,7 @@ import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { PLAN_PARAMS, defaultParams } from '../plans.js';
 import { DOUBLE_PRESETS } from '../games/doubles.js';
+import { groupedGrid, gameCatOf, summaryOf } from '../categories.js';
 
 const fmtVal = (f, p) => {
   if (f.type === 'range') return `${p.coMin}–${p.coMax}`;
@@ -71,16 +72,16 @@ export function customFlow(app) {
   // ---------- Schritt 1: Spiele wählen ----------
   function step1(plan) {
     const chosen = new Set(plan.games);
-    const grid = h('div', { class: 'tile-grid' });
+    const grid = h('div', {});
     const next = h('button', { class: 'btn huge primary', onClick: () => {
       plan.games = [...plan.games.filter(id => chosen.has(id)), ...GAMES.map(g => g.id).filter(id => chosen.has(id) && !plan.games.includes(id))];
       step2(plan);
     } });
     const paint = () => {
-      grid.replaceChildren(...GAMES.map(g => gameTile({
-        glyph: g.glyph, title: g.name, desc: g.tile, selected: chosen.has(g.id), mark: chosen.has(g.id) ? '✓' : null,
+      grid.replaceChildren(groupedGrid(GAMES, g => gameTile({
+        glyph: g.glyph, title: g.name, desc: g.tile, info: summaryOf(g), selected: chosen.has(g.id), mark: chosen.has(g.id) ? '✓' : null,
         onClick: () => { chosen.has(g.id) ? chosen.delete(g.id) : chosen.add(g.id); paint(); },
-      })));
+      }), store.settings.categories, gameCatOf(store.settings)));
       next.disabled = !chosen.size;
       next.textContent = chosen.size ? `Weiter (${chosen.size} Spiele)` : 'Spiele antippen';
     };

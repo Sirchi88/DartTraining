@@ -1,7 +1,8 @@
+import { DEFAULT_CATS, DEFAULT_GAME_CATS } from './categories.js';
 // Einstellungs-Schema: Neue Einstellungen hier ergänzen – der Admin-Bereich
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
-  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['leek', 'TheLeek'], ['tsv', 'TSV']], default: 'leek' },
+  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['tsv', 'TSV']], default: 'leek', custom: true },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: '1vs1 im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'badgePopups', label: 'Abzeichen-Pop-ups', hint: 'Einblendung beim Freischalten (Abzeichen werden immer gesammelt)', type: 'toggle', default: true },
@@ -47,11 +48,10 @@ export const SETTINGS_SCHEMA = [
   { section: 'Höher 41 – Tiefer 26', key: 'hlPlayers', label: 'Standard-Spieleranzahl', type: 'number', min: 2, max: 8, step: 1, default: 2 },
   { section: 'Höher 41 – Tiefer 26', key: 'hlInput', label: 'Standard-Eingabe', type: 'choice', options: [['darts', '3 Darts'], ['sum', 'Summe']], default: 'sum' },
 
-  { section: 'Darts lernen', key: 'learnDiff', label: 'Standard-Schwierigkeit', hint: 'Zeit pro Aufgabe', type: 'choice', options: [['easy', 'Leicht 7s'], ['medium', 'Mittel 5s'], ['hard', 'Hart 3s'], ['leek', 'TheLeek 2s']], default: 'medium' },
+  { section: 'Darts lernen', key: 'learnDiff', label: 'Standard-Schwierigkeit', hint: 'Zeit pro Aufgabe', type: 'choice', options: [['relaxed', 'Entspannt 10s'], ['easy', 'Leicht 7s'], ['medium', 'Mittel 5s'], ['hard', 'Hart 3s'], ['leek', 'TheLeek 2s']], default: 'medium' },
   { section: 'Darts lernen', key: 'learnRounds', label: 'Standard-Runden', type: 'number', min: 1, max: 50, step: 1, default: 10 },
   { section: 'Darts lernen', key: 'finishMin', label: 'Finish-Wege: Range von', type: 'number', min: 2, max: 170, step: 1, default: 2 },
   { section: 'Darts lernen', key: 'finishMax', label: 'Finish-Wege: Range bis', type: 'number', min: 2, max: 170, step: 1, default: 170 },
-  { section: 'Darts lernen', key: 'finishInput', label: 'Standard-Eingabe', type: 'choice', options: [['board', 'Dartboard'], ['keys', 'Feld-Tastatur']], default: 'board' },
   { section: 'Darts lernen', key: 'callerMs', label: 'Caller: Abstand der Darts', type: 'choice', options: [[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], default: 1000 },
   { section: 'Darts lernen', key: 'callerThrower', label: 'Caller: Werfer', type: 'choice', options: [['amateur', 'Amateur'], ['gut', 'Gut'], ['leek', 'The Leek']], default: 'gut' },
   { section: 'Darts lernen', key: 'quizCount', label: 'Quiz: Fragen pro Runde', type: 'number', min: 1, max: 50, step: 1, default: 10 },
@@ -74,6 +74,8 @@ export function defaultSettings(gameIds = DEFAULT_LEEK_ORDER) {
   s.vsCharacters = true;
   s.plans = [];
   s.dblHistory = [];
+  s.categories = DEFAULT_CATS.map(c => ({ ...c }));
+  s.gameCats = { ...DEFAULT_GAME_CATS };
   return s;
 }
 
@@ -111,6 +113,10 @@ export function normalizeSettings(raw, knownGameIds) {
   if (!Array.isArray(s.plans)) s.plans = [];
   s.plans = s.plans.filter(p => p && Array.isArray(p.games)).map(p => ({ ...p, games: p.games.filter(id => knownGameIds.includes(id)) }));
   if (!Array.isArray(s.dblHistory)) s.dblHistory = [];
+  if (!Array.isArray(s.categories) || !s.categories.length) s.categories = DEFAULT_CATS.map(c => ({ ...c }));
+  s.categories = s.categories.filter(c => c && c.id).map(c => ({ id: String(c.id), name: String(c.name || 'Kategorie') }));
+  if (!s.gameCats || typeof s.gameCats !== 'object') s.gameCats = { ...DEFAULT_GAME_CATS };
+  for (const id of knownGameIds) if (!s.categories.some(c => c.id === s.gameCats[id])) s.gameCats[id] = s.categories.some(c => c.id === DEFAULT_GAME_CATS[id]) ? DEFAULT_GAME_CATS[id] : s.categories[0].id;
   s.vsCharacters = s.vsCharacters !== false;
   return s;
 }

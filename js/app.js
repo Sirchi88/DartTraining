@@ -11,6 +11,7 @@ import { renderSummary, readiness } from './screens/summary.js';
 import { versusFlow } from './screens/versus.js';
 import { customFlow, programPreview } from './screens/custom.js';
 import { learnFlow } from './screens/learn.js';
+import { groupedGrid, gameCatOf, summaryOf } from './categories.js';
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 
@@ -78,6 +79,7 @@ export function goHome() {
   const st = streak();
   const tile = (cls, art, title, desc, onClick, snd) => h('button', { class: `mode-card ${cls}`, onClick, 'data-snd': snd || null },
     art, h('span', { class: 'title' }, title), h('span', { class: 'desc' }, desc));
+  if (s.theme === 'diagonal') return diagonalHome(s, st);
   show(h('section', { class: 'screen' },
     h('header', { class: 'home-head' },
       h('img', { src: brandLogo(), alt: isTsv() ? 'TSV 1913 Ettringen' : 'DartsOfALeek Logo', width: 72, height: 72 }),
@@ -94,6 +96,26 @@ export function goHome() {
       tile('', h('img', { class: `tile-art ${isTsv() ? 'tsv' : 'thrower'}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/thrower.webp', alt: '' }), 'Einzeltraining', 'Wenn’s auch mal nur eins sein darf.', () => goSingles()),
       s.versus ? tile('', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), '1vs1', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null),
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
+}
+
+// Design „TheLeek Diagonal“: Startseite mit schrägen, ineinandergreifenden Feldern
+function diagonalHome(s, st) {
+  const panel = (title, art, onClick, i) => h('button', { class: `diag ${i % 2 ? 'right' : 'left'}`, onClick },
+    h('span', { class: 'diag-in' }, h('span', { class: 'diag-title' }, title), art));
+  const items = [
+    ['TheLeek Trainings­programm', h('img', { class: 'diag-art', src: 'icons/mascot.webp', alt: '' }), () => leekPreview()],
+    ['Individuelles Trainings­programm', h('span', { class: 'diag-art svg', html: ICONS.sliders }), () => customFlow(appApi()).start()],
+    ['Darts lernen', h('span', { class: 'diag-art svg', html: ICONS.learn }), () => learnFlow(appApi()).start()],
+    ['Einzel­training', h('img', { class: 'diag-art', src: 'icons/thrower.webp', alt: '' }), () => goSingles()],
+    ...(s.versus ? [['1vs1', h('img', { class: 'diag-art duel', src: 'icons/duel.webp', alt: '' }), () => versusFlow(appApi()).start()]] : []),
+  ];
+  show(h('section', { class: 'screen diag-home' },
+    h('header', { class: 'home-head compact' },
+      h('img', { src: 'icons/logo.webp', alt: 'DartsOfALeek Logo', width: 48, height: 48 }),
+      h('h1', {}, 'Darttraining', h('small', {}, s.streakHome && st.days ? `🔥 ${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge` : 'mit The Leek')),
+      h('div', { class: 'home-actions' }, iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()))),
+    resumeCard(),
+    h('div', { class: 'diag-stack' }, items.map(([t, art, fn], i) => panel(t, art, fn, i)))));
 }
 
 function leekPreview() {
@@ -139,10 +161,10 @@ function goSingles() {
   show(h('section', { class: 'screen' },
     h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Einzeltraining', h('span', { class: 'sub' }, 'Wenn’s auch mal nur eins sein darf.'))),
     h('div', { class: 'scroll' },
-      h('div', { class: 'tile-grid' }, GAMES.map(g => gameTile({
-        glyph: g.glyph, title: g.name, desc: g.tile,
+      groupedGrid(GAMES, g => gameTile({
+        glyph: g.glyph, title: g.name, desc: g.tile, info: summaryOf(g),
         onClick: () => { newSession('single'); runGame(g.id); },
-      }))))),
+      }), store.settings.categories, gameCatOf(store.settings)))),
   { back: goHome });
 }
 
@@ -221,34 +243,34 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
       }
       session.pos++;
       if (session.pos < session.queue.length) runGame(session.queue[session.pos]);
-      else { session.complete = true; if (session.mode === 'leek') leekFinished(() => goSummary()); else { sound.play('finish'); goSummary(); } }
+      else { session.complete = true; if (session.mode === 'leek' || session.mode === 'custom') leekFinished(() => goSummary(), session.mode === 'leek' ? 'TheLeek Trainingsprogramm geschafft' : `${session.name || 'Individuelles Training'} geschafft`); else { sound.play('finish'); goSummary(); } }
     },
   };
   cleanup = game.mount(root, ctx) || null;
-  if (session.mode === 'leek' && !returnTo) leekIntro(game, session.pos, session.queue.length);
+  if ((session.mode === 'leek' || session.mode === 'custom') && !returnTo) leekIntro(game, session.pos, session.queue.length, session.mode === 'leek' ? 'TheLeek Trainingsprogramm' : (session.name || 'Individuelles Training'));
 }
 
 // ---------------- TheLeek: Intro vor jedem Spiel + Finished ----------------
-function leekIntro(game, pos, total) {
+function leekIntro(game, pos, total, title = 'TheLeek Trainingsprogramm') {
   const el = h('div', { class: 'leek-intro', 'aria-live': 'polite' },
-    h('div', { class: 'li-label' }, `TheLeek Trainingsprogramm · ${pos + 1}/${total}`),
+    h('div', { class: 'li-label' }, `${title} · ${pos + 1}/${total}`),
     h('div', { class: 'li-glyph' }, game.glyph || '🎯'),
     h('div', { class: 'li-name' }, game.name),
     h('div', { class: 'li-dots' }, Array.from({ length: total }, (_, i) => h('span', { class: i < pos ? 'done' : i === pos ? 'cur' : '' }))));
   document.body.append(el);
   sound.play('start');
-  setTimeout(() => el.classList.add('out'), 1250);
-  setTimeout(() => el.remove(), 1600);
+  setTimeout(() => el.classList.add('out'), 2250);
+  setTimeout(() => el.remove(), 2600);
 }
-function leekFinished(next) {
+function leekFinished(next, sub = 'TheLeek Trainingsprogramm geschafft') {
   const el = h('div', { class: 'leek-intro finished' },
     h('img', { class: 'li-logo', src: isTsv() ? 'icons/tsv.webp' : 'icons/logo-wink.webp', alt: '' }),
     h('div', { class: 'li-name' }, 'Finished!'),
-    h('div', { class: 'li-label' }, 'TheLeek Trainingsprogramm geschafft'));
+    h('div', { class: 'li-label' }, sub));
   document.body.append(el);
   sound.play('record');
-  setTimeout(() => el.classList.add('out'), 1300);
-  setTimeout(() => { el.remove(); next(); }, 1650);
+  setTimeout(() => el.classList.add('out'), 2300);
+  setTimeout(() => { el.remove(); next(); }, 2650);
 }
 
 function goSummary() {

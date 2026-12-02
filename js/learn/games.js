@@ -4,7 +4,7 @@ import { sound } from '../sound.js';
 import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
 import { rpick, rshuffle } from '../rng.js';
 import { interactiveBoard } from './iboard.js';
-import { finishPool, pathStatus, solution } from './finishmath.js';
+import { finishPool, solution, validStatus, conventional } from './finishmath.js';
 import { DIFFS, timeBar, tracker, fmtSec } from './common.js';
 import { loadQuiz, CAT_COLORS } from './quizdata.js';
 
@@ -18,30 +18,23 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
   const tr = tracker(cfg.rounds);
   const bar = timeBar();
   const ib = interactiveBoard({ onPick: k => pick(k) });
-  const pad = fieldPad({ onDart: k => pick(k) });
-  let i = 0, keys = [], done = false, mode = cfg.input, autoT = null;
+  let i = 0, keys = [], done = false, autoT = null;
 
   const el = {
-    head: h('div', { class: 'lg-head' }), rest: h('div', { class: 'big lg-rest' }), sub: h('div', { class: 'label' }),
+    head: h('div', { class: 'lg-head' }), rest: h('div', { class: 'big lg-rest' }),
     chips: h('div', { class: 'lg-chips' }), fb: h('div', { class: 'lg-feedback' }),
-    inputBox: h('div', { class: 'lg-input' }),
     undo: h('button', { class: 'btn ghost small', 'data-key': 'Backspace', onClick: () => { if (!done && keys.length) { keys.pop(); ib.clearDarts(); keys.forEach(k => ib.throwDart(k)); paint(); } } }, icon('undo'), 'Undo'),
-    toggle: h('button', { class: 'btn ghost small', onClick: () => { mode = mode === 'board' ? 'keys' : 'board'; paintInput(); } }),
-    next: h('button', { class: 'btn primary', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
+    next: h('button', { class: 'btn primary small', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
   };
-  const paintInput = () => {
-    el.inputBox.replaceChildren(mode === 'board' ? ib.el : pad);
-    el.toggle.textContent = mode === 'board' ? 'Feld-Tastatur' : 'Dartboard';
-  };
-  root.replaceChildren(h('div', { class: 'game learn-game' },
-    h('div', { class: 'stage lg-stage' }, el.head, bar.el, el.sub, el.rest, el.chips, el.fb),
-    h('div', { class: 'controls' }, el.inputBox, h('div', { class: 'btn-row' }, el.undo, el.toggle, el.next))));
-  paintInput();
+  root.replaceChildren(h('div', { class: 'game learn-game finish-game fit-screen' },
+    h('div', { class: 'stage lg-stage' }, el.head, bar.el,
+      h('div', { class: 'fin-row' }, h('div', { class: 'fin-lbl' }, 'Rest'), el.rest, el.chips), el.fb),
+    h('div', { class: 'fin-board' }, ib.el),
+    h('div', { class: 'btn-row fin-btns' }, el.undo, el.next)));
 
   function paint() {
     el.head.replaceChildren(h('span', {}, `Aufgabe ${i + 1}/${cfg.rounds}`), h('span', { class: 'lg-score' }, `✓ ${tr.correct}`), h('span', {}, tr.streak >= 2 ? `🔥 ${tr.streak}` : ''));
     el.rest.textContent = tasks[i];
-    el.sub.textContent = 'Checke mit möglichst wenigen Darts';
     el.chips.textContent = chipsOf(keys);
     el.next.style.visibility = done ? 'visible' : 'hidden';
     el.undo.disabled = done || !keys.length;
@@ -49,15 +42,15 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
   function startTask() {
     keys = []; done = false; clearTimeout(autoT);
     ib.clearDarts(); ib.unmarkAll();
-    el.fb.className = 'lg-feedback'; el.fb.textContent = ' ';
+    el.fb.className = 'lg-feedback'; el.fb.textContent = 'Jeder gültige Weg zählt – letzter Dart aufs Doppel';
     paint();
     bar.start(DIFFS[cfg.diff].sec * 1000, () => finishTask(false, true));
   }
   function pick(k) {
     if (done) return;
     keys.push(k);
-    if (mode === 'board') ib.throwDart(k);
-    const st = pathStatus(tasks[i], keys);
+    ib.throwDart(k);
+    const st = validStatus(tasks[i], keys);
     if (st === 'ok') finishTask(true);
     else if (st === 'wrong') finishTask(false);
     else { sound.play('tap'); paint(); }
@@ -68,15 +61,18 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
     const ms = timeout ? DIFFS[cfg.diff].sec * 1000 : bar.stop();
     if (timeout) bar.stop();
     tr.add(ok, ms, { n: tasks[i] });
-    const sol = solution(tasks[i]);
+    const fast = solution(tasks[i]);
+    const conv = conventional(tasks[i]);
+    const same = fast.join() === conv.join();
     sound.play(ok ? 'hit' : 'miss');
+    const way = (label, ks, cls) => h('div', { class: `fin-way ${cls}` }, h('span', {}, label), h('b', {}, ks.map(dartLabel).join(' · ')));
     el.fb.className = `lg-feedback ${ok ? 'ok' : 'bad'}`;
-    el.fb.replaceChildren(ok
-      ? h('span', {}, `Richtig! ✓ ${fmtSec(ms)}`)
-      : h('span', {}, timeout ? 'Zeit abgelaufen – ' : 'Falsch – ', 'richtig z. B.: ', h('b', {}, sol.map(dartLabel).join(' · '))));
-    if (!ok) sol.forEach(k => ib.mark(k, 'ib-good'));
+    el.fb.replaceChildren(
+      h('div', { class: 'fin-verdict' }, ok ? `Richtig! ✓ ${fmtSec(ms)}${keys.length > fast.length ? ' – geht auch schneller' : ''}` : timeout ? 'Zeit abgelaufen' : 'Leider kein gültiger Weg'),
+      same ? way('Schnellster & konventioneller Weg', fast, 'fast') : [way('Schnellster Weg', fast, 'fast'), way('Konventionell', conv, 'conv')]);
+    if (!ok) conv.forEach(k => ib.mark(k, 'ib-good'));
     paint();
-    if (ok) autoT = setTimeout(next, 900);
+    autoT = setTimeout(next, ok ? 2200 : 4000);
   }
   function next() {
     clearTimeout(autoT);
@@ -137,8 +133,10 @@ export function runCaller({ root, cfg, rng, onDone, setCleanup }) {
     onBack: () => { if (phase === 'input') { input = input.slice(0, -1); paint(); } },
     onOk: () => { if (phase === 'input') answer(false); },
   });
-  root.replaceChildren(h('div', { class: 'game learn-game' },
-    h('div', { class: 'stage lg-stage' }, el.head, bar.el, h('div', { class: 'lg-board-sm' }, ib.el), el.sum, el.fb),
+  root.replaceChildren(h('div', { class: 'game learn-game caller-game fit-screen' },
+    h('div', { class: 'stage lg-stage' }, el.head, bar.el),
+    h('div', { class: 'fin-board' }, ib.el),
+    h('div', { class: 'caller-io' }, el.sum, el.fb),
     h('div', { class: 'controls' }, pad)));
 
   function paint() {

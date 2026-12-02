@@ -216,9 +216,10 @@ export const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 export const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 // Einheitliche Spiel-Kachel (Einzeltraining, Individuell, 1vs1)
-export function gameTile({ glyph, title, desc, selected = false, mark = null, onClick, extraClass = '' }) {
+export function gameTile({ glyph, title, desc, info = null, selected = false, mark = null, onClick, extraClass = '' }) {
   return h('button', { class: `gtile${selected ? ' sel' : ''} ${extraClass}`, onClick, 'aria-pressed': selected ? 'true' : null },
     h('span', { class: 'g-glyph', 'aria-hidden': 'true' }, glyph),
+    info ? infoDot(title, info) : null,
     mark != null ? h('span', { class: 'g-mark' }, mark) : null,
     h('span', { class: 'g-title' }, title),
     h('span', { class: 'g-desc' }, desc));
@@ -238,4 +239,40 @@ export function confetti(ms = 2000) {
   }
   document.body.append(wrap);
   setTimeout(() => wrap.remove(), ms + 600);
+}
+
+// Neues Lauch-Herz für Leben
+export const heartImg = (cls = '') => h('img', { class: `heart-img ${cls}`, src: 'icons/heart.webp', alt: '♥', draggable: 'false' });
+// Text mit ♥-Platzhaltern → Knoten mit Herz-Bildern
+export const heartText = str => String(str).split('♥').flatMap((part, i) => (i ? [heartImg(), part] : [part]));
+
+// Sofort auslösen beim Antippen (pointerdown) – nicht erst beim Loslassen. Klick (z. B. per Tastatur) bleibt möglich.
+let lastFastTap = 0;
+export function fastTap(btn, fn) {
+  btn.addEventListener('pointerdown', e => {
+    if ((e.pointerType === 'mouse' && e.button !== 0) || btn.disabled) return;
+    lastFastTap = Date.now();
+    fn(e);
+  });
+  // Der nachfolgende Klick derselben Berührung wird ignoriert (auch wenn der Button inzwischen neu gezeichnet wurde)
+  btn.addEventListener('click', e => { if (e.detail > 0 && Date.now() - lastFastTap < 700) return; fn(e); });
+  return btn;
+}
+
+// Kurzinfo-Popup (kleines „i“ auf Kacheln)
+export function miniInfo(title, text) {
+  const root = document.getElementById('modal-root');
+  const close = () => back.remove();
+  const back = h('div', { class: 'modal-back mini', onClick: e => { if (e.target === back) close(); } },
+    h('div', { class: 'modal mini-info', role: 'dialog' },
+      h('h3', {}, title), h('p', {}, text),
+      h('button', { class: 'btn primary small', 'data-key': 'Enter Escape', onClick: close }, 'OK')));
+  root.append(back);
+}
+export function infoDot(title, text) {
+  const dot = h('span', { class: 'info-dot', role: 'button', tabindex: '0', 'aria-label': `Info zu ${title}` }, 'i');
+  const open = e => { e.stopPropagation(); e.preventDefault(); miniInfo(title, text); };
+  dot.addEventListener('click', open);
+  dot.addEventListener('pointerdown', e => e.stopPropagation());
+  return dot;
 }

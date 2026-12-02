@@ -2,6 +2,7 @@
 import { h } from '../ui.js';
 
 export const DIFFS = {
+  relaxed: { label: 'Entspannt', sec: 10 },
   easy: { label: 'Leicht', sec: 7 },
   medium: { label: 'Mittel', sec: 5 },
   hard: { label: 'Hart', sec: 3 },
