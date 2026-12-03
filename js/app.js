@@ -113,11 +113,13 @@ function diagonalHome(s, st) {
   ];
   const n = items.length;
   // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen), Einzeltraining mit Board ebenfalls
-  const w = items.map((it, k) => (k === 0 ? 1.35 : it.lay.includes('vs') ? 1.3 : it.fn === goSingles ? 1.15 : 0.8));
+  const w = items.map((it, k) => (k === 0 ? 1.35 : it.lay.includes('vs') ? 1.3 : it.fn === goSingles ? 1.1 : 0.95));
   const wSum = w.reduce((x, y) => x + y, 0);
-  // Grundhöhe pro Kachel: großzügig, die Seite darf scrollen
-  const unit = Math.round(Math.min(200, Math.max(150, window.innerHeight * 0.23)));
-  const boardH = Math.round(wSum * unit);
+  // Alles auf einen Bildschirm: Höhe = verfügbare Höhe minus Spenden-Button (und ggf. Fortsetzen-Karte)
+  const appEl0 = document.getElementById('app');
+  const cs = getComputedStyle(appEl0);
+  const avail = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const boardH = Math.max(420, Math.round(avail - 34 - (resume.get() ? 96 : 0)));
   const d = (20 / boardH) * 100; // Schräge: ~20 px pro Seite
   const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
   const yL = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] + d);
@@ -151,14 +153,9 @@ function diagonalHome(s, st) {
       h('div', { class: 'dg-tools' },
         iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
         s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)),
-    donateLink(),
-    h('div', { class: 'dg-scroll-hint', 'aria-hidden': 'true' }, h('span', {}, 'mehr'), h('i'))));
+    donateLink()));
   fitDiagonal();
-  // Scroll-Hinweis ausblenden, sobald gescrollt wird
-  const appEl = document.getElementById('app');
-  const hint = document.querySelector('.dg-scroll-hint');
-  const onScroll = () => { if (appEl.scrollTop > 40) { hint?.classList.add('gone'); appEl.removeEventListener('scroll', onScroll); } };
-  appEl.addEventListener('scroll', onScroll, { passive: true });
+
 }
 
 // Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben

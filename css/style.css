@@ -1234,3 +1234,12 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .x01-game .field-pad .fp-grid button { min-height: max(34px, 4.6dvh); font-size: 1.15rem; }
 .x01-game .field-pad .fp-extra button { min-height: max(34px, 4.6dvh); font-size: .85rem; }
 .x01-game .x01-actions .btn { min-height: 48px; font-size: .95rem; }
+/* Diagonal: alles auf einen Bildschirm */
+.app:has(.dg-home) { overflow: hidden; }
+.dg-home .donate { margin: 8px auto 0; }
+.dg-panel.vs .dg-title { font-size: 1.6em !important; }
+.dg-in .dg-art.board-ill { align-self: stretch; height: auto; width: auto; aspect-ratio: 1 / 1; max-width: 40%; max-height: 100%; }
+.dg-in .dg-art.board-ill { align-self: center; width: 2.8em; height: 2.8em; max-width: 40%; aspect-ratio: auto; flex-shrink: 0; }
+.dg-in .dg-art.board-ill { width: clamp(48px, 16vw, 84px); height: clamp(48px, 16vw, 84px); max-height: none; max-width: none; }
+.dg-in { padding: 6px 0; }
+.dg-in .dg-art.board-ill { width: 2.3em; height: 2.3em; }

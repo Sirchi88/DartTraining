@@ -70,17 +70,53 @@ export function parseGermanNumber(str) {
 function makeVoice(onText, onState) {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) return null;
-  let rec = null, on = false;
-  const start = () => {
-    rec = new SR(); rec.lang = 'de-DE'; rec.continuous = true; rec.interimResults = false; rec.maxAlternatives = 3;
-    rec.onresult = e => { const r = e.results[e.results.length - 1]; if (r.isFinal) onText([...r].map(a => a.transcript)); };
-    rec.onend = () => { if (on) { try { rec.start(); } catch { /* läuft schon */ } } };
-    rec.onerror = e => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { on = false; onState(false, 'Mikrofon nicht erlaubt'); } };
-    try { rec.start(); } catch { /* egal */ }
-  };
+  let rec = null, on = false, running = false, timer = null, fails = 0, soundsWere = true;
+  // Hinweis: Safari (iPhone) beendet die Erkennung nach jeder Äußerung bzw. kurzer Stille.
+  // Daher: kein Endlos-Sofortneustart (das hat die App eingefroren), sondern kurze Pause + Bremse.
+  const schedule = (ms = 350) => { clearTimeout(timer); if (on) timer = setTimeout(begin, ms); };
+  function begin() {
+    if (!on || running) return;
+    try { running = true; rec.start(); } catch { running = false; schedule(800); }
+  }
+  function init() {
+    rec = new SR();
+    rec.lang = 'de-DE';
+    rec.continuous = false;       // eine Äußerung pro Durchgang – stabil auf iOS
+    rec.interimResults = false;
+    rec.maxAlternatives = 3;
+    rec.onresult = e => {
+      fails = 0;
+      const r = e.results[e.results.length - 1];
+      if (r && r.isFinal) { const alts = [...r].map(a => a.transcript); setTimeout(() => onText(alts), 0); }
+    };
+    rec.onend = () => { running = false; schedule(fails > 4 ? 1500 : 300); };
+    rec.onerror = e => {
+      running = false;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { off('Mikrofon nicht erlaubt – bitte in den Einstellungen erlauben'); return; }
+      if (e.error === 'audio-capture') { off('Kein Mikrofon gefunden'); return; }
+      if (e.error !== 'no-speech' && e.error !== 'aborted') fails++;
+      if (fails > 8) off('Spracherkennung reagiert nicht – Mikro aus');
+    };
+  }
+  function off(msg) {
+    on = false; clearTimeout(timer);
+    try { rec?.abort(); } catch { /* egal */ }
+    running = false;
+    sound.setEnabled(soundsWere);
+    onState(false, msg);
+  }
   return {
-    toggle() { on = !on; if (on) start(); else { try { rec?.stop(); } catch { /* egal */ } } onState(on); return on; },
-    stop() { on = false; try { rec?.stop(); } catch { /* egal */ } },
+    toggle() {
+      if (on) { off(); return false; }
+      on = true; fails = 0;
+      // App-Töne während des Zuhörens aus (stören auf dem iPhone die Audio-Sitzung)
+      soundsWere = store.settings.sound !== false; sound.setEnabled(false);
+      if (!rec) init();
+      begin();          // erster Start direkt im Tipp (Nutzer-Geste) – nötig für Safari
+      onState(true);
+      return true;
+    },
+    stop() { if (on) off(); },
     get on() { return on; },
   };
 }
@@ -138,7 +174,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   const diBtn = h('button', { class: 'chip-btn di-btn', onClick: () => { diHit = !diHit; paint(); } }, 'Double-In getroffen');
   const inputRow = h('div', { class: 'x01-input' }, inLbl, diBtn, inVal);
   const slots = h('div', { class: 'dart-slots' });
-  const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon' }, '🎤');
+  const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon', 'data-snd': 'none' }, '🎤');
   const undoBtn = h('button', { class: 'btn ghost small', onClick: () => undo() }, icon('undo'), 'Undo');
   const checkBtn = h('button', { 'data-key': 'c', class: 'btn check', 'data-snd': 'none', onClick: () => check() });
   const doneBtn = h('button', { class: 'btn primary', 'data-snd': 'none', onClick: () => submitDarts() }, 'Aufnahme fertig');
@@ -156,6 +192,10 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   if (voice) micBtn.addEventListener('click', () => { const on = voice.toggle(); toast(on ? 'Mikro an – sag z. B. „hundertvierzig“, „Check“ oder „zurück“' : 'Mikro aus'); });
   else micBtn.hidden = true;
   onExitVoice?.(() => voice?.stop());
+  // App im Hintergrund / Screen gewechselt → Mikro sauber aus
+  const onHide = () => { if (document.visibilityState === 'hidden') voice?.stop(); };
+  document.addEventListener('visibilitychange', onHide);
+  const watch = setInterval(() => { if (!root.isConnected) { voice?.stop(); clearInterval(watch); document.removeEventListener('visibilitychange', onHide); } }, 1000);
 
   root.replaceChildren(h('div', { class: 'game x01-game fit-screen' },
     h('div', { class: 'stage x01-stage' },
