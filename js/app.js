@@ -115,30 +115,34 @@ function diagonalHome(s, st) {
   const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
   const yL = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] + d);
   const yR = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] - d);
+  const g = 0.9; // halber Abstand zwischen den Kacheln in %
+  const NS = 'http://www.w3.org/2000/svg';
   const panels = items.map((it, k) => {
-    const top = Math.min(yL(k), yR(k)), bot = Math.max(yL(k + 1), yR(k + 1)), hgt = bot - top;
-    const loc = v => `${(((v - top) / hgt) * 100).toFixed(2)}%`;
-    const clip = `polygon(0 ${loc(yL(k))}, 100% ${loc(yR(k))}, 100% ${loc(yR(k + 1))}, 0 ${loc(yL(k + 1))})`;
-    // Inhalt nur im sicheren Bereich zwischen den beiden Linien
-    const safeTop = Math.max(yL(k), yR(k)), safeBot = Math.min(yL(k + 1), yR(k + 1));
+    const tl = yL(k) + (k ? g : 0), tr = yR(k) + (k ? g : 0);
+    const bl = yL(k + 1) - (k < n - 1 ? g : 0), br = yR(k + 1) - (k < n - 1 ? g : 0);
+    const top = Math.min(tl, tr), bot = Math.max(bl, br), hgt = bot - top;
+    const lv = v => ((v - top) / hgt) * 100;
+    const pts = [[0, lv(tl)], [100, lv(tr)], [100, lv(br)], [0, lv(bl)]];
+    const clip = `polygon(${pts.map(([x, y]) => `${x}% ${y.toFixed(2)}%`).join(', ')})`;
+    // Kachel-Rahmen als SVG (grüner Rand, graue Füllung)
+    const frame = document.createElementNS(NS, 'svg');
+    frame.setAttribute('class', 'dg-frame'); frame.setAttribute('viewBox', '0 0 100 100'); frame.setAttribute('preserveAspectRatio', 'none');
+    const poly = document.createElementNS(NS, 'polygon');
+    poly.setAttribute('points', pts.map(([x, y]) => `${x},${y.toFixed(2)}`).join(' '));
+    poly.setAttribute('vector-effect', 'non-scaling-stroke');
+    frame.append(poly);
+    const safeTop = Math.max(tl, tr), safeBot = Math.min(bl, br);
     const isImg = it.art.tagName === 'IMG';
     return h('button', { class: `dg-panel ${it.lay}${k === 0 ? ' first' : ''}`, style: { top: `${top}%`, height: `${hgt}%`, clipPath: clip, WebkitClipPath: clip }, onClick: it.fn },
+      frame,
       isImg ? it.art : null,
-      h('span', { class: 'dg-in', style: { top: loc(safeTop), bottom: `${(100 - ((safeBot - top) / hgt) * 100).toFixed(2)}%` } },
+      h('span', { class: 'dg-in', style: { top: `${lv(safeTop).toFixed(2)}%`, bottom: `${(100 - lv(safeBot)).toFixed(2)}%` } },
         h('span', { class: 'dg-title' }, it.t), isImg ? null : it.art));
   });
-  const NS = 'http://www.w3.org/2000/svg';
-  const lines = document.createElementNS(NS, 'svg');
-  lines.setAttribute('class', 'dg-lines'); lines.setAttribute('viewBox', '0 0 100 100'); lines.setAttribute('preserveAspectRatio', 'none');
-  for (let k = 1; k < n; k++) {
-    const l = document.createElementNS(NS, 'line');
-    Object.entries({ x1: 0, y1: yL(k), x2: 100, y2: yR(k), 'vector-effect': 'non-scaling-stroke' }).forEach(([a, v]) => l.setAttribute(a, v));
-    lines.append(l);
-  }
   show(h('section', { class: 'screen dg-home' },
     resumeCard(),
     h('div', { class: 'dg-board' },
-      ...panels, lines,
+      ...panels,
       h('div', { class: 'dg-tools', style: { top: `calc(${((Math.max(yL(2), yR(2)) + Math.min(yL(3), yR(3))) / 2).toFixed(2)}% - 19px)` } },
         iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
         s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null))));

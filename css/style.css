@@ -1078,3 +1078,14 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 
 .dg-tools { left: auto; right: 14px; }
 .dg-panel.first .dg-in { align-items: center; }
+
+/* Diagonal: einzelne schräge Kacheln mit Abstand */
+.dg-board { border: 0; border-radius: 0; background: transparent; box-shadow: none; overflow: visible; }
+.dg-panel, .dg-panel:nth-child(even) { background: transparent; }
+.dg-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dg-frame polygon { fill: #232922; stroke: var(--leek); stroke-width: 6; stroke-linejoin: round; }
+.dg-panel:active .dg-frame polygon { fill: #2E372C; }
+.dg-panel > .dg-art { z-index: 1; }
+.dg-art.mascot { height: 86%; top: 4px; right: 4px; }
+.dg-art.thrower { height: 90%; bottom: 4px; right: 4px; }
+.dg-panel.r-title:not(.stack) .dg-title { font-size: clamp(1.35rem, min(6.6vw, 3.7dvh), 2.5rem); }
