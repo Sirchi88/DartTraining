@@ -104,18 +104,18 @@ function diagonalHome(s, st) {
   const items = [
     { t: 'TheLeek Trainings­programm', art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }), fn: () => leekPreview(), lay: 'l-title r-art top' },
     { t: 'Individuelles Trainings­programm', art: h('span', { class: 'dg-art svg', html: ICONS.sliders }), fn: () => customFlow(appApi()).start(), lay: 'r-title' },
-    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'l-title stack' },
+    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'l-title' },
     { t: 'Einzel­training', art: h('span', { class: 'dg-art svg', html: ICONS.targetLine }), fn: () => goSingles(), lay: 'r-title' },
     ...(s.versus ? [{ t: '1vs1', art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }), fn: () => versusFlow(appApi()).start(), lay: 'l-title r-art bottom' }] : []),
   ];
-  const n = items.length, d = 4;
+  const n = items.length, d = 2.2;
   // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen)
   const w = items.map((_, k) => (k === 0 ? 1.5 : k === n - 1 ? 1.3 : 1));
   const wSum = w.reduce((x, y) => x + y, 0);
   const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
   const yL = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] + d);
   const yR = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] - d);
-  const g = 0.9; // halber Abstand zwischen den Kacheln in %
+  const g = 0.7; // halber Abstand zwischen den Kacheln in %
   const NS = 'http://www.w3.org/2000/svg';
   const panels = items.map((it, k) => {
     const tl = yL(k) + (k ? g : 0), tr = yR(k) + (k ? g : 0);
@@ -132,21 +132,32 @@ function diagonalHome(s, st) {
     poly.setAttribute('vector-effect', 'non-scaling-stroke');
     frame.append(poly);
     const safeTop = Math.max(tl, tr), safeBot = Math.min(bl, br);
-    const isImg = it.art.tagName === 'IMG';
     return h('button', { class: `dg-panel ${it.lay}${k === 0 ? ' first' : ''}`, style: { top: `${top}%`, height: `${hgt}%`, clipPath: clip, WebkitClipPath: clip }, onClick: it.fn },
       frame,
-      isImg ? it.art : null,
       h('span', { class: 'dg-in', style: { top: `${lv(safeTop).toFixed(2)}%`, bottom: `${(100 - lv(safeBot)).toFixed(2)}%` } },
-        h('span', { class: 'dg-title' }, it.t), isImg ? null : it.art));
+        h('span', { class: 'dg-title' }, it.t), it.art));
   });
   show(h('section', { class: 'screen dg-home' },
     resumeCard(),
     h('div', { class: 'dg-board' },
       ...panels,
-      h('div', { class: 'dg-tools', style: { top: `calc(${((Math.max(yL(2), yR(2)) + Math.min(yL(3), yR(3))) / 2).toFixed(2)}% - 19px)` } },
+      h('div', { class: 'dg-tools' },
         iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
         s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null))));
+  fitDiagonal();
 }
+
+// Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben
+function fitDiagonal() {
+  const board = document.querySelector('.dg-board');
+  if (!board) return;
+  const fits = () => [...board.querySelectorAll('.dg-in')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+    && [...el.children].every(c => { const r = c.getBoundingClientRect(), p = el.getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && r.left >= p.left - 1 && r.right <= p.right + 1; }));
+  let size = 46;
+  board.style.setProperty('--dg-fs', `${size}px`);
+  while (size > 14 && !fits()) { size -= 1; board.style.setProperty('--dg-fs', `${size}px`); }
+}
+window.addEventListener('resize', () => requestAnimationFrame(fitDiagonal));
 
 function leekPreview() {
   const games = store.settings.leekOrder.filter(o => o.on).map(o => o.id);
