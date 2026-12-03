@@ -3,7 +3,7 @@ import { normalizeSettings } from './settings.js';
 
 const KEY = 'leek-darttraining-v1';
 // Weitere Protokolle (einfach erweiterbar)
-const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns'];
+const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns', 'x01Runs', 'l170Runs'];
 
 function load() {
   let raw = {};

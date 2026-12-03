@@ -69,7 +69,7 @@ document.addEventListener('keydown', e => {
   keyHandler?.(e);
 });
 
-const appApi = () => ({ show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram });
+const appApi = () => ({ show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram, fixedPrograms });
 
 // ---------------- Home ----------------
 export function goHome() {
@@ -90,30 +90,33 @@ export function goHome() {
     s.streakHome && st.days ? h('button', { class: 'streak-chip', onClick: () => goHistory() }, `🔥 ${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? '' : ' – heute noch trainieren!'}`) : null,
     resumeCard(),
     h('div', { class: 'mode-cards' },
-      tile('', h('img', { class: `tile-art${isTsv() ? ' tsv' : ''}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/mascot.webp', alt: '' }), 'TheLeek Trainingsprogramm', 'Festes Programm – läuft automatisch durch.', () => leekPreview()),
-      tile('', h('span', { class: 'tile-art svg', html: ICONS.sliders }), 'Individuelles Trainingsprogramm', s.plans.length ? `${s.plans.length} gespeicherte${s.plans.length === 1 ? 'r Plan' : ' Pläne'}` : 'Eigenen Plan bauen und speichern.', () => customFlow(appApi()).start()),
-      tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start()),
+      tile('', h('img', { class: `tile-art${isTsv() ? ' tsv' : ''}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/mascot.webp', alt: '' }), 'Trainingsprogramm', `TheLeek, TheLeek Extreme${s.plans.length ? ` + ${s.plans.length} eigene${s.plans.length === 1 ? 'r Plan' : ' Pläne'}` : ' und eigene Pläne'}.`, () => customFlow(appApi()).start()),
       tile('', h('img', { class: `tile-art ${isTsv() ? 'tsv' : 'thrower'}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/thrower.webp', alt: '' }), 'Einzeltraining', 'Wenn’s auch mal nur eins sein darf.', () => goSingles()),
-      s.versus ? tile('', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), '1vs1', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null),
-    h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
+      s.versus ? tile('versus', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), '1vs1', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null,
+      tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start())),
+    h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯'),
+    donateLink()));
 }
 
+// Kleiner Spenden-Button (PayPal)
+function donateLink() {
+  return h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende');
+}
 // Design „TheLeek Diagonal“: Startseite mit schrägen, ineinandergreifenden Feldern
 function diagonalHome(s, st) {
   // Vollbild-Startseite: Felder mit schrägen Trennlinien (rechts höher als links), über den ganzen Bildschirm
   const items = [
-    { t: 'TheLeek Trainings­programm', art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }), fn: () => leekPreview(), lay: 'l-title r-art top' },
-    { t: 'Individuelles Trainings­programm', art: h('span', { class: 'dg-art svg', html: ICONS.sliders }), fn: () => customFlow(appApi()).start(), lay: 'r-title stack' },
-    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'l-title stack' },
+    { t: 'Trainings­programm', art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }), fn: () => customFlow(appApi()).start(), lay: 'l-title r-art top' },
     { t: 'Einzel­training', art: h('span', { class: 'dg-art board-ill', html: boardIllustration() }), fn: () => goSingles(), lay: 'r-title' },
-    ...(s.versus ? [{ t: '1vs1', art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }), fn: () => versusFlow(appApi()).start(), lay: 'l-title r-art bottom' }] : []),
+    ...(s.versus ? [{ t: '1vs1', art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }), fn: () => versusFlow(appApi()).start(), lay: 'l-title r-art vs' }] : []),
+    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'r-title' },
   ];
   const n = items.length;
   // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen), Einzeltraining mit Board ebenfalls
-  const w = items.map((it, k) => (k === 0 ? 1.45 : k === n - 1 ? 1.4 : it.fn === goSingles ? 1.25 : 1));
+  const w = items.map((it, k) => (k === 0 ? 1.35 : it.lay.includes('vs') ? 1.3 : it.fn === goSingles ? 1.15 : 0.8));
   const wSum = w.reduce((x, y) => x + y, 0);
   // Grundhöhe pro Kachel: großzügig, die Seite darf scrollen
-  const unit = Math.round(Math.min(250, Math.max(190, window.innerHeight * 0.3)));
+  const unit = Math.round(Math.min(200, Math.max(150, window.innerHeight * 0.23)));
   const boardH = Math.round(wSum * unit);
   const d = (20 / boardH) * 100; // Schräge: ~20 px pro Seite
   const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
@@ -148,6 +151,7 @@ function diagonalHome(s, st) {
       h('div', { class: 'dg-tools' },
         iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
         s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)),
+    donateLink(),
     h('div', { class: 'dg-scroll-hint', 'aria-hidden': 'true' }, h('span', {}, 'mehr'), h('i'))));
   fitDiagonal();
   // Scroll-Hinweis ausblenden, sobald gescrollt wird
@@ -201,17 +205,33 @@ function boardIllustration() {
   </svg>`;
 }
 
-function leekPreview() {
-  const games = store.settings.leekOrder.filter(o => o.on).map(o => o.id);
-  if (!games.length) return toast('Keine Spiele aktiviert – im Admin-Bereich auswählen');
+// Feste Programme: TheLeek und TheLeek Extreme (Reihenfolge jeweils im Admin änderbar)
+const FIXED = {
+  leek: { name: 'TheLeek Training', key: 'leekOrder', glyph: '🥬', desc: 'Das Standard-Programm zum Einspielen.' },
+  leekX: { name: 'TheLeek Training Extreme', key: 'leekXOrder', glyph: '🔥', desc: 'Mit ATC Doppel, Doppel-Runden und 15 Runden 121.' },
+};
+function fixedPreview(kind, back = () => customFlow(appApi()).start()) {
+  const F = FIXED[kind];
+  const games = store.settings[F.key].filter(o => o.on).map(o => o.id);
+  if (!games.length) return toast('Keine Spiele aktiviert – in den Einstellungen auswählen');
+  const params = leekParams(kind);
   programPreview(appApi(), {
-    title: 'TheLeek Trainingsprogramm', sub: 'Festes Programm · Reihenfolge im Admin änderbar', games,
-    params: { ...store.settings, ...leekParams() }, back: goHome,
-    onStart: () => startProgram('leek', games, leekParams(), 'TheLeek Trainingsprogramm'),
+    title: F.name, sub: 'Festes Programm · Reihenfolge in den Einstellungen änderbar', games,
+    params: { ...store.settings, ...params }, back,
+    onStart: () => startProgram('leek', games, params, F.name),
   });
 }
-// Fixe Werte im TheLeek Programm
-const leekParams = () => ({ warmupMin: 3, switchMin: 2, coMode: 'count', coCount: 10, seqHits: store.settings.seqLeekHits, seqBullHits: store.settings.seqLeekBull });
+function leekPreview() { fixedPreview('leek', goHome); }
+const fixedPrograms = () => Object.entries(FIXED).map(([k, F]) => ({
+  name: F.name, glyph: F.glyph, desc: F.desc,
+  info: store.settings[F.key].filter(o => o.on).map(o => gameById(o.id).name).join(' → '),
+  open: () => fixedPreview(k),
+}));
+// Fixe Werte in den TheLeek Programmen
+const leekParams = (kind = 'leek') => ({
+  warmupMin: 3, switchMin: 2, coMode: 'count', coCount: 10, seqHits: store.settings.seqLeekHits, seqBullHits: store.settings.seqLeekBull,
+  ...(kind === 'leekX' ? { dblCustom: ['D20', 'D10', 'D5'], dblMode: 'rounds', dblRounds: 10, l121Rounds: 15, l121Variant: 'classic' } : {}),
+});
 
 // ---------------- Session ----------------
 function newSession(mode) {
@@ -282,7 +302,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   const root = h('div', { class: 'game' });
   const inProgram = (session.mode === 'leek' || session.mode === 'custom') && !returnTo;
   const sub = inProgram
-    ? `${session.mode === 'leek' ? 'TheLeek' : session.name || 'Individuell'} · Spiel ${session.pos + 1} von ${session.queue.length}`
+    ? `${session.name || (session.mode === 'leek' ? 'TheLeek' : 'Individuell')} · Spiel ${session.pos + 1} von ${session.queue.length}`
     : returnTo === 'summary' ? 'Zusatzrunde' : 'Einzeltraining';
 
   const exit = async () => {
@@ -326,11 +346,11 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
       }
       session.pos++;
       if (session.pos < session.queue.length) runGame(session.queue[session.pos]);
-      else { session.complete = true; if (session.mode === 'leek' || session.mode === 'custom') leekFinished(() => goSummary(), session.mode === 'leek' ? 'TheLeek Trainingsprogramm geschafft' : `${session.name || 'Individuelles Training'} geschafft`); else { sound.play('finish'); goSummary(); } }
+      else { session.complete = true; if (session.mode === 'leek' || session.mode === 'custom') leekFinished(() => goSummary(), `${session.name || 'Training'} geschafft`); else { sound.play('finish'); goSummary(); } }
     },
   };
   cleanup = game.mount(root, ctx) || null;
-  if ((session.mode === 'leek' || session.mode === 'custom') && !returnTo) leekIntro(game, session.pos, session.queue.length, session.mode === 'leek' ? 'TheLeek Trainingsprogramm' : (session.name || 'Individuelles Training'));
+  if ((session.mode === 'leek' || session.mode === 'custom') && !returnTo) leekIntro(game, session.pos, session.queue.length, session.name || 'Training');
 }
 
 // ---------------- TheLeek: Intro vor jedem Spiel + Finished ----------------

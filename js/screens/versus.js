@@ -7,6 +7,7 @@ import { atcTargets, ATC_VARIANTS } from '../games/atc.js';
 import { create121, VARIANTS_121, buttons121, lifeHearts, sound121 } from '../games/l121.js';
 import { checkoutPath, checkablePool, BOGEYS } from '../checkouts.js';
 import { showInfo } from '../info.js';
+import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from '../x01.js';
 import { checkBadges } from '../badges.js';
 import { groupedGrid } from '../categories.js';
 
@@ -35,7 +36,7 @@ export const CHARACTERS = [
 ];
 
 const DUELS = [
-  { id: 'x01', glyph: '501', name: '501 Klassisch', desc: 'Der Klassiker – Double-Out, Legs spielen.', kind: 'x01' },
+  { id: 'x01', glyph: '501', name: 'x01', desc: '301/501/701 – Legs, Sets, Double-In/Out, Ausbullen.', kind: 'x01' },
   ...Object.entries(ATC_VARIANTS).map(([v, V]) => ({ id: `atc${v}`, glyph: v === 'S' ? '1→20' : v, name: `ATC ${V.label}`, desc: `Wer ist zuerst durch? ${V.show(1)}–${V.show(20)} + Bull.`, kind: 'atc', v })),
   { id: 'l121classic', glyph: '121', name: '121 Klassisch', desc: 'Höchste Zahl gewinnt.', kind: 'l121', v: 'classic' },
   { id: 'l121leek', glyph: '🔒', name: '121 Leek', desc: 'Mit Einloggen nach 3 Darts.', kind: 'l121', v: 'leek' },
@@ -44,7 +45,7 @@ const DUELS = [
 ];
 
 const DUEL_INFO = {
-  x01: { lines: ['Beide starten bei 501 (oder 301/701), abwechselnd je 3 Darts.', 'Aufnahme per Ziffernblock oder Tastatur eintippen und bestätigen – oder eine der 6 Schnelltasten (deine häufigsten Aufnahmen).', 'Ausgemacht? Einfach „Check“ drücken, ohne die Zahl einzugeben.', 'Überworfen oder Rest 1 = Bust (zählt 0). Wer zuerst die eingestellten Legs gewinnt, holt das Match. Bei 180 regnet’s Konfetti!'], steps: [{ hl: ['T20'], cap: '180!', darts: [['T20', true], ['T20', true], ['T20', true]] }, { hl: pathKeys('T20 T19 D12'), cap: '141 = T20 · T19 · D12', darts: [['T20', true], ['T19', true], ['D12', true]] }] },
+  x01: { lines: ['Beide starten bei 301, 501 oder 701, abwechselnd je 3 Darts. Legs oder Sets (3 Legs = 1 Set) zum Sieg, Single/Double In und Out frei wählbar.', 'Eingabe per Ziffern (Gesamtsumme), per Feldern (Single/Double/Triple + Zahl) oder direkt auf der Dartscheibe – umschaltbar im Spiel. Mit 🎤 kannst du den Score einsprechen.', 'Ausgemacht? Bei Ziffern-Eingabe einfach „Check“ drücken. Optional wird vor dem ersten Leg ausgebullt.', 'Überworfen oder Rest 1 = Bust (zählt 0). Wer zuerst die eingestellten Legs gewinnt, holt das Match. Bei 180 regnet’s Konfetti!'], steps: [{ hl: ['T20'], cap: '180!', darts: [['T20', true], ['T20', true], ['T20', true]] }, { hl: pathKeys('T20 T19 D12'), cap: '141 = T20 · T19 · D12', darts: [['T20', true], ['T19', true], ['D12', true]] }] },
   atc: { lines: ['Beide spielen Around the Clock – wer zuerst durch ist (inkl. Bull), gewinnt.', 'Pro Aufnahme 3 Darts, jeden Dart mit Treffer/Fehlwurf quittieren. Danach wechselt die App automatisch.'], steps: [{ hl: ['S1'], cap: 'Spieler 1: Feld 1', darts: [['S1', true]] }, { hl: ['S3'], cap: 'Spieler 2: schon bei 3!', darts: [['S3', true]] }] },
   l121: { lines: ['Jeder hat seine eigene 121-Leiter.', 'Abwechselnd versucht jeder seine aktuelle Zahl (max. 9 Darts = 3 Aufnahmen).', 'Nach jedem Versuch: mit 3, 6 oder 9 Darts geschafft – oder nicht. „Fertig“ beendet das Duell, die höchste gecheckte Zahl gewinnt.'], steps: [{ hl: pathKeys('T20 T11 D14'), cap: '121 = T20 · T11 · D14', darts: [['T20', true], ['T11', true], ['D14', true]] }] },
   co: { lines: ['Pro Runde bekommen beide dieselbe Restzahl.', 'Jeder hat 3 Darts: Check oder Fail.', 'Wer zuerst die eingestellte Anzahl Checks hat, gewinnt (bei Gleichstand geht es weiter).'], steps: [{ hl: pathKeys('T19 D12'), cap: '81 – beide sind dran', darts: [['T19', true], ['D12', true]] }] },
@@ -62,9 +63,18 @@ export function versusFlow(app) {
     const i1 = h('input', { class: 'text-input', placeholder: 'Spieler 1', value: n1, maxlength: 20, autocomplete: 'off' });
     const i2 = h('input', { class: 'text-input', placeholder: 'Spieler 2', value: n2, maxlength: 20, autocomplete: 'off' });
     let withChars = store.settings.vsCharacters;
+    // Gespeicherte Spieler zum Antippen
+    let focus = i1;
+    i1.addEventListener('focus', () => { focus = i1; }); i2.addEventListener('focus', () => { focus = i2; });
+    const known = store.settings.vsPlayers || [];
+    const chips = known.length ? h('div', { class: 'chip-row known-players' }, known.map(n => h('button', { class: 'chip-btn', onClick: () => {
+      const target = focus.value.trim() ? (focus === i1 ? i2 : i1) : focus;
+      target.value = n; focus = target === i1 ? i2 : i1;
+    } }, n))) : null;
     const go = () => {
       const a = i1.value.trim() || 'Spieler 1', b = i2.value.trim() || 'Spieler 2';
-      store.saveSettings({ ...store.settings, vsNames: [i1.value.trim(), i2.value.trim()], vsCharacters: withChars });
+      const vsPlayers = [a, b, ...(store.settings.vsPlayers || [])].filter((n, k, arr) => n && !/^Spieler \d$/.test(n) && arr.indexOf(n) === k).slice(0, 12);
+      store.saveSettings({ ...store.settings, vsNames: [i1.value.trim(), i2.value.trim()], vsCharacters: withChars, vsPlayers });
       const [c1, c2] = shuffle(CHARACTERS);
       players = [{ name: a, ch: withChars ? c1 : null }, { name: b, ch: withChars ? c2 : null }];
       withChars ? reveal() : choose();
@@ -76,7 +86,8 @@ export function versusFlow(app) {
         h('img', { class: 'duel-img', src: 'icons/duel.webp', alt: 'Zwei Maskottchen schauen sich böse an' }),
         h('div', { class: 'card stack' },
           h('label', { class: 'label' }, 'Spieler 1'), i1,
-          h('label', { class: 'label' }, 'Spieler 2'), i2),
+          h('label', { class: 'label' }, 'Spieler 2'), i2,
+          chips ? h('div', { class: 'label', style: { marginTop: '6px' } }, 'Gespeicherte Spieler – antippen') : null, chips),
         h('div', { class: 'card' }, h('div', { class: 'field' },
           h('div', { class: 'f-label' }, 'Mit lustigen Charakteren', h('small', {}, 'Zufälliges Gemüse-Alter-Ego für jeden')),
           toggleSwitch(withChars, v => { withChars = v; goBtn.textContent = v ? 'Charaktere auslosen' : 'Weiter zur Spielwahl'; }, 'Mit Charakteren')))),
@@ -116,7 +127,7 @@ export function versusFlow(app) {
   }
 
   // ---------- Gemeinsamer Rahmen ----------
-  function frame(duel, body, { scores, active, under = null, bar = true }) {
+  function frame(duel, body, { scores, active, under = null, bar = true, banner = true, extra = null }) {
     const exit = async () => {
       if (await confirmDialog({ title: 'Duell abbrechen?', text: 'Das Duell wird nicht gewertet.', ok: 'Abbrechen', cancel: 'Weiterspielen', danger: true })) { resume.clear(); choose(); }
     };
@@ -129,9 +140,9 @@ export function versusFlow(app) {
         !bar ? null : h('div', { class: 'vs-bar' }, players.map((p, i) =>
           h('div', { class: `vs-chip${i === active ? ' active' : ''}` },
             p.ch ? h('span', { class: 'e' }, p.ch.emoji) : null,
-            h('span', { class: 'n' }, h('b', {}, p.name), p.ch ? h('small', {}, p.ch.name) : null),
+            h('span', { class: 'n' }, h('b', {}, p.name), extra ? extra[i] : p.ch ? h('small', {}, p.ch.name) : null),
             h('span', { class: 's' }, scores[i])))),
-        h('div', { class: 'turn-banner' },
+        !banner ? null : h('div', { class: 'turn-banner' },
           h('div', { class: 'tb-label' }, 'Am Wurf'),
           h('div', { class: 'tb-name' }, players[active].ch ? `${players[active].ch.emoji} ` : '', players[active].name),
           under),
@@ -233,11 +244,10 @@ export function versusFlow(app) {
     const hist = [];
     const render = () => {
       const g = games[cur].st;
-      const under = duel.v === 'grob' ? h('div', { class: 'tb-lives' }, lifeHearts(g.lives), h('em', {}, `${g.lives}`))
-        : duel.v === 'leek' ? h('div', { class: 'tb-lives lock' }, `🔒 eingeloggt: ${g.base}`) : null;
+      const extra = games.map(x => duel.v === 'grob' ? h('small', { class: 'chip-lives' }, lifeHearts(x.st.lives), ` ${x.st.lives}`)
+        : duel.v === 'leek' ? h('small', {}, `🔒 ${x.st.base}`) : h('small', {}, `bei ${x.st.n}`));
       const f = frame(duel, h('div', { class: 'game fit-screen' },
-        h('div', { class: 'stage s121' },
-          h('div', { class: 'label' }, 'Checke'),
+        h('div', { class: 'stage s121 vs121' },
           h('div', { class: 'big n121' }, g.n),
           h('div', { class: 'path' }, checkoutPath(g.n)),
           h('div', { class: `flash ${msg ? '' : 'empty'}` }, msg ? heartText(msg) : '\u00a0')),
@@ -246,7 +256,7 @@ export function versusFlow(app) {
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: end }, 'Fertig')))),
-      { scores: games.map(x => x.st.highest || '–'), active: cur, under });
+      { scores: games.map(x => x.st.highest || '–'), active: cur, banner: false, extra });
       save(duel, { grobMax, games: games.map(g => ({ ...g.st, history: [] })), cur });
       app.show(f.el, { back: f.exit });
       app.setKey(e => { const map = { 1: 3, 2: 6, 3: 9, 0: 0, ' ': 0 }; if (e.key in map) { e.preventDefault(); attempt(map[e.key]); } else if (e.key === 'Backspace') { e.preventDefault(); undo(); } });
@@ -316,103 +326,38 @@ export function versusFlow(app) {
 
 
   // ---------- 501 ----------
-  let x01Opts = { start: 501, firstTo: 1 };
+  // ---------- x01 ----------
+  let x01Opts = null;
   function x01Setup(duel) {
+    x01Opts = defaultX01Opts();
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', choose), h('h2', {}, duel.name, h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
-      h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
-        h('div', { class: 'card' },
-          h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Startpunkte'), segmented([[301, '301'], [501, '501'], [701, '701']], x01Opts.start, v => { x01Opts.start = v; })),
-          h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Legs zum Sieg', h('small', {}, 'First to …')), segmented([[1, '1'], [2, '2'], [3, '3'], [5, '5']], x01Opts.firstTo, v => { x01Opts.firstTo = v; })),
-          h('p', { class: 'muted small-text', style: { margin: '10px 0 0' } }, 'Double-Out · abwechselnder Anwurf pro Leg'))),
-      h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: () => x01Duel(duel) }, 'Game on!'))),
+      h('div', { class: 'scroll stack', style: { paddingTop: '8px' } }, x01OptionsForm(x01Opts)),
+      h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: () => { saveX01Opts(x01Opts); x01Duel(duel); } }, 'Game on!'))),
     { back: choose });
   }
 
-  const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
-  const checkable = n => n >= 2 && n <= 170 && !BOGEYS.has(n);
-
   function x01Duel(duel, restore = null) {
-    const { start, firstTo } = restore?.opts || x01Opts;
-    let st = restore?.st || { rem: [start, start], legs: [0, 0], cur: starter, legStarter: starter, scored: [0, 0], visits: [0, 0], last: [null, null], tons: [0, 0], max: [0, 0] };
-    let input = '';
-    const hist = [];
-    const shortcuts = players.map(p => store.topScores(p.name));
-
-    const render = () => {
-      const p = st.cur;
-      const avg = i => st.visits[i] ? (st.scored[i] / st.visits[i]).toFixed(1) : '–';
-      const card = i => h('div', { class: `x01-card${i === p ? ' active' : ''}` },
-        h('div', { class: 'meta' }, `${players[i].name} · Legs ${st.legs[i]}`),
-        h('div', { class: 'rem' }, st.rem[i]),
-        h('div', { class: 'co' }, checkable(st.rem[i]) ? checkoutPath(st.rem[i]) : ' '),
-        h('div', { class: 'meta' }, `Ø ${avg(i)} · Letzte ${st.last[i] ?? '–'}`));
-      const key = (label, fn, cls = '', k = null) => fastTap(h('button', { class: cls, 'data-snd': 'none', 'data-key': k ?? (/^\d$/.test(String(label)) ? String(label) : null) }, label), fn);
-      const f = frame(duel, h('div', { class: 'game' },
-        h('div', { class: 'stage x01-stage' },
-          h('div', { class: 'x01-scores' }, card(0), card(1)),
-          h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Aufnahme'), h('span', { class: `val${input ? '' : ' empty'}` }, input || '0'))),
-        h('div', { class: 'controls x01-controls' },
-          h('div', { class: 'shortcuts' }, shortcuts[p].map(v => key(v, () => submit(v)))),
-          h('div', { class: 'keypad' },
-            [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(n, () => type(String(n)))),
-            key('⌫', () => (input ? back() : undo()), 'del', 'Backspace'), key('0', () => type('0')), key('OK', () => submit(Number(input || 0)), 'ok', 'Enter')),
-          h('div', { class: 'btn-row', style: { gridTemplateColumns: '1fr 2fr' } },
-            h('button', { class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'),
-            h('button', { 'data-key': 'c', class: 'btn check', 'data-snd': 'none', onClick: check, disabled: !checkable(st.rem[p]) }, `Check${checkable(st.rem[p]) ? ` (${st.rem[p]})` : ''}`)))),
-      { scores: st.rem, active: p, bar: false, under: h('div', { class: 'x01-legs' }, `First to ${firstTo} · Legs ${st.legs[0]} : ${st.legs[1]}`) });
-      save(duel, { st, opts: { start, firstTo } });
-      app.show(f.el, { back: f.exit });
-      app.setKey(e => {
-        if (/^\d$/.test(e.key)) { e.preventDefault(); type(e.key); }
-        else if (e.key === 'Backspace') { e.preventDefault(); input ? back() : undo(); }
-        else if (e.key === 'Enter') { e.preventDefault(); submit(Number(input || 0)); }
-        else if (e.key.toLowerCase() === 'c') { e.preventDefault(); check(); }
-      });
+    const opts = restore?.opts || x01Opts || defaultX01Opts();
+    const root = h('div', { class: 'game' });
+    let stopVoice = () => {};
+    const exit = async () => {
+      if (await confirmDialog({ title: 'Duell abbrechen?', text: 'Das Duell wird nicht gewertet.', ok: 'Abbrechen', cancel: 'Weiterspielen', danger: true })) { stopVoice(); resume.clear(); choose(); }
     };
-    const type = d => { if ((input + d).length > 3 || Number(input + d) > 180) return; input = (input + d).replace(/^0+(?=\d)/, ''); sound.play('tap'); render(); };
-    const back = () => { input = input.slice(0, -1); render(); };
-
-    const submit = v => {
-      const p = st.cur;
-      if (v > 180 || IMPOSSIBLE.has(v)) { toast(`${v} ist mit 3 Darts nicht möglich`); input = ''; return render(); }
-      hist.push(JSON.stringify(st)); input = '';
-      const left = st.rem[p] - v;
-      if (left === 0 && checkable(v === st.rem[p] ? v : 0)) return legWon(p, v);
-      st.visits[p]++;
-      if (left < 2) { st.last[p] = 'Bust'; sound.play('lifeLost'); toast(`Bust! ${players[p].name} bleibt auf ${st.rem[p]}`); }
-      else {
-        st.rem[p] = left; st.scored[p] += v; st.last[p] = v; st.max[p] = Math.max(st.max[p], v);
-        if (v >= 100) st.tons[p]++;
-        store.bumpScore(players[p].name, v);
-        if (v === 180) { confetti(2000); sound.play('record'); } else sound.play(v >= 100 ? 'hit' : 'tap');
-      }
-      st.cur = 1 - p;
-      render();
-    };
-    const check = () => {
-      const p = st.cur;
-      if (!checkable(st.rem[p])) return;
-      hist.push(JSON.stringify(st)); input = '';
-      legWon(p, st.rem[p]);
-    };
-    const legWon = (p, v) => {
-      st.visits[p]++; st.scored[p] += v; st.last[p] = v; st.max[p] = Math.max(st.max[p], v);
-      if (v >= 100) st.tons[p]++;
-      store.bumpScore(players[p].name, v);
-      st.legs[p]++;
-      if (st.legs[p] >= firstTo) {
-        const avg = i => st.visits[i] ? (st.scored[i] / st.visits[i]).toFixed(1) : '–';
-        return winnerScreen(duel, p, `Legs ${st.legs[0]} : ${st.legs[1]} · Ø ${players[0].name} ${avg(0)} · ${players[1].name} ${avg(1)} · Checkout ${v}`);
-      }
-      sound.play('finish');
-      toast(`Leg für ${players[p].name} – Checkout ${v}!`);
-      st.rem = [start, start]; st.last = [null, null];
-      st.legStarter = 1 - st.legStarter; st.cur = st.legStarter;
-      render();
-    };
-    const undo = () => { const s = hist.pop(); if (s) { st = JSON.parse(s); input = ''; render(); } };
-    render();
+    app.show(h('section', { class: 'screen' },
+      h('div', { class: 'topbar slim' },
+        h('button', { class: 'icon-btn info-btn', 'aria-label': 'Spielerklärung', html: icon('info').innerHTML, onClick: () => showInfo({ name: duel.name, info: DUEL_INFO[duel.kind] }) }),
+        h('h2', {}, 'x01', h('span', { class: 'sub' }, optsLabel(opts))),
+        iconBtn('close', 'Duell verlassen', exit)),
+      root), { back: exit });
+    const pl = players.map(p => ({ ...p }));
+    mountX01(root, {
+      players: pl, opts, restore: restore?.st || null,
+      setKey: app.setKey,
+      onExitVoice: fn => { stopVoice = fn; },
+      onSave: stt => (stt ? save(duel, { st: stt, opts }) : null),
+      onDone: (w, detail) => winnerScreen(duel, w, detail),
+    });
   }
 
   // Gespeichertes Duell fortsetzen

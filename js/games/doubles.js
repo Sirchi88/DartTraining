@@ -34,7 +34,8 @@ export default {
   mount(root, ctx) {
     const s = ctx.settings;
     let seq = [...s.dblCustom];
-    let mode = s.dblMode, minutes = s.dblMinutes, target = s.dblHits;
+    let mode = s.dblMode, minutes = s.dblMinutes, target = s.dblHits, rounds = s.dblRounds || 10, round = 0;
+    if (ctx.leek && s.dblCustom) seq = [...s.dblCustom];
     let hits, timer, startedAt, phase = 'setup', elapsedIv;
     const board = createBoard();
 
@@ -62,9 +63,10 @@ export default {
           h('div', { class: 'card' }, h('h3', {}, 'Reihenfolge'), seqView, presetRow, customGrid,
             hist.length ? h('div', { class: 'label', style: { margin: '14px 0 6px' } }, 'Bereits gespielt') : null, historyRow),
           h('div', { class: 'card' }, h('h3', {}, 'Spielen nach'),
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'), segmented([['time', 'Zeit'], ['hits', 'Treffer']], mode, v => { mode = v; setup(); })),
+            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'), segmented([['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], mode, v => { mode = v; setup(); })),
             mode === 'time'
               ? h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Dauer'), segmented([[3, '3 Min'], [5, '5 Min'], [7, '7 Min']], minutes, v => { minutes = v; }))
+              : mode === 'rounds' ? h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Runden', h('small', {}, 'je 3 Darts')), stepper(rounds, { min: 1, max: 50 }, v => { rounds = v; }))
               : h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Treffer-Ziel'), stepper(target, { min: 1, max: 200 }, v => { target = v; })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'none', onClick: start }, 'Start'))));
       paintSeq();
@@ -76,7 +78,7 @@ export default {
       const dblHistory = isPreset ? store.settings.dblHistory : [seq, ...store.settings.dblHistory.filter(p => !same(p, seq))].slice(0, 6);
       store.saveSettings({ ...store.settings, dblCustom: seq, dblHistory });
       sound.play('start');
-      phase = 'play'; hits = 0; startedAt = Date.now();
+      phase = 'play'; hits = 0; round = 0; startedAt = Date.now();
       const count = h('div', { class: 'big' }, '0');
       const status = h('div', { class: 'label' });
       const bar = h('i');
@@ -84,6 +86,7 @@ export default {
       const paint = () => {
         count.textContent = hits;
         if (mode === 'time') { status.textContent = `${fmtClock(timer.left)} · Treffer`; bar.style.width = `${100 - (timer.left / timer.total) * 100}%`; }
+        else if (mode === 'rounds') { status.textContent = `Runde ${Math.min(round + 1, rounds)} / ${rounds} · Treffer`; bar.style.width = `${(round / rounds) * 100}%`; }
         else { status.textContent = `Treffer ${hits} / ${target} · ${fmtClock(Date.now() - startedAt + 999)}`; bar.style.width = `${(hits / target) * 100}%`; }
       };
       const undoBtn = h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: () => { if (hits > 0) { hits--; paint(); } } }, icon('undo'), 'Undo');
@@ -95,7 +98,14 @@ export default {
           count),
         h('div', { class: 'controls' },
           h('button', { 'data-key': 'Enter', class: 'btn huge check xl stacked', 'data-snd': 'none', onClick: check }, 'Check', h('small', { class: 'btn-sub' }, 'jeder Treffer auf ein Doppel')),
+          mode === 'rounds' ? h('button', { 'data-key': 'Space', class: 'btn primary', 'data-snd': 'none', onClick: () => nextRound() }, 'Runde fertig →') : null,
           h('div', { class: 'btn-row' }, undoBtn, h('button', { class: 'btn ghost small', onClick: () => finish() }, 'Beenden')))));
+      function nextRound() {
+        if (phase !== 'play') return;
+        round++;
+        if (round >= rounds) { sound.play('finish'); return finish(); }
+        sound.play('tap'); paint();
+      }
       function check() {
         if (phase !== 'play') return;
         hits++;
@@ -115,7 +125,7 @@ export default {
       timer?.stop(); clearInterval(elapsedIv);
       const durationMs = Date.now() - startedAt;
       const perMin = durationMs ? Math.round((hits / (durationMs / 60000)) * 10) / 10 : 0;
-      const run = { id: uid(), date: Date.now(), seq, mode, setting: mode === 'time' ? minutes : target, hits, durationMs, perMin };
+      const run = { id: uid(), date: Date.now(), seq, mode, setting: mode === 'time' ? minutes : mode === 'rounds' ? rounds : target, hits, durationMs, perMin };
       if (hits) store.log('doublesRuns', run);
       const best = Math.max(0, ...store.list('doublesRuns').filter(r => r.mode === mode && r.setting === run.setting).map(r => r.perMin));
       root.replaceChildren(h('div', { class: 'game' },

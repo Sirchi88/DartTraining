@@ -45,8 +45,11 @@ export function customFlow(app) {
   function overview() {
     const plans = store.settings.plans;
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Individuelles Training', h('span', { class: 'sub' }, 'Deine Pläne – ein Tipp und los'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Trainingsprogramm', h('span', { class: 'sub' }, 'Feste Programme und deine eigenen Pläne'))),
       h('div', { class: 'scroll' },
+        h('div', { class: 'cat-head' }, 'Feste Trainings'),
+        h('div', { class: 'tile-grid' }, (app.fixedPrograms?.() || []).map(fp => gameTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, info: fp.info, onClick: fp.open }))),
+        h('div', { class: 'cat-head' }, 'Eigene Pläne'),
         plans.length ? h('div', { class: 'tile-grid' }, plans.map(p => gameTile({
           glyph: '📋', title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
           onClick: () => preview(p),

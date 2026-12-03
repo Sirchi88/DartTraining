@@ -217,12 +217,14 @@ export const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i
 
 // Einheitliche Spiel-Kachel (Einzeltraining, Individuell, 1vs1)
 export function gameTile({ glyph, title, desc, info = null, selected = false, mark = null, onClick, extraClass = '' }) {
-  return h('button', { class: `gtile${selected ? ' sel' : ''} ${extraClass}`, onClick, 'aria-pressed': selected ? 'true' : null },
-    h('span', { class: 'g-glyph', 'aria-hidden': 'true' }, glyph),
-    info ? infoDot(title, info) : null,
-    mark != null ? h('span', { class: 'g-mark' }, mark) : null,
-    h('span', { class: 'g-title' }, title),
-    h('span', { class: 'g-desc' }, desc));
+  const g = String(glyph ?? '');
+  return h('button', { class: `gtile lc-tile${selected ? ' sel' : ''} ${extraClass}`, onClick, 'aria-pressed': selected ? 'true' : null },
+    h('span', { class: `lc-art lc-glyph${g.length > 3 ? ' long' : g.length > 2 ? ' mid' : ''}`, 'aria-hidden': 'true' }, g),
+    h('span', { class: 'lc-txt' },
+      h('b', {}, title),
+      desc ? h('span', {}, desc) : null,
+      h('span', { class: 'lc-go' }, selected ? '✓ Ausgewählt' : mark != null ? 'Auswählen' : 'Los →')),
+    info ? infoDot(title, info) : null);
 }
 
 // Konfetti-Regen (z. B. bei 180)

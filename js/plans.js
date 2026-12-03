@@ -24,7 +24,8 @@ export const PLAN_PARAMS = {
   ],
   doubles: [
     { key: 'dblCustom', label: 'Reihenfolge', type: 'dblseq' },
-    { key: 'dblMode', label: 'Spielen nach', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer']] },
+    { key: 'dblMode', label: 'Spielen nach', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']] },
+    { key: 'dblRounds', label: 'Runden', type: 'number', min: 1, max: 50, when: p => p.dblMode === 'rounds' },
     { key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[3, '3 Min'], [5, '5 Min'], [7, '7 Min']], when: p => p.dblMode === 'time' },
     { key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, when: p => p.dblMode === 'hits' },
   ],

@@ -28,7 +28,8 @@ export const SETTINGS_SCHEMA = [
   { section: 'Random Checkouts', key: 'coMinutes', label: 'Standard-Zeit', hint: 'Minuten', type: 'number', min: 1, max: 120, step: 1, default: 5 },
   { section: 'Random Checkouts', key: 'coShowPath', label: 'Checkout-Weg anzeigen', type: 'toggle', default: true },
 
-  { section: 'Ich liebe meine Doppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer']], default: 'time' },
+  { section: 'Ich liebe meine Doppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], default: 'time' },
+  { section: 'Ich liebe meine Doppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · TheLeek Extreme: 10', type: 'number', min: 1, max: 50, step: 1, default: 10 },
   { section: 'Ich liebe meine Doppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
   { section: 'Ich liebe meine Doppel', key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, step: 1, default: 20 },
 
@@ -63,11 +64,13 @@ export const SETTINGS_SCHEMA = [
 
 // Standard im Leek-Programm (weitere Spiele sind wählbar, aber anfangs aus)
 export const DEFAULT_LEEK_ORDER = ['warmup', 'sequence', 'atcSingle', 'switch', 'checkouts'];
+export const DEFAULT_LEEKX_ORDER = ['warmup', 'sequence', 'atcSingle', 'atcDouble', 'doubles', 'switch', 'checkouts', 'l121'];
 
 export function defaultSettings(gameIds = DEFAULT_LEEK_ORDER) {
   const s = {};
   for (const f of SETTINGS_SCHEMA) s[f.key] = f.default;
   s.leekOrder = [...DEFAULT_LEEK_ORDER.map(id => ({ id, on: true })), ...gameIds.filter(id => !DEFAULT_LEEK_ORDER.includes(id)).map(id => ({ id, on: false }))];
+  s.leekXOrder = [...DEFAULT_LEEKX_ORDER.map(id => ({ id, on: true })), ...gameIds.filter(id => !DEFAULT_LEEKX_ORDER.includes(id)).map(id => ({ id, on: false }))];
   s.customOrder = gameIds.map(id => ({ id, on: false }));
   s.dblCustom = ['D20', 'D10', 'D5'];
   s.vsNames = ['', ''];
@@ -107,6 +110,7 @@ export function normalizeSettings(raw, knownGameIds) {
   if (!Array.isArray(s.hlNames)) s.hlNames = [];
   if (!Array.isArray(s.quizCats)) s.quizCats = [];
   s.leekOrder = normOrder(s.leekOrder, knownGameIds, () => false);
+  s.leekXOrder = normOrder(s.leekXOrder, knownGameIds, () => false);
   s.customOrder = normOrder(s.customOrder, knownGameIds, () => false);
   if (!Array.isArray(s.dblCustom) || !s.dblCustom.length) s.dblCustom = ['D20', 'D10', 'D5'];
   if (!Array.isArray(s.vsNames)) s.vsNames = ['', ''];

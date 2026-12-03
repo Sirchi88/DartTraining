@@ -25,16 +25,17 @@ export function segmentAt(x, y) {
 
 // Zufälliger Punkt im Segment (rng = Funktion 0..1)
 export function pointIn(key, rng = Math.random) {
-  if (key === '50') return polar(rng() * R.be * .8, rng() * 360);
-  if (key === '25') return polar(R.be + 1 + rng() * (R.bull - R.be - 2), rng() * 360);
+  if (key === '50') return polar(rng() * R.be * .55, rng() * 360);
+  const mid = (a, b, k = .6) => (a + b) / 2 + (rng() - .5) * (b - a) * k; // Mitte des Rings, Rand gemieden
+  if (key === '25') return polar(mid(R.be, R.bull), rng() * 360);
   if (key === 'MISS') return polar(R.dOut + 4 + rng() * 12, rng() * 360);
   const m = /^([SDT])(\d+)$/.exec(key);
   const idx = ORDER.indexOf(Number(m[2]));
-  const ang = idx * 18 + (rng() * 13 - 6.5);
+  const ang = idx * 18 + (rng() * 9 - 4.5); // klar im Segment, Abstand zu den Drähten
   let r;
-  if (m[1] === 'T') r = R.tIn + 1 + rng() * (R.tOut - R.tIn - 2);
-  else if (m[1] === 'D') r = R.dIn + 1 + rng() * (R.dOut - R.dIn - 2);
-  else r = rng() < .5 ? R.bull + 4 + rng() * (R.tIn - R.bull - 8) : R.tOut + 3 + rng() * (R.dIn - R.tOut - 6);
+  if (m[1] === 'T') r = mid(R.tIn, R.tOut, .5);
+  else if (m[1] === 'D') r = mid(R.dIn, R.dOut, .5);
+  else r = rng() < .5 ? mid(R.bull, R.tIn, .55) : mid(R.tOut, R.dIn, .55);
   return polar(r, ang);
 }
 
@@ -123,7 +124,7 @@ export function interactiveBoard({ onPick = null } = {}) {
       el('line', { x1: 19, y1: -19, x2: 28, y2: -28, class: 'fd-shaft' }),
       el('path', { d: 'M24 -24 L38 -22 L33 -29 Z', class: 'fd-flight' }),
       el('path', { d: 'M24 -24 L26 -38 L29 -33 Z', class: 'fd-flight b' }),
-      el('circle', { r: 2.2, class: 'fd-hit' }));
+      el('circle', { r: 1.8, class: 'fd-hit' }));
     g.append(inner);
     board.layer.append(g);
   }

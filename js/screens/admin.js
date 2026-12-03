@@ -100,12 +100,17 @@ export function renderAdmin({ onBack }) {
 
   // ---- Leek'sches Programm: Auswahl & Reihenfolge ----
   function leekOrderCard() {
-    const list = orderEditor(() => store.settings.leekOrder, order => update({ leekOrder: order }), id => gameById(id).name);
-    return h('div', { class: 'card' },
-      h('h3', {}, 'TheLeek Trainingsprogramm'),
-      h('p', { class: 'muted small-text' }, 'Haken = Spiel ist enthalten. Reihenfolge per Pfeil oder am Griff ziehen. Im Programm starten die Spiele direkt mit den Standardwerten.'),
-      list,
-      h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '10px' }, onClick: () => { update({ leekOrder: defaultSettings(GAME_IDS).leekOrder }); list.repaint(); } }, 'Standard-Reihenfolge'));
+    const one = (key, title, hint) => {
+      const list = orderEditor(() => store.settings[key], order => update({ [key]: order }), id => gameById(id).name);
+      return h('details', { class: 'card fold' },
+        h('summary', {}, h('span', {}, title), h('span', { class: 'muted small-text' }, `${store.settings[key].filter(o => o.on).length} Spiele`)),
+        h('p', { class: 'muted small-text' }, hint),
+        list,
+        h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '10px' }, onClick: () => { update({ [key]: defaultSettings(GAME_IDS)[key] }); list.repaint(); } }, 'Standard-Reihenfolge'));
+    };
+    return h('div', { class: 'stack' },
+      one('leekOrder', '🥬 TheLeek Training', 'Haken = Spiel ist enthalten. Reihenfolge per Pfeil oder am Griff ziehen. Im Programm starten die Spiele direkt mit den Standardwerten.'),
+      one('leekXOrder', '🔥 TheLeek Training Extreme', 'Wie TheLeek, plus ATC Doppel, „Ich liebe meine Doppel“ (D20 · D10 · D5, 10 Runden) und 15 Runden 121 am Ende.'));
   }
 
   // ---- Statistik: Export & Reset ----

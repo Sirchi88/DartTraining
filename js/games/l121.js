@@ -18,9 +18,15 @@ export const grobDesc = (max = 9) => `Mit Leben, ${max} Darts pro Zahl: ${Array.
 export const next121 = n => { let x = n + 1; while (BOGEYS.has(x)) x++; return x > 170 ? null : x; };
 
 // Reine Spiellogik (auch für 1vs1). darts = 3 | 6 | 9 (gecheckt) oder 0 (nicht gecheckt).
-export function create121(variant, { maxDarts = 9 } = {}) {
+const nextFrom = (n, dir, start) => {
+  let x = n + dir;
+  while (BOGEYS.has(x)) x += dir;
+  return x > 170 || x < 2 ? null : x;
+};
+export function create121(variant, { maxDarts = 9, start = 121, dir = 1 } = {}) {
   const max = variant === 'grob' ? maxDarts : 9;
-  const st = { variant, maxDarts: max, n: 121, base: 121, lives: 0, maxLives: 0, highest: 0, checks: 0, attempts: 0, darts: 0, laps: 0, history: [] };
+  const better = (a, b) => (dir > 0 ? a > b : a < b);
+  const st = { variant, maxDarts: max, start, dir, n: start, base: start, lives: 0, maxLives: 0, highest: 0, checks: 0, attempts: 0, darts: 0, laps: 0, history: [] };
   return {
     st,
     attempt(darts) {
@@ -30,15 +36,15 @@ export function create121(variant, { maxDarts = 9 } = {}) {
       const ev = { ok: darts > 0, darts };
       if (darts > 0) {
         st.checks++;
-        st.highest = Math.max(st.highest, st.n);
-        if (variant === 'leek' && darts === 3 && st.n > st.base) { st.base = st.n; ev.locked = st.n; }
+        st.highest = !st.highest || better(st.n, st.highest) ? st.n : st.highest;
+        if (variant === 'leek' && darts === 3 && better(st.n, st.base)) { st.base = st.n; ev.locked = st.n; }
         if (variant === 'grob') { const g = grobLives(darts, max); st.lives += g; ev.lives = g; st.maxLives = Math.max(st.maxLives, st.lives); }
-        const nx = next121(st.n);
-        if (nx == null) { st.laps++; st.n = 121; st.base = 121; ev.lap = true; } else st.n = nx;
+        const nx = nextFrom(st.n, dir, start);
+        if (nx == null) { st.laps++; st.n = start; st.base = start; ev.lap = true; } else st.n = nx;
       } else if (variant === 'grob' && st.lives > 0) {
         st.lives--; ev.lifeLost = true;
       } else {
-        ev.fallback = variant === 'grob' ? 121 : st.base;
+        ev.fallback = variant === 'grob' ? start : st.base;
         st.n = ev.fallback;
       }
       return ev;
@@ -73,29 +79,31 @@ export function lifeHearts(n) {
 
 export const sound121 = (ev) => sound.play(ev.locked ? 'lock' : ev.lives ? 'lifeGain' : ev.lap ? 'record' : ev.ok ? 'hit' : (ev.lifeLost || ev.fallback) ? 'lifeLost' : 'miss');
 
-export default {
-  id: 'l121',
-  name: '121',
-  short: '9 Darts pro Zahl – wie hoch kommst du?',
+export function make121Game({ id, name, start: START, dir: DIR, logKey, short, steps }) {
+  const start = START, dir = DIR;
+  const S = String(start);
+  const nextTxt = dir > 0 ? `${start + 1}, ${start + 2} …` : `${start - 1}, ${start - 2} …`;
+  const better = (a, b) => (dir > 0 ? a > b : a < b);
+  return {
+  id,
+  name,
+  short,
   tracked: true,
   info: {
     lines: [
-      'Start bei 121. Du hast 9 Darts (3 Aufnahmen), um die Zahl auszuchecken.',
-      'Geschafft → nächste Zahl (122, 123 …). Nicht geschafft → zurück.',
+      `Start bei ${S}. Du hast 9 Darts (3 Aufnahmen), um die Zahl auszuchecken.`,
+      `Geschafft → nächste Zahl (${nextTxt}). Nicht geschafft → zurück.`,
       'Leek: Check mit den ersten 3 Darts loggt die Zahl ein – tiefer fällst du nicht mehr.',
-      'GROB Boys: 3 Darts = +2 Leben, 6 Darts = +1 Leben. Fehlversuch kostet ein Leben, ohne Leben zurück auf 121.',
+      `GROB Boys: 3 Darts = +2 Leben, 6 Darts = +1 Leben. Fehlversuch kostet ein Leben, ohne Leben zurück auf ${S}.`,
       'GROB Boys mit 12 Darts: 3 Darts = +3, 6 Darts = +2, 9 Darts = +1 Leben, 12 Darts = nur weiter.',
       'Nach jeder Zahl tippst du, mit wie vielen Darts du gecheckt hast. „Fertig“ beendet das Spiel.',
     ],
-    steps: [
-      { hl: pathKeys('T20 T11 D14'), cap: '121 = T20 · T11 · D14', darts: [['T20', true], ['T11', true], ['D14', true]] },
-      { hl: pathKeys('T18 T20 D4'), cap: 'Geschafft → 122', darts: [['T18', true], ['S20', true], ['S4', false]] },
-      { hl: ['T20', 'T11', 'D14'], cap: 'Nicht in 9 Darts? Zurück!' },
-    ],
+    steps,
   },
   mount(root, ctx) {
     let variant = ctx.settings.l121Variant;
     let grobMax = ctx.settings.l121GrobDarts ?? 9;
+    const maxRounds = ctx.leek ? (ctx.settings.l121Rounds || 0) : 0;
     let game, startedAt, phase = 'setup', flash = '';
 
     function setup() {
@@ -105,7 +113,7 @@ export default {
       const paint = (scroll = false) => {
         cards.replaceChildren(...Object.entries(VARIANTS_121).map(([k, v]) =>
           h('button', { class: `vtile${k === variant ? ' on' : ''}`, onClick: () => { variant = k; paint(k === 'grob'); } },
-            infoDot(`121 ${v.label}`, k === 'grob' ? grobDesc(grobMax) : v.desc),
+            infoDot(`${S} ${v.label}`, (k === 'grob' ? grobDesc(grobMax) : v.desc).replace(/121/g, S)),
             h('span', { class: 'v-emoji' }, k === 'grob' ? heartImg('v-heart') : v.emoji),
             h('b', {}, v.label))));
         grobBox.hidden = variant !== 'grob';
@@ -117,19 +125,20 @@ export default {
       paint();
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
-        h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Start bei 121'))));
+        h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, `Start bei ${S}`))));
     }
 
     function start() {
-      game = create121(variant, { maxDarts: grobMax }); startedAt = Date.now(); phase = 'play'; flash = '';
+      game = create121(variant, { maxDarts: grobMax, start: START, dir: DIR }); startedAt = Date.now(); phase = 'play'; flash = '';
       render();
     }
 
     function act(darts) {
       const ev = game.attempt(darts);
       sound121(ev);
-      flash = ev.locked ? `🔒 ${ev.locked} eingeloggt` : ev.lives ? `+${ev.lives} ♥` : ev.lap ? '170 gecheckt! Neue Runde ab 121'
+      flash = ev.locked ? `🔒 ${ev.locked} eingeloggt` : ev.lives ? `+${ev.lives} ♥` : ev.lap ? `Durch! Neue Runde ab ${S}`
         : ev.ok ? 'Sauber – weiter!' : ev.lifeLost ? '−1 ♥' : `Zurück auf ${ev.fallback}`;
+      if (maxRounds && game.st.attempts >= maxRounds) return finish();
       render();
     }
 
@@ -142,8 +151,7 @@ export default {
             variant === 'grob' ? h('div', { class: 'i-item main' }, h('span', {}, 'Leben'), h('b', {}, lifeHearts(st.lives), h('em', {}, st.lives)))
               : variant === 'leek' ? h('div', { class: 'i-item main' }, h('span', {}, 'Eingeloggt'), h('b', {}, `🔒 ${st.base}`))
               : null,
-            h('div', { class: 'i-item small' }, h('span', {}, 'Bestes'), h('b', {}, st.highest || '–'))),
-          h('div', { class: 'label' }, 'Checke'),
+            h('div', { class: 'i-item small' }, h('span', {}, maxRounds ? 'Runde' : 'Bestes'), h('b', {}, maxRounds ? `${Math.min(st.attempts + 1, maxRounds)}/${maxRounds}` : st.highest || '–'))),
           h('div', { class: 'big n121' }, st.n),
           h('div', { class: 'path' }, checkoutPath(st.n)),
           h('div', { class: `flash ${flash ? '' : 'empty'}` }, flash ? heartText(flash) : '\u00a0')),
@@ -152,28 +160,29 @@ export default {
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !st.history.length, onClick: () => { game.undo(); flash = ''; render(); } }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: finish }, 'Fertig')))));
-      resume.save({ type: 'game', gameId: 'l121', label: `121 ${VARIANTS_121[variant].label}${variant === 'grob' ? ` (${grobMax} Darts)` : ''} – bei ${st.n}`, data: { variant, grobMax, st: { ...st, history: [] }, startedAt } });
+      resume.save({ type: 'game', gameId: id, label: `${S} ${VARIANTS_121[variant].label}${variant === 'grob' ? ` (${grobMax} Darts)` : ''} – bei ${st.n}`, data: { variant, grobMax, st: { ...st, history: [] }, startedAt } });
     }
 
     function finish() {
       phase = 'result';
       resume.clear();
       const st = game.st;
-      const prevBest = Math.max(0, ...store.list('l121Runs').filter(r => r.variant === variant).map(r => r.highest || 0));
+      const prevList = store.list(logKey).filter(r => r.variant === variant).map(r => r.highest || 0).filter(Boolean);
+      const prevBest = prevList.length ? (dir > 0 ? Math.max(...prevList) : Math.min(...prevList)) : 0;
       const run = { id: uid(), date: Date.now(), variant, grobDarts: variant === 'grob' ? grobMax : null, highest: st.highest, checks: st.checks, attempts: st.attempts, darts: st.darts, maxLives: st.maxLives, durationMs: Date.now() - startedAt };
-      if (st.attempts) store.log('l121Runs', run);
-      const record = st.highest > prevBest && st.highest > 0;
+      if (st.attempts) store.log(logKey, run);
+      const record = st.highest > 0 && (!prevBest || better(st.highest, prevBest));
       sound.play(record ? 'record' : 'finish');
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
-          h('div', { class: 'label' }, `121 · ${VARIANTS_121[variant].label}`),
+          h('div', { class: 'label' }, `${S} · ${VARIANTS_121[variant].label}`),
           h('div', { class: 'ok-badge', style: { visibility: record ? 'visible' : 'hidden' } }, 'Neuer Rekord! 🏆'),
           h('div', { class: 'big leek' }, st.highest || '–'),
-          h('div', { class: 'label' }, 'Höchste gecheckte Zahl'),
+          h('div', { class: 'label' }, dir > 0 ? 'Höchste gecheckte Zahl' : 'Weiteste gecheckte Zahl'),
           h('div', { class: 'statline', style: { marginTop: '12px' } },
             h('div', { class: 'stat green' }, h('b', {}, st.checks), h('span', {}, 'Checks')),
             h('div', { class: 'stat' }, h('b', {}, st.attempts), h('span', {}, 'Versuche')),
-            h('div', { class: 'stat' }, h('b', {}, Math.max(prevBest, st.highest) || '–'), h('span', {}, 'Rekord'))),
+            h('div', { class: 'stat' }, h('b', {}, (record ? st.highest : prevBest) || st.highest || '–'), h('span', {}, 'Rekord'))),
           h('p', { class: 'muted small-text' }, `${st.darts} Darts · ${fmtDuration(run.durationMs)}`)),
         h('div', { class: 'controls' },
           h('div', { class: 'btn-row' },
@@ -192,13 +201,34 @@ export default {
     if (ctx.resume) {
       const r = ctx.resume;
       variant = r.variant; grobMax = r.grobMax ?? 9;
-      game = create121(variant, { maxDarts: grobMax });
+      game = create121(variant, { maxDarts: grobMax, start: START, dir: DIR });
       Object.assign(game.st, r.st, { history: [] });
       startedAt = r.startedAt || Date.now(); phase = 'play'; flash = 'Spielstand wiederhergestellt';
       render();
     } else ctx.leek ? start() : setup();
   },
   summary(data) {
-    return { value: `Höchste: ${data.highest || '–'}`, note: `${VARIANTS_121[data.variant]?.label ?? ''} · ${data.checks} Checks`, bad: null };
+    return { value: `${dir > 0 ? 'Höchste' : 'Weiteste'}: ${data.highest || '–'}`, note: `${VARIANTS_121[data.variant]?.label ?? ''} · ${data.checks} Checks`, bad: null };
   },
-};
+  };
+}
+
+export default make121Game({
+  id: 'l121', name: '121', start: 121, dir: 1, logKey: 'l121Runs',
+  short: '9 Darts pro Zahl – wie hoch kommst du?',
+  steps: [
+    { hl: pathKeys('T20 T11 D14'), cap: '121 = T20 · T11 · D14', darts: [['T20', true], ['T11', true], ['D14', true]] },
+    { hl: pathKeys('T18 T20 D4'), cap: 'Geschafft → 122', darts: [['T18', true], ['S20', true], ['S4', false]] },
+    { hl: ['T20', 'T11', 'D14'], cap: 'Nicht in 9 Darts? Zurück!' },
+  ],
+});
+
+export const l170 = make121Game({
+  id: 'l170', name: '170', start: 170, dir: -1, logKey: 'l170Runs',
+  short: 'Von 170 abwärts – 9 Darts pro Zahl.',
+  steps: [
+    { hl: pathKeys('T20 T20 Bull'), cap: '170 = T20 · T20 · Bull', darts: [['T20', true], ['T20', true], ['50', true]] },
+    { hl: pathKeys('T20 T19 Bull'), cap: 'Geschafft → 167', darts: [['T20', true], ['T19', true], ['25', false]] },
+    { hl: ['T20', 'T20', 'BULL'], cap: 'Nicht in 9 Darts? Zurück auf 170!' },
+  ],
+});
