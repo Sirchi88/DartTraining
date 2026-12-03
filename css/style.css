@@ -1027,3 +1027,54 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .caller-io .lg-feedback { min-height: 0; padding: 2px 8px; }
 .caller-io .lg-feedback:empty, .caller-io .lg-feedback:not(.ok):not(.bad) { display: none; }
 .caller-game .num-pad button { min-height: max(54px, 7.4dvh); }
+
+/* ===== Design „TheLeek Diagonal“ – Vollbild 1:1 ===== */
+.app:has(.dg-home) { overflow: hidden; padding: calc(var(--safe-top) + 8px) 10px calc(var(--safe-bottom) + 10px); max-width: none; }
+.dg-home { height: 100%; min-height: 0; gap: 8px; }
+.dg-home .resume-card { margin: 0; }
+.dg-board { position: relative; flex: 1; min-height: 0; border: 3px solid var(--leek); border-radius: 30px; overflow: hidden; background: #262B25; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.dg-panel { position: absolute; left: 0; width: 100%; border: 0; padding: 0 22px; margin: 0; color: var(--leek-light);
+  background: linear-gradient(160deg, #2C322B, #22271F); display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow: hidden; }
+.dg-panel:nth-child(even) { background: linear-gradient(160deg, #272C26, #1E221D); }
+.dg-panel:active { filter: brightness(1.2); }
+.dg-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dg-lines line { stroke: var(--leek); stroke-width: 4; }
+.dg-title { font-family: var(--head); font-weight: 700; font-size: clamp(1.9rem, min(8.5vw, 5.2dvh), 3rem); line-height: .98; color: var(--leek-light); hyphens: manual; text-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.dg-art { flex-shrink: 0; pointer-events: none; }
+.dg-art.svg { width: clamp(52px, 15vw, 84px); height: clamp(52px, 15vw, 84px); color: var(--leek-light); opacity: .85; }
+.dg-art.svg svg { width: 100%; height: 100%; }
+.dg-art.mascot { position: absolute; right: -6px; top: -4px; height: 92%; max-height: 210px; width: auto; }
+.dg-art.thrower { position: absolute; right: -4px; bottom: -6px; height: 96%; max-height: 220px; width: auto; transform: scaleX(-1); }
+.dg-panel.l-title .dg-title { text-align: left; max-width: 62%; }
+.dg-panel.r-title { flex-direction: row-reverse; }
+.dg-panel.r-title .dg-title { text-align: right; max-width: 70%; }
+.dg-panel.stack { flex-direction: column; justify-content: center; align-items: flex-start; gap: 6px; }
+.dg-panel.r-title.stack { align-items: flex-end; }
+.dg-panel.top { padding-top: 34px; }
+.dg-panel.bottom { align-items: flex-end; padding-bottom: 22px; }
+.dg-panel.first .dg-title { margin-top: 18px; }
+.dg-tools { position: absolute; left: 12px; top: 12px; display: flex; gap: 6px; align-items: center; z-index: 2; }
+.dg-tools .icon-btn { width: 38px; height: 38px; border-radius: 12px; background: rgba(0,0,0,.28); border-color: rgba(124,194,66,.35); color: var(--leek-light); }
+.dg-tools .icon-btn svg { width: 19px; height: 19px; }
+.dg-streak { font-size: .8rem; font-weight: 600; color: #FFC56E; background: rgba(0,0,0,.3); border-radius: 99px; padding: 4px 10px; }
+.pc .dg-tools .icon-btn[data-hint]::after { display: none; }
+
+.dg-panel { display: block; padding: 0; }
+.dg-in { position: absolute; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px; z-index: 1; }
+.dg-panel.r-title .dg-in { flex-direction: row-reverse; }
+.dg-panel.stack .dg-in { flex-direction: column-reverse; justify-content: center; align-items: flex-start; gap: 4px; }
+.dg-panel.r-title.stack .dg-in { align-items: flex-end; }
+.dg-panel.bottom .dg-in { align-items: flex-end; padding-bottom: 6px; }
+.dg-panel.first .dg-in { padding-top: 40px; align-items: flex-start; }
+.dg-panel.first .dg-title { margin-top: 0; }
+.dg-title { font-size: clamp(1.7rem, min(8vw, 4.6dvh), 2.8rem); }
+.dg-art.svg { width: clamp(40px, min(13vw, 6.5dvh), 72px); height: clamp(40px, min(13vw, 6.5dvh), 72px); }
+.dg-art.mascot { height: 100%; max-height: 230px; top: 0; right: -2px; }
+.dg-art.thrower { height: 100%; max-height: 240px; }
+
+.dg-panel.first .dg-in { padding-top: 0; align-items: flex-end; padding-bottom: 4px; }
+.dg-panel.first .dg-title { max-width: 60%; }
+.dg-panel.r-title:not(.stack) .dg-title { max-width: 72%; font-size: clamp(1.5rem, min(7vw, 4.2dvh), 2.6rem); }
+
+.dg-tools { left: auto; right: 14px; }
+.dg-panel.first .dg-in { align-items: center; }
