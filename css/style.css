@@ -1108,3 +1108,39 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .dg-in .dg-art.thrower { object-fit: contain; aspect-ratio: auto; }
 .dg-in .dg-art.mascot { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 98%); mask-image: linear-gradient(to bottom, #000 72%, transparent 98%); }
 .dg-in { padding: 14px 0; }
+
+/* ===== Diagonal-Startseite: längere Seite mit Scrollen, Lauchgrün #8BCF48 ===== */
+[data-theme="diagonal"] { --leek-light: #8BCF48; --leek: #6DB33A; --bg: #0E110E; }
+[data-theme="diagonal"] body { background: #0E110E; background-image: radial-gradient(120% 60% at 50% 0%, #182016 0%, #0E110E 60%); }
+.app:has(.dg-home) { overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; scrollbar-width: none; overscroll-behavior-y: contain; }
+.app:has(.dg-home)::-webkit-scrollbar { display: none; }
+.dg-home { height: auto; min-height: 100%; padding-bottom: 6px; }
+.dg-board { flex: none; }
+.dg-frame polygon { fill: #1C221B; stroke: var(--leek-light); stroke-width: 5; }
+.dg-panel:nth-child(odd) .dg-frame polygon { fill: #1F261D; }
+.dg-panel:active .dg-frame polygon { fill: #29331F; }
+.dg-title { color: var(--leek-light); letter-spacing: .01em; text-transform: none; text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 18px rgba(139,207,72,.18); }
+.dg-in .dg-art.svg { width: 1.9em; height: 1.9em; color: var(--leek-light); filter: drop-shadow(0 0 8px rgba(139,207,72,.25)); }
+.dg-in .dg-art.board-ill { display: block; height: 100%; aspect-ratio: 1; max-width: 46%; flex-shrink: 1; filter: drop-shadow(0 6px 14px rgba(0,0,0,.5)); }
+.dg-in .dg-art.board-ill svg { width: 100%; height: 100%; display: block; }
+.dg-in .dg-art.mascot, .dg-in .dg-art.thrower { max-width: 46%; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); }
+.dg-panel.stack .dg-in { flex-direction: column-reverse !important; justify-content: center; gap: .25em; }
+.dg-panel.l-title.stack .dg-in { align-items: flex-start !important; }
+.dg-panel.r-title.stack .dg-in { align-items: flex-end !important; }
+/* Hinweis: es geht nach unten weiter */
+.dg-scroll-hint { position: fixed; left: 50%; bottom: calc(var(--safe-bottom) + 10px); transform: translateX(-50%); z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: var(--leek-light); font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; pointer-events: none;
+  background: rgba(14,17,14,.75); padding: 4px 12px 6px; border-radius: 99px; border: 1px solid rgba(139,207,72,.35); transition: opacity .35s ease; animation: hintBob 1.6s ease-in-out infinite; }
+.dg-scroll-hint i { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-top: -3px; }
+.dg-scroll-hint.gone { opacity: 0; }
+@keyframes hintBob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, 5px); } }
+
+.dg-in .dg-art.mascot { -webkit-mask-image: none; mask-image: none; filter: none; object-fit: contain; aspect-ratio: auto; }
+.dg-in .dg-art.svg { width: 1.7em; height: 1.7em; }
+.dg-in .dg-art.board-ill { max-width: 50%; }
+.dg-panel.first .dg-in .dg-title { padding-top: 54px; }
+.dg-in .dg-art.mascot { object-fit: cover; object-position: 50% 0; aspect-ratio: 1 / 1; -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 97%); mask-image: linear-gradient(to bottom, #000 70%, transparent 97%); }
+.dg-in .dg-art.thrower { max-width: 64%; }
+.dg-scroll-hint { bottom: calc(var(--safe-bottom) + 6px); padding: 2px 10px 4px; font-size: .62rem; }
+.dg-in .dg-art.mascot { object-fit: contain; object-position: 50% 0; aspect-ratio: auto; height: 100%; max-width: 48%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 99%); mask-image: linear-gradient(to bottom, #000 78%, transparent 99%); }
+.dg-panel.first .dg-in .dg-art.mascot { height: auto; width: 46%; max-height: 100%; align-self: flex-start; object-fit: contain; -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 96%); mask-image: linear-gradient(to bottom, #000 62%, transparent 96%); }

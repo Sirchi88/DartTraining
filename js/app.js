@@ -103,19 +103,23 @@ function diagonalHome(s, st) {
   // Vollbild-Startseite: Felder mit schrägen Trennlinien (rechts höher als links), über den ganzen Bildschirm
   const items = [
     { t: 'TheLeek Trainings­programm', art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }), fn: () => leekPreview(), lay: 'l-title r-art top' },
-    { t: 'Individuelles Trainings­programm', art: h('span', { class: 'dg-art svg', html: ICONS.sliders }), fn: () => customFlow(appApi()).start(), lay: 'r-title' },
-    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'l-title' },
-    { t: 'Einzel­training', art: h('span', { class: 'dg-art svg', html: ICONS.targetLine }), fn: () => goSingles(), lay: 'r-title' },
+    { t: 'Individuelles Trainings­programm', art: h('span', { class: 'dg-art svg', html: ICONS.sliders }), fn: () => customFlow(appApi()).start(), lay: 'r-title stack' },
+    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'l-title stack' },
+    { t: 'Einzel­training', art: h('span', { class: 'dg-art board-ill', html: boardIllustration() }), fn: () => goSingles(), lay: 'r-title' },
     ...(s.versus ? [{ t: '1vs1', art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }), fn: () => versusFlow(appApi()).start(), lay: 'l-title r-art bottom' }] : []),
   ];
-  const n = items.length, d = 2.2;
-  // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen)
-  const w = items.map((_, k) => (k === 0 ? 1.5 : k === n - 1 ? 1.3 : 1));
+  const n = items.length;
+  // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen), Einzeltraining mit Board ebenfalls
+  const w = items.map((it, k) => (k === 0 ? 1.45 : k === n - 1 ? 1.4 : it.fn === goSingles ? 1.25 : 1));
   const wSum = w.reduce((x, y) => x + y, 0);
+  // Grundhöhe pro Kachel: großzügig, die Seite darf scrollen
+  const unit = Math.round(Math.min(250, Math.max(190, window.innerHeight * 0.3)));
+  const boardH = Math.round(wSum * unit);
+  const d = (20 / boardH) * 100; // Schräge: ~20 px pro Seite
   const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
   const yL = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] + d);
   const yR = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] - d);
-  const g = 0.7; // halber Abstand zwischen den Kacheln in %
+  const g = (5 / boardH) * 100; // halber Abstand zwischen den Kacheln (~10 px)
   const NS = 'http://www.w3.org/2000/svg';
   const panels = items.map((it, k) => {
     const tl = yL(k) + (k ? g : 0), tr = yR(k) + (k ? g : 0);
@@ -139,12 +143,18 @@ function diagonalHome(s, st) {
   });
   show(h('section', { class: 'screen dg-home' },
     resumeCard(),
-    h('div', { class: 'dg-board' },
+    h('div', { class: 'dg-board', style: { height: `${boardH}px` } },
       ...panels,
       h('div', { class: 'dg-tools' },
         iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
-        s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null))));
+        s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)),
+    h('div', { class: 'dg-scroll-hint', 'aria-hidden': 'true' }, h('span', {}, 'mehr'), h('i'))));
   fitDiagonal();
+  // Scroll-Hinweis ausblenden, sobald gescrollt wird
+  const appEl = document.getElementById('app');
+  const hint = document.querySelector('.dg-scroll-hint');
+  const onScroll = () => { if (appEl.scrollTop > 40) { hint?.classList.add('gone'); appEl.removeEventListener('scroll', onScroll); } };
+  appEl.addEventListener('scroll', onScroll, { passive: true });
 }
 
 // Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben
@@ -153,11 +163,43 @@ function fitDiagonal() {
   if (!board) return;
   const fits = () => [...board.querySelectorAll('.dg-in')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
     && [...el.children].every(c => { const r = c.getBoundingClientRect(), p = el.getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && r.left >= p.left - 1 && r.right <= p.right + 1; }));
-  let size = 46;
+  let size = 42;
   board.style.setProperty('--dg-fs', `${size}px`);
   while (size > 14 && !fits()) { size -= 1; board.style.setProperty('--dg-fs', `${size}px`); }
 }
 window.addEventListener('resize', () => requestAnimationFrame(fitDiagonal));
+
+// Dartboard-Illustration (Comic-Look): dunkle Segmente, leuchtend grüne Konturen, Pfeil im Bullseye
+function boardIllustration() {
+  const seg = [];
+  for (let i = 0; i < 20; i++) {
+    const a1 = (i * 18 - 99) * Math.PI / 180, a2 = ((i + 1) * 18 - 99) * Math.PI / 180;
+    const p = (r, a) => `${(50 + r * Math.cos(a)).toFixed(2)},${(50 + r * Math.sin(a)).toFixed(2)}`;
+    const dark = i % 2 === 0;
+    seg.push(`<path d="M50,50 L${p(40, a1)} A40,40 0 0 1 ${p(40, a2)} Z" fill="${dark ? '#141814' : '#2C3529'}"/>`);
+    seg.push(`<path d="M${p(40, a1)} A40,40 0 0 1 ${p(40, a2)} L${p(36, a2)} A36,36 0 0 0 ${p(36, a1)} Z" fill="${dark ? '#5E9E2E' : '#1E3A12'}"/>`);
+    seg.push(`<path d="M${p(25, a1)} A25,25 0 0 1 ${p(25, a2)} L${p(22, a2)} A22,22 0 0 0 ${p(22, a1)} Z" fill="${dark ? '#5E9E2E' : '#1E3A12'}"/>`);
+    seg.push(`<line x1="50" y1="50" x2="${p(40, a1).split(',')[0]}" y2="${p(40, a1).split(',')[1]}" stroke="#8BCF48" stroke-opacity=".35" stroke-width=".5"/>`);
+  }
+  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#8BCF48" stop-opacity=".25"/><stop offset="100%" stop-color="#8BCF48" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="49" fill="url(#glow)"/>
+    <circle cx="50" cy="50" r="46" fill="#0B0E0B" stroke="#8BCF48" stroke-width="2.2"/>
+    ${seg.join('')}
+    <circle cx="50" cy="50" r="40" fill="none" stroke="#8BCF48" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="25" fill="none" stroke="#8BCF48" stroke-width=".8" stroke-opacity=".7"/>
+    <circle cx="50" cy="50" r="6.5" fill="#1E3A12" stroke="#8BCF48" stroke-width="1"/>
+    <circle cx="50" cy="50" r="3" fill="#8BCF48"/>
+    <g transform="translate(50 50) rotate(-38)">
+      <line x1="0" y1="0" x2="0" y2="-7" stroke="#E6EBE0" stroke-width="1.4" stroke-linecap="round"/>
+      <rect x="-2.3" y="-22" width="4.6" height="15" rx="2" fill="#2A2F2A" stroke="#8BCF48" stroke-width="1"/>
+      <line x1="-2.3" y1="-11" x2="2.3" y2="-11" stroke="#8BCF48" stroke-width=".7"/><line x1="-2.3" y1="-14" x2="2.3" y2="-14" stroke="#8BCF48" stroke-width=".7"/><line x1="-2.3" y1="-17" x2="2.3" y2="-17" stroke="#8BCF48" stroke-width=".7"/>
+      <rect x="-1" y="-31" width="2" height="9" fill="#0E120E" stroke="#8BCF48" stroke-width=".6"/>
+      <path d="M0,-29 L-8,-40 L-2,-38 L0,-42 L2,-38 L8,-40 Z" fill="#8BCF48" stroke="#2E5A17" stroke-width=".9" stroke-linejoin="round"/>
+    </g>
+    <circle cx="50" cy="50" r="1.3" fill="#fff"/>
+  </svg>`;
+}
 
 function leekPreview() {
   const games = store.settings.leekOrder.filter(o => o.on).map(o => o.id);
