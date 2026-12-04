@@ -12,6 +12,7 @@ export const DEFAULT_GAME_CATS = {
   atcSingle: 'praez', atcDouble: 'praez', atcTriple: 'praez', doubles: 'praez',
   checkouts: 'finish', l121: 'finish', drill: 'finish',
   survival: 'fun', hilo: 'fun', l170: 'finish', x01: 'fun',
+  scoring: 'praez', d27: 'finish', setup: 'finish', leave: 'finish',
 };
 
 // Gruppiertes Kachel-Raster: items = [{ id, cat?, ... }], tile(item) → Element

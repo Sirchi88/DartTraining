@@ -13,8 +13,12 @@ import x01 from './x01game.js';
 import drill from './drill.js';
 import survival from './survival.js';
 import hilo from './hilo.js';
+import scoring from './scoring.js';
+import d27 from './d27.js';
+import setup from './setup.js';
+import leave from './leave.js';
 
-export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01];
+export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave];
 
 // Kachel-Grafik + minimale Erklärung
 const META = {
@@ -31,6 +35,10 @@ const META = {
   survival: ['💚', 'Endlos mit Leben – Rekord jagen.'],
   hilo: ['↕', '2–8 Spieler: höher oder tiefer – sonst raus.'],
   l170: ['170', 'Von 170 abwärts – 9 Darts pro Zahl.'],
+  scoring: ['Ø', 'Aufnahmen auf T20/T19 – Average zählt.'],
+  d27: ['27', 'D1–D20: Treffer bringen, Nullen kosten.'],
+  setup: ['↘', 'Rest stellen, kein Bogey, dann checken.'],
+  leave: ['🧠', 'Spielwissen: Stellen, Bogeys, Finish-Darts.'],
   x01: ['501', '301/501/701 – allein oder gegen den Computer.'],
 };
 for (const g of GAMES) if (META[g.id]) { g.glyph = META[g.id][0]; g.tile = META[g.id][1]; }

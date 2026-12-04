@@ -58,6 +58,14 @@ export const SETTINGS_SCHEMA = [
   { section: 'Darts lernen', key: 'callerThrower', label: 'Caller: Werfer', type: 'choice', options: [['amateur', 'Amateur'], ['gut', 'Gut'], ['leek', 'The Leek']], default: 'gut' },
   { section: 'Darts lernen', key: 'quizCount', label: 'Quiz: Fragen pro Runde', type: 'number', min: 1, max: 50, step: 1, default: 10 },
 
+  { section: 'Scoring-Runden', key: 'scRounds', label: 'Aufnahmen', type: 'choice', options: [[10, '10'], [15, '15'], [20, '20'], [30, '30']], default: 15 },
+  { section: 'Scoring-Runden', key: 'scTarget', label: 'Ziel', type: 'choice', options: [['T20', 'T20'], ['T19', 'T19'], ['free', 'Frei']], default: 'T20' },
+  { section: 'Doppel 27', key: 'd27Mode', label: 'Bei 0 Punkten', type: 'choice', options: [['stop', 'Schluss'], ['play', 'Durchspielen']], default: 'stop' },
+  { section: 'Doppel 27', key: 'd27Bull', label: 'Bull am Ende', type: 'toggle', default: true },
+  { section: 'Stellen & Checken', key: 'suRange', label: 'Start-Rest', type: 'choice', options: [['low', '101–170'], ['mid', '171–230'], ['high', '231–301']], default: 'mid' },
+  { section: 'Stellen & Checken', key: 'suRounds', label: 'Runden', type: 'number', min: 3, max: 30, step: 1, default: 10 },
+  { section: 'Stell-Wissen', key: 'lvCount', label: 'Fragen pro Runde', type: 'number', min: 3, max: 40, step: 1, default: 10 },
+
   { section: 'Versus', key: 'vsChecks', label: 'Random Checkouts: Checks zum Sieg', type: 'number', min: 1, max: 30, step: 1, default: 5 },
 
   { section: 'Bereit fürs Match?', key: 'readyQuote', label: 'Mindest-Checkout-Quote', hint: 'in %', type: 'number', min: 0, max: 100, step: 5, default: 40 },
@@ -116,6 +124,9 @@ export function normalizeSettings(raw, knownGameIds) {
   if (!Array.isArray(s.dblCustom) || !s.dblCustom.length) s.dblCustom = ['D20', 'D10', 'D5'];
   if (!Array.isArray(s.vsNames)) s.vsNames = ['', ''];
   if (!Array.isArray(s.plans)) s.plans = [];
+  if (!Array.isArray(s.weekPlans)) s.weekPlans = [];
+  s.weekPlans = s.weekPlans.filter(w => w && Array.isArray(w.days) && w.days.length === 7).map(w => ({ ...w, days: w.days.map(d => (d && Array.isArray(d.games) ? { ...d, games: d.games.filter(id => knownGameIds.includes(id)) } : null)) }));
+  if (!s.weekPlans.some(w => w.id === s.weekActive)) s.weekActive = s.weekPlans[0]?.id ?? null;
   s.plans = s.plans.filter(p => p && Array.isArray(p.games)).map(p => ({ ...p, games: p.games.filter(id => knownGameIds.includes(id)) }));
   if (!Array.isArray(s.dblHistory)) s.dblHistory = [];
   if (!Array.isArray(s.categories) || !s.categories.length) s.categories = DEFAULT_CATS.map(c => ({ ...c }));

@@ -7,6 +7,8 @@ import { DIFFICULTIES } from '../games/survival.js';
 import { VARIANTS_121 } from '../games/l121.js';
 import { heatmap, streak, bestStreak } from '../calendar.js';
 import { badgeGrid, BADGES } from '../badges.js';
+import { weekStart, kw, plannedDays, WD_SHORT, FOCUS } from './week.js';
+import { SU_RANGES } from '../games/setup.js';
 
 const shortDate = ts => new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
 
@@ -95,7 +97,7 @@ export function renderHistory({ onBack }) {
         h('summary', {},
           h('span', { class: 'name' }, fmtDate(s.start)),
           h('span', { class: 'muted small-text' }, fmtDuration((s.end || s.start) - s.start))),
-        h('div', { class: 'games' }, `${({ leek: 'Leek-Programm', custom: 'Individuell', single: 'Einzel' })[s.mode] || 'Angepasst'} · ${names.length} Spiel${names.length === 1 ? '' : 'e'}`),
+        h('div', { class: 'games' }, `${s.week ? `Wochentraining · ${s.name || ''}` : ({ leek: 'Leek-Programm', custom: 'Individuell', single: 'Einzel' })[s.mode] || 'Angepasst'} · ${names.length} Spiel${names.length === 1 ? '' : 'e'}`),
         h('div', { style: { marginTop: '8px' } }, s.results.map(r => {
           const g = gameById(r.gameId);
           const sum = g ? g.summary(r.data, settings) : { value: '–' };
@@ -106,8 +108,9 @@ export function renderHistory({ onBack }) {
   } else sessCard.append(h('p', { class: 'empty' }, 'Noch keine Sessions gespeichert.'));
 
   const tabs = {
+    focus: ['Fokus', focusTab],
     training: ['Training', () => [calCard(), coCard, weakCard, atcCard, svCard, misc, badgeCard(), sessCard]],
-    learn: ['Darts lernen', learnTab],
+    learn: ['Lernen', learnTab],
     quiz: ['Quiz', quizTab],
     vs: ['Versus', vsTab],
   };
@@ -219,3 +222,129 @@ function badgeCard() {
   const n = Object.keys(store.badges).length;
   return h('div', { class: 'card' }, h('h3', {}, `Leek-Abzeichen · ${n}/${BADGES.length}`), badgeGrid());
 }
+
+// ---------- Schwerpunkte: Wochentraining + Scoring / Doppel / Spielwissen ----------
+const trend = (rs, key, { color = '#7CC242', yMax, suffix = '', label = '' } = {}) => rs.length > 1
+  ? lineChart([{ label, color, points: rs.slice(-20).map(r => ({ y: r[key], tip: `${fmtDate(r.date)}: ${r[key]}${suffix}` })) }], { yMax, ySuffix: suffix, xLabels: rs.slice(-20).map(r => shortDate(r.date)), height: 150 })
+  : '';
+const avgKey = (rs, k) => (rs.length ? Math.round((rs.reduce((a, r) => a + r[k], 0) / rs.length) * 10) / 10 : '–');
+const lastN = (rs, n = 5) => rs.slice(-n);
+const byDate = k => [...store.list(k)].sort((a, b) => a.date - b.date);
+
+function weekCard() {
+  const s = store.settings;
+  const plan = s.weekPlans.find(w => w.id === s.weekActive);
+  const card = h('div', { class: 'card' }, h('h3', {}, 'Wochentraining'));
+  const wsess = store.sessions.filter(x => x.week && x.complete);
+  if (!plan && !wsess.length) { card.append(h('p', { class: 'empty' }, 'Noch kein Wochenplan – unter Trainingsprogramm → Wochentraining anlegen.')); return card; }
+  // letzte 8 Wochen
+  const weeks = [];
+  for (let k = 7; k >= 0; k--) {
+    const d = new Date(weekStart()); d.setDate(d.getDate() - 7 * k);
+    const ws = weekStart(d.getTime());
+    const xs = wsess.filter(x => x.week.weekStart === ws);
+    const done = new Set(xs.map(x => `${x.week.planId}:${x.week.day}`)).size;
+    const planned = k === 0 && plan ? plannedDays(plan).length : Math.max(0, ...xs.map(x => x.week.planned || 0));
+    const mins = Math.round(xs.reduce((a, x) => a + ((x.end || x.start) - x.start), 0) / 60000);
+    weeks.push({ ws, done, planned, mins });
+  }
+  const cur = weeks[weeks.length - 1];
+  const total = wsess.length;
+  card.append(
+    h('div', { class: 'statline', style: { marginBottom: '10px' } },
+      h('div', { class: 'stat green' }, h('b', {}, `${cur.done}/${cur.planned || '–'}`), h('span', {}, 'diese Woche')),
+      h('div', { class: 'stat' }, h('b', {}, total), h('span', {}, 'Trainingstage gesamt')),
+      h('div', { class: 'stat' }, h('b', {}, `${cur.mins}′`), h('span', {}, 'Minuten diese Woche'))),
+    h('div', { class: 'wk-bars' }, weeks.map(w => h('div', { class: 'wk-bar' },
+      h('div', { class: 'wk-bar-col' }, h('i', { style: { height: `${w.planned ? Math.min(100, (w.done / w.planned) * 100) : w.done ? 100 : 0}%` } })),
+      h('b', {}, w.planned ? `${w.done}/${w.planned}` : w.done || '–'),
+      h('span', {}, `KW${kw(w.ws)}`)))));
+  if (plan) {
+    const byFocus = {};
+    for (const x of wsess) { const f = x.week.focus || 'eigen'; byFocus[f] = (byFocus[f] || 0) + 1; }
+    card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Erledigte Tage nach Schwerpunkt'),
+      h('div', { class: 'stat-grid' }, [...Object.entries(FOCUS).map(([k, f]) => [f.name, byFocus[k] || 0]), ['Eigene', byFocus.eigen || 0]].map(([l, v]) => h('div', { class: 'sg' }, h('b', {}, v), h('span', {}, l)))));
+  }
+  return card;
+}
+
+function scoringFocusCard() {
+  const rs = byDate('scoringRuns'), seq = byDate('seqRuns');
+  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.scoring.glyph} Scoring`));
+  if (!rs.length && !seq.length) { card.append(h('p', { class: 'empty' }, 'Noch keine Scoring-Runden oder mitgezählten 20/19/18/17/Bull.')); return card; }
+  if (rs.length) {
+    const visits = rs.reduce((a, r) => a + r.rounds, 0);
+    card.append(
+      h('div', { class: 'stat-grid' },
+        h('div', { class: 'sg' }, h('b', {}, Math.max(...rs.map(r => r.avg))), h('span', {}, 'Bester Average')),
+        h('div', { class: 'sg' }, h('b', {}, avgKey(lastN(rs), 'avg')), h('span', {}, 'Ø letzte 5')),
+        h('div', { class: 'sg' }, h('b', {}, rs.reduce((a, r) => a + r.s100, 0)), h('span', {}, '100+')),
+        h('div', { class: 'sg' }, h('b', {}, rs.reduce((a, r) => a + r.s140, 0)), h('span', {}, '140+')),
+        h('div', { class: 'sg' }, h('b', {}, rs.reduce((a, r) => a + r.s180, 0)), h('span', {}, '180er')),
+        h('div', { class: 'sg' }, h('b', {}, visits), h('span', {}, 'Aufnahmen'))),
+      trend(rs, 'avg', { label: 'Average' }));
+  }
+  if (seq.length) {
+    card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, '20 / 19 / 18 / 17 / Bull – Trefferquote'),
+      h('div', { class: 'stat-grid' }, ['20', '19', '18', '17', 'Bull'].map(f => {
+        let a = 0, c = 0; seq.forEach(r => { const x = r.per.find(p => p.field === f); if (x) { a += x.darts; c += x.hits; } });
+        return h('div', { class: 'sg' }, h('b', {}, a ? `${pct(c, a)}%` : '–'), h('span', {}, f));
+      })),
+      trend(seq, 'quote', { yMax: 100, suffix: '%', label: 'Quote' }));
+  }
+  return card;
+}
+
+function doublesFocusCard() {
+  const d27 = byDate('d27Runs'), dbl = byDate('doublesRuns');
+  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.doubles.glyph} Doppel`));
+  if (!d27.length && !dbl.length) { card.append(h('p', { class: 'empty' }, 'Noch kein Doppel 27 und keine Doppel-Runden.')); return card; }
+  if (d27.length) {
+    card.append(h('div', { class: 'label', style: { margin: '0 0 6px' } }, 'Doppel 27'),
+      h('div', { class: 'stat-grid' },
+        h('div', { class: 'sg' }, h('b', {}, Math.max(...d27.map(r => r.score))), h('span', {}, 'Bestwert')),
+        h('div', { class: 'sg' }, h('b', {}, avgKey(lastN(d27), 'score')), h('span', {}, 'Ø letzte 5')),
+        h('div', { class: 'sg' }, h('b', {}, `${pct(d27.reduce((a, r) => a + r.hits, 0), d27.reduce((a, r) => a + r.darts, 0))}%`), h('span', {}, 'Doppelquote')),
+        h('div', { class: 'sg' }, h('b', {}, d27.filter(r => r.completed && r.score > 0).length), h('span', {}, 'komplett durch'))),
+      trend(d27, 'quote', { yMax: 100, suffix: '%', label: 'Doppelquote' }));
+    // Doppel-Felder mit wenigsten Treffern
+    const agg = {};
+    d27.forEach(r => r.per.forEach(x => { const k = x.t === 25 ? 'Bull' : `D${x.t}`; const a = agg[k] || (agg[k] = [0, 0]); a[0] += 3; a[1] += x.hits; }));
+    const weak = Object.entries(agg).filter(([, [a]]) => a >= 6).sort((a, b) => a[1][1] / a[1][0] - b[1][1] / b[1][0]).slice(0, 6);
+    if (weak.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Schwächste Doppel'),
+      h('div', { class: 'weak-list' }, weak.map(([k, [a, c]]) => h('div', { class: 'weak' }, h('b', {}, k), h('div', { class: 'q' }, `${pct(c, a)}%`), h('span', {}, `${c}/${a}`)))));
+  }
+  if (dbl.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Treffer pro Minute'), trend(dbl, 'perMin', { label: 'Treffer/Min' }));
+  return card;
+}
+
+function knowledgeFocusCard() {
+  const su = byDate('setupRuns'), lv = byDate('leaveRuns');
+  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.knowledge.glyph} Spielwissen`));
+  if (!su.length && !lv.length) { card.append(h('p', { class: 'empty' }, 'Noch kein „Stellen & Checken“ oder „Stell-Wissen“.')); return card; }
+  if (su.length) {
+    const sumL = k => su.reduce((a, r) => a + (r.leaves[k] || 0), 0);
+    const all = su.reduce((a, r) => a + r.rounds, 0);
+    card.append(h('div', { class: 'label', style: { margin: '0 0 6px' } }, 'Stellen & Checken'),
+      h('div', { class: 'stat-grid' },
+        h('div', { class: 'sg' }, h('b', {}, `${pct(sumL('top') + sumL('good') + sumL('check'), all)}%`), h('span', {}, 'gute Reste')),
+        h('div', { class: 'sg' }, h('b', {}, `${pct(sumL('bogey') + sumL('bust'), all)}%`), h('span', {}, 'Bogey/Überworfen')),
+        h('div', { class: 'sg' }, h('b', {}, `${pct(su.reduce((a, r) => a + r.checks, 0), su.reduce((a, r) => a + r.attempts, 0))}%`), h('span', {}, 'Checkout nach Stellen')),
+        h('div', { class: 'sg' }, h('b', {}, all), h('span', {}, 'Runden'))),
+      trend(su, 'goodPct', { yMax: 100, suffix: '%', label: 'gute Reste' }),
+      h('div', { class: 'stat-grid', style: { marginTop: '8px' } }, Object.entries(SU_RANGES).map(([k, [a, b]]) => {
+        const x = su.filter(r => r.range === k);
+        return h('div', { class: 'sg' }, h('b', {}, x.length ? `${avgKey(x, 'goodPct')}%` : '–'), h('span', {}, `Start ${a}–${b}`));
+      })));
+  }
+  if (lv.length) {
+    const per = {};
+    lv.forEach(r => Object.entries(r.perType || {}).forEach(([t, [a, c]]) => { const x = per[t] || (per[t] = [0, 0]); x[0] += a; x[1] += c; }));
+    card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Stell-Wissen'),
+      h('div', { class: 'stat-grid' }, [['setup', 'Beste Aufnahme'], ['bogey', 'Checkbar?'], ['darts', 'Wie viele Darts?']].map(([t, l]) => h('div', { class: 'sg' }, h('b', {}, per[t] ? `${pct(per[t][1], per[t][0])}%` : '–'), h('span', {}, l)))),
+      trend(lv, 'quote', { yMax: 100, suffix: '%', label: 'Quote' }));
+  }
+  return card;
+}
+
+function focusTab() { return [weekCard(), scoringFocusCard(), doublesFocusCard(), knowledgeFocusCard()]; }

@@ -5,6 +5,7 @@ import { GAMES, gameById } from '../games/registry.js';
 import { PLAN_PARAMS, defaultParams } from '../plans.js';
 import { DOUBLE_PRESETS } from '../games/doubles.js';
 import { groupedGrid, gameCatOf, summaryOf } from '../categories.js';
+import { weekTab } from './week.js';
 
 const fmtVal = (f, p) => {
   if (f.type === 'range') return `${p.coMin}–${p.coMax}`;
@@ -44,8 +45,20 @@ export function customFlow(app) {
   // ---------- Übersicht: Meine Pläne ----------
   function overview() {
     const plans = store.settings.plans;
+    const tab = store.settings.progTab === 'week' ? 'week' : 'day';
+    const tabs = h('div', { class: 'hub-tabs prog-tabs' },
+      h('button', { class: tab === 'day' ? 'on' : '', onClick: () => { store.saveSettings({ ...store.settings, progTab: 'day' }); overview(); } }, 'Tagestraining'),
+      h('button', { class: tab === 'week' ? 'on' : '', onClick: () => { store.saveSettings({ ...store.settings, progTab: 'week' }); overview(); } }, 'Wochentraining'));
+    if (tab === 'week') {
+      return app.show(h('section', { class: 'screen' },
+        h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Trainingsprogramm', h('span', { class: 'sub' }, 'Wochenplan mit Schwerpunkt'))),
+        tabs,
+        h('div', { class: 'scroll' }, ...weekTab(app, overview))),
+      { back: app.home });
+    }
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Trainingsprogramm', h('span', { class: 'sub' }, 'Feste Programme und deine eigenen Pläne'))),
+      tabs,
       h('div', { class: 'scroll' },
         h('div', { class: 'cat-head' }, 'Feste Trainings'),
         h('div', { class: 'tile-grid' }, (app.fixedPrograms?.() || []).map(fp => gameTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, info: fp.info, onClick: fp.open }))),

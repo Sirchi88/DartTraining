@@ -1327,3 +1327,62 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .hc-top .hc-img, .hc-left .hc-img, .hc-right .hc-img { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 99%); mask-image: linear-gradient(to bottom, #000 72%, transparent 99%); }
 .hc-left .hc-img, .hc-right .hc-img { top: 6%; height: 46%; }
 .hc-left .hc-title, .hc-right .hc-title { font-size: clamp(1.5rem, min(7.6vw, 4.4dvh), 2.8rem); }
+
+/* ===== Startseite v5: gleich hohe Kacheln, Schrift parallel zur schrägen Kachel ===== */
+.hc-top, .h2-row, .hc-bottom { flex: 1 1 0; }
+.hc-band { flex: 0 0 auto; height: clamp(46px, 7.2dvh, 64px); }
+.hc-in { transform: none; }
+.hc-top .hc-img, .hc-bottom .hc-img { transform: skewY(3deg); }
+.hc-left .hc-img, .hc-right .hc-img { transform: translateX(-50%) skewY(3deg); }
+
+/* ===== Wochentraining ===== */
+.prog-tabs { margin: 0 0 8px; }
+.tabs { grid-template-columns: repeat(5, 1fr); }
+.tabs button { font-size: .72rem; }
+.week-head .wk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.wk-count { text-align: center; }
+.wk-count b { display: block; font-family: var(--head); font-weight: 700; font-size: 2rem; line-height: 1; color: var(--leek-light); }
+.wk-count span { font-size: .75rem; color: var(--cream-dim); }
+.week-list { display: flex; flex-direction: column; gap: 8px; }
+.wk-day { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 16px;
+  background: var(--bg-2); border: 1px solid var(--line); color: var(--cream); min-height: 60px; }
+.wk-day.rest { opacity: .55; min-height: 46px; }
+.wk-day.today { border-color: var(--leek); box-shadow: 0 0 0 1px var(--leek) inset; }
+.wk-day.done { background: rgba(95,168,42,.14); }
+.wk-wd { font-family: var(--head); font-weight: 700; font-size: 1.35rem; text-align: center; color: var(--leek-light); }
+.wk-t { display: flex; flex-direction: column; min-width: 0; }
+.wk-t b { font-family: var(--btn); font-size: 1rem; }
+.wk-t small { color: var(--cream-dim); font-size: .76rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-st { font-family: var(--btn); font-weight: 600; font-size: .85rem; color: var(--cream-dim); }
+.wk-day.done .wk-st { color: var(--leek-light); font-size: 1.4rem; }
+.wk-day.today:not(.done) .wk-st { color: var(--bg); background: var(--leek); padding: 3px 9px; border-radius: 99px; }
+.wk-bars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; }
+.wk-bar { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.wk-bar-col { width: 100%; height: 70px; border-radius: 8px; background: rgba(243,238,220,.07); display: flex; align-items: flex-end; overflow: hidden; }
+.wk-bar-col i { display: block; width: 100%; background: var(--leek); border-radius: 8px 8px 0 0; }
+.wk-bar b { font-size: .78rem; font-family: var(--btn); }
+.wk-bar span { font-size: .62rem; color: var(--cream-dim); }
+
+/* ===== Neue Spiele ===== */
+.d27-hits { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.d27-hits .btn { padding-left: 0; padding-right: 0; font-size: 2rem; }
+.sc-last { justify-content: center; min-height: 30px; }
+.sc-last .pill.on { background: rgba(95,168,42,.25); color: var(--leek-light); }
+.su-msg { width: 100%; max-width: 460px; padding: 10px 14px; border-radius: 14px; font-family: var(--btn); font-weight: 600; text-align: center; background: rgba(243,238,220,.06); }
+.su-msg.good { background: rgba(95,168,42,.2); color: var(--leek-light); }
+.su-msg.mixed { background: rgba(255,197,110,.14); color: #FFC56E; }
+.su-msg.bad { background: rgba(215,38,43,.18); color: #FF8A8D; }
+.su-msg.empty { visibility: hidden; }
+.weak.bad { border-color: rgba(215,38,43,.5); }
+.lv-q { font-family: var(--btn); font-weight: 600; font-size: clamp(1.25rem, 5.4vw, 1.6rem); text-align: center; max-width: 26ch; margin: 6px 0; }
+.lv-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; max-width: 460px; }
+.lv-opts.n3 { grid-template-columns: repeat(3, 1fr); }
+.lv-opts .btn { font-size: 1.6rem; }
+.lv-opts .btn:disabled { opacity: 1; }
+.lv-opts .btn.ghost:disabled { opacity: .45; }
+.lv-explain { white-space: pre-wrap; font-family: var(--body, inherit); font-size: .92rem; line-height: 1.45; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 4px 0 0; width: 100%; max-width: 460px; color: var(--cream); }
+/* Schräge macht breite Kacheln optisch höher → Mittelreihe um denselben Betrag aufstocken */
+.h2-row { flex: 1 1 calc((min(100vw, 560px) - 28px) * .0262); }
+.field.col .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.field.col .seg button { padding-left: 4px; padding-right: 4px; white-space: nowrap; }
+.wk-bar-col i { border-radius: 8px; }

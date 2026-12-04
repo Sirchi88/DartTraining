@@ -69,7 +69,7 @@ document.addEventListener('keydown', e => {
   keyHandler?.(e);
 });
 
-const appApi = () => ({ show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram, fixedPrograms });
+const appApi = () => { const api = { show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram, fixedPrograms }; api.preview = o => programPreview(api, o); return api; };
 
 // ---------------- Home ----------------
 export function goHome() {
@@ -180,6 +180,8 @@ const fixedPrograms = () => Object.entries(FIXED).map(([k, F]) => ({
   name: F.name, glyph: F.glyph, desc: F.desc,
   info: store.settings[F.key].filter(o => o.on).map(o => gameById(o.id).name).join(' → '),
   open: () => fixedPreview(k),
+  games: () => store.settings[F.key].filter(o => o.on).map(o => o.id),
+  params: () => leekParams(k),
 }));
 // Fixe Werte in den TheLeek Programmen
 const leekParams = (kind = 'leek') => ({
@@ -203,12 +205,13 @@ function saveSession() {
   store.upsertSession(rest);
 }
 
-function startProgram(kind, queue, params = {}, name = '') {
+function startProgram(kind, queue, params = {}, name = '', meta = {}) {
   if (!queue.length) return toast('Keine Spiele ausgewählt');
   newSession(kind);
   session.queue = queue;
   session.params = params;
   session.name = name;
+  if (meta.week) session.week = meta.week;
   session.pos = 0;
   runGame(queue[0]);
 }

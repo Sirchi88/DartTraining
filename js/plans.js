@@ -35,6 +35,19 @@ export const PLAN_PARAMS = {
     { key: 'l121GrobDarts', label: 'GROB Boys: Darts', type: 'choice', options: [[9, '9 Darts'], [12, '12 Darts']], when: p => p.l121Variant === 'grob' },
   ],
   drill: [{ key: 'drillMin', label: 'Dauer', type: 'choice', options: [[3, '3 Min'], [5, '5 Min'], [7, '7 Min']] }],
+  scoring: [
+    { key: 'scTarget', label: 'Ziel', type: 'choice', options: [['T20', 'T20'], ['T19', 'T19'], ['free', 'Frei']] },
+    { key: 'scRounds', label: 'Aufnahmen', type: 'choice', options: [[10, '10'], [15, '15'], [20, '20'], [30, '30']] },
+  ],
+  d27: [
+    { key: 'd27Mode', label: 'Bei 0 Punkten', type: 'choice', options: [['stop', 'Schluss'], ['play', 'Durchspielen']] },
+    { key: 'd27Bull', label: 'Bull am Ende', type: 'toggle' },
+  ],
+  setup: [
+    { key: 'suRange', label: 'Start-Rest', type: 'choice', options: [['low', '101–170'], ['mid', '171–230'], ['high', '231–301']] },
+    { key: 'suRounds', label: 'Runden', type: 'number', min: 3, max: 30 },
+  ],
+  leave: [{ key: 'lvCount', label: 'Fragen', type: 'number', min: 3, max: 40 }],
   survival: [{ key: 'svDifficulty', label: 'Stufe', type: 'choice', options: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['insane', 'Insane']] }],
 };
 
