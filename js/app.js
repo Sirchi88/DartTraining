@@ -96,64 +96,23 @@ export function goHome() {
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
 
-// Design „TheLeek Diagonal“: oben bündig, Mitte schräges Band mit zwei Kacheln, schmales Band, unten bündig – ohne Scrollen
+// Design „TheLeek Diagonal“: moderne, leicht schräge Glas-Kacheln, füllt jedes Handy von oben bis unten
 function diagonalHome(s, st) {
-  const appEl = document.getElementById('app');
-  const cs = getComputedStyle(appEl);
-  const W = Math.max(280, appEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-  const H = Math.max(440, Math.round(window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (resume.get() ? 96 : 0)));
-  const gx = (7 / W) * 100, gy = (7 / H) * 100;     // halbe Lücke zwischen Kacheln
-  const sl = (Math.min(34, W * 0.09) / H) * 100;     // halbe Schräge (in % der Höhe)
-  const L = m => ({ l: m + sl, r: m - sl });         // Linie: links tiefer, rechts höher
-  const yAt = (ln, x) => ln.l + (ln.r - ln.l) * x / 100;
-  const l1 = L(37), l2 = L(67), l3 = L(77);
-  const dTop = 53, dBot = 47;                          // schräger Trenner im Mittelband (x oben / unten)
-  const NS = 'http://www.w3.org/2000/svg';
-  const poly = pts => pts.map(([x, y]) => [x, y]);
-  // Kachel: Polygon (in % der Fläche), Inhalt in einem Rechteck {x,y,w,h} (in %)
-  const tile = ({ pts, box, cls, title, art, fn, rot = 0 }) => {
-    const clip = `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(', ')})`;
-    const frame = document.createElementNS(NS, 'svg');
-    frame.setAttribute('class', 'dg-frame'); frame.setAttribute('viewBox', '0 0 100 100'); frame.setAttribute('preserveAspectRatio', 'none');
-    for (const c of ['glow', 'line']) {
-      const pg = document.createElementNS(NS, 'polygon');
-      pg.setAttribute('points', pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' '));
-      pg.setAttribute('vector-effect', 'non-scaling-stroke'); pg.setAttribute('class', c);
-      frame.append(pg);
-    }
-    return h('button', { class: `dg-tile ${cls}`, style: { clipPath: clip, WebkitClipPath: clip }, onClick: fn },
-      frame,
-      h('span', { class: 'dg-in', style: { left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, transform: rot ? `rotate(${rot}deg)` : null } },
-        h('span', { class: 'dg-title' }, title), art));
-  };
-  const angle = -Math.atan((2 * sl / 100 * H) / W) * 180 / Math.PI;
-  const tiles = [
-    tile({ cls: 't-top', title: 'Trainings­programm', fn: () => customFlow(appApi()).start(),
-      art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }),
-      pts: poly([[0, 0], [100, 0], [100, l1.r - gy], [0, l1.l - gy]]),
-      box: { x: 6, y: 3, w: 90, h: l1.r - gy - 5 } }),
-    tile({ cls: 't-left', title: 'Darts lernen', fn: () => learnFlow(appApi()).start(),
-      art: h('span', { class: 'dg-art svg', html: ICONS.learn }),
-      pts: poly([[0, l1.l + gy], [dTop - gx, yAt(l1, dTop) + gy], [dBot - gx, yAt(l2, dBot) - gy], [0, l2.l - gy]]),
-      box: { x: 5, y: l1.l + gy + 2, w: dBot - gx - 8, h: yAt(l2, dBot - gx) - gy - (l1.l + gy) - 4 } }),
-    tile({ cls: 't-right', title: 'Einzel­training', fn: () => goSingles(),
-      art: h('span', { class: 'dg-art board-ill', html: boardIllustration() }),
-      pts: poly([[dTop + gx, yAt(l1, dTop) + gy], [100, l1.r + gy], [100, l2.r - gy], [dBot + gx, yAt(l2, dBot) - gy]]),
-      box: { x: dTop + gx + 3, y: yAt(l1, dTop + gx) + gy + 2, w: 100 - (dTop + gx) - 7, h: l2.r - gy - (yAt(l1, dTop + gx) + gy) - 3 } }),
-    tile({ cls: 't-band', title: 'Auswertung & Einstellungen', fn: () => goHub('stats'), rot: angle,
-      art: h('span', { class: 'dg-art band-ic', html: ICONS.gear }),
-      pts: poly([[0, l2.l + gy], [100, l2.r + gy], [100, l3.r - gy], [0, l3.l - gy]]),
-      box: { x: 6, y: (67 + 77) / 2 - 3.2, w: 88, h: 6.4 } }),
-    ...(s.versus ? [tile({ cls: 't-bottom', title: 'Versus', fn: () => versusFlow(appApi()).start(),
-      art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }),
-      pts: poly([[0, l3.l + gy], [100, l3.r + gy], [100, 100], [0, 100]]),
-      box: { x: 6, y: l3.l + gy + 1.5, w: 90, h: 100 - (l3.l + gy) - 4 } })] : []),
-  ];
-  show(h('section', { class: 'screen dg-home' },
+  const card = (cls, title, img, fn) => h('button', { class: `hc ${cls}`, onClick: fn },
+    h('span', { class: 'hc-in' },
+      h('span', { class: 'hc-title' }, title),
+      img ? h('img', { class: 'hc-img', src: img, alt: '' }) : null));
+  show(h('section', { class: 'screen home2' },
     resumeCard(),
-    h('div', { class: 'dg-board', style: { height: `${H}px` } }, ...tiles,
+    h('div', { class: 'h2-grid' },
+      card('hc-top', 'Trainings-\nprogramm', 'icons/mascot.webp', () => customFlow(appApi()).start()),
+      h('div', { class: 'h2-row' },
+        card('hc-left', 'Darts\nlernen', 'icons/mascot-learn.webp', () => learnFlow(appApi()).start()),
+        card('hc-right', 'Einzel-\ntraining', 'icons/mascot-board.webp', () => goSingles())),
+      h('button', { class: 'hc hc-band', onClick: () => goHub('stats') },
+        h('span', { class: 'hc-in' }, h('span', { class: 'hc-ic', html: ICONS.gear }), h('span', { class: 'hc-band-t' }, 'Auswertung & Einstellungen'))),
+      s.versus ? card('hc-bottom', 'Versus', 'icons/thrower.webp', () => versusFlow(appApi()).start()) : null,
       s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)));
-  fitDiagonal();
 }
 
 // Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben

@@ -11,6 +11,7 @@ export const SETTINGS_SCHEMA = [
   { section: 'Warm-up & 20-Switch', key: 'warmupMin', label: 'Warm-up-Dauer', hint: 'Im TheLeek Programm immer 3 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min']], default: 3 },
   { section: 'Warm-up & 20-Switch', key: 'switchMin', label: '20-Switch-Dauer', hint: 'Im TheLeek Programm immer 2 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min'], [5, '5 Min']], default: 3 },
 
+  { section: '20 / 19 / 18 / 17 / Bull', key: 'seqMode', label: 'Zählweise', hint: 'Selbst zählen (ohne Statistik) oder Mitzählen (jeden Dart tippen)', type: 'choice', options: [['count', 'Selbst zählen'], ['track', 'Mitzählen']], default: 'count' },
   { section: '20 / 19 / 18 / 17 / Bull', key: 'seqHits', label: 'Treffer 20–17 (Individuell/Einzel)', type: 'number', min: 1, max: 50, step: 1, default: 12 },
   { section: '20 / 19 / 18 / 17 / Bull', key: 'seqBullHits', label: 'Treffer Bull (Individuell/Einzel)', type: 'number', min: 1, max: 50, step: 1, default: 12 },
   { section: '20 / 19 / 18 / 17 / Bull', key: 'seqLeekHits', label: 'Treffer 20–17 (TheLeek)', type: 'number', min: 1, max: 50, step: 1, default: 9 },

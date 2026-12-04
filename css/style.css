@@ -1287,3 +1287,43 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .t-top .dg-title, .t-left .dg-title, .t-bottom .dg-title { text-align: left; }
 .t-right .dg-title { text-align: right; }
 .t-top .dg-art.mascot { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 98%); mask-image: linear-gradient(to bottom, #000 70%, transparent 98%); }
+
+/* ===== Startseite „TheLeek Diagonal“ v4: moderne Glas-Kacheln, leicht schräg, füllt den Bildschirm ===== */
+[data-theme="diagonal"] { --bg: #0D110E; --hc-a: #222A22; --hc-b: #161B16; --hc-line: rgba(139,207,72,.28); --hc-hi: rgba(200,255,150,.08); }
+[data-theme="diagonal"] body { background: #0D110E; background-image: radial-gradient(90% 55% at 15% 0%, rgba(124,194,66,.14), transparent 60%), radial-gradient(80% 50% at 100% 100%, rgba(95,168,42,.10), transparent 60%); }
+.app:has(.home2) { overflow: hidden; height: 100%; padding: calc(var(--safe-top) + 10px) 12px calc(var(--safe-bottom) + 12px); max-width: 560px; }
+.home2 { height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.home2 .resume-card { margin: 0; flex: none; }
+.h2-grid { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 8px 2px; }
+.h2-row { flex: 1.25; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hc { position: relative; min-height: 0; border: 1px solid var(--hc-line); border-radius: 24px; padding: 0; color: var(--cream); text-align: left; overflow: hidden;
+  background: linear-gradient(160deg, var(--hc-a) 0%, var(--hc-b) 100%);
+  box-shadow: inset 0 1px 0 var(--hc-hi), inset 0 0 0 1px rgba(255,255,255,.02), 0 10px 26px rgba(0,0,0,.45);
+  transform: skewY(-3deg); transition: transform .12s ease, border-color .2s; }
+.hc::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(120% 90% at 0% 0%, rgba(139,207,72,.16), transparent 55%); }
+.hc:active { transform: skewY(-3deg) scale(.985); border-color: rgba(139,207,72,.6); }
+.hc-in { position: absolute; inset: 0; transform: skewY(3deg); display: flex; padding: 14px 18px; }
+.hc-title { font-family: var(--head); font-weight: 700; color: #F4F7EE; white-space: pre-line; line-height: .95; letter-spacing: .005em;
+  font-size: clamp(1.7rem, min(8.4vw, 4.9dvh), 3.1rem); text-shadow: 0 2px 12px rgba(0,0,0,.45); z-index: 1; }
+.hc-img { position: absolute; object-fit: contain; pointer-events: none; filter: drop-shadow(0 8px 16px rgba(0,0,0,.45)); }
+.hc-top { flex: 1.35; }
+.hc-top .hc-in { align-items: center; }
+.hc-top .hc-img { right: 4%; top: 6%; height: 88%; max-width: 50%; }
+.hc-left .hc-in, .hc-right .hc-in { flex-direction: column; justify-content: flex-end; padding: 12px 14px 16px; }
+.hc-left .hc-img, .hc-right .hc-img { top: 8%; height: 52%; max-width: 86%; left: 50%; transform: translateX(-50%); }
+.hc-right .hc-in { align-items: flex-end; text-align: right; }
+.hc-right .hc-title { text-align: right; }
+.hc-band { flex: .34; min-height: 46px; border-radius: 18px; }
+.hc-band .hc-in { align-items: center; justify-content: center; gap: 10px; padding: 0 14px; }
+.hc-ic { width: 22px; height: 22px; color: var(--leek-light); flex-shrink: 0; }
+.hc-ic svg { width: 100%; height: 100%; }
+.hc-band-t { font-family: var(--btn); font-weight: 600; font-size: clamp(.85rem, 3.8vw, 1.05rem); color: #E6ECDD; }
+.hc-bottom { flex: 1.05; }
+.hc-bottom .hc-in { align-items: center; }
+.hc-bottom .hc-img { right: 5%; top: 6%; height: 88%; max-width: 48%; }
+.home2 .dg-streak { left: 18px; top: 18px; }
+@media (min-height: 800px) { .hc-in { padding: 18px 22px; } }
+.hc-top .hc-img, .hc-left .hc-img, .hc-right .hc-img { -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 99%); mask-image: linear-gradient(to bottom, #000 72%, transparent 99%); }
+.hc-left .hc-img, .hc-right .hc-img { top: 6%; height: 46%; }
+.hc-left .hc-title, .hc-right .hc-title { font-size: clamp(1.5rem, min(7.6vw, 4.4dvh), 2.8rem); }

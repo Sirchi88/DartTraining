@@ -2,6 +2,7 @@
 // Schlüssel entsprechen den globalen Einstellungen (settings.js) – ein Plan überschreibt sie nur für seinen Lauf.
 export const PLAN_PARAMS = {
   sequence: [
+    { key: 'seqMode', label: 'Zählweise', type: 'choice', options: [['count', 'Selbst zählen'], ['track', 'Mitzählen']] },
     { key: 'seqHits', label: 'Treffer 20–17', type: 'number', min: 1, max: 50 },
     { key: 'seqBullHits', label: 'Treffer Bull', type: 'number', min: 1, max: 50 },
   ],
