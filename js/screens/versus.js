@@ -1,4 +1,4 @@
-// 1vs1 auf einem Gerät: Namen, zufällige Charaktere, Duelle (ATC, 121, Random Checkouts).
+// Versus auf einem Gerät: Namen, zufällige Charaktere, Duelle (ATC, 121, Random Checkouts).
 import { h, icon, iconBtn, pick, shuffle, confirmDialog, toggleSwitch, gameTile, segmented, confetti, toast, heartText, fastTap } from '../ui.js';
 import { sound } from '../sound.js';
 import { store, uid, resume } from '../store.js';
@@ -81,7 +81,7 @@ export function versusFlow(app) {
     };
     const goBtn = h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: go }, withChars ? 'Charaktere auslosen' : 'Weiter zur Spielwahl');
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, '1vs1', h('span', { class: 'sub' }, 'Duell auf einem Gerät'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Versus', h('span', { class: 'sub' }, 'Duell auf einem Gerät'))),
       h('div', { class: 'scroll stack' },
         h('img', { class: 'duel-img', src: 'icons/duel.webp', alt: 'Zwei Maskottchen schauen sich böse an' }),
         h('div', { class: 'card stack' },
@@ -135,7 +135,7 @@ export function versusFlow(app) {
       el: h('section', { class: 'screen' },
         h('div', { class: 'topbar' },
           h('button', { class: 'icon-btn info-btn', 'aria-label': 'Spielerklärung', html: icon('info').innerHTML, onClick: () => showInfo({ name: duel.name, info: DUEL_INFO[duel.kind] }) }),
-          h('h2', {}, duel.name, h('span', { class: 'sub' }, '1vs1')),
+          h('h2', {}, duel.name, h('span', { class: 'sub' }, 'Versus')),
           iconBtn('close', 'Duell verlassen', exit)),
         !bar ? null : h('div', { class: 'vs-bar' }, players.map((p, i) =>
           h('div', { class: `vs-chip${i === active ? ' active' : ''}` },

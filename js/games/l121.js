@@ -17,7 +17,7 @@ export const grobDesc = (max = 9) => `Mit Leben, ${max} Darts pro Zahl: ${Array.
 
 export const next121 = n => { let x = n + 1; while (BOGEYS.has(x)) x++; return x > 170 ? null : x; };
 
-// Reine Spiellogik (auch für 1vs1). darts = 3 | 6 | 9 (gecheckt) oder 0 (nicht gecheckt).
+// Reine Spiellogik (auch für Versus). darts = 3 | 6 | 9 (gecheckt) oder 0 (nicht gecheckt).
 const nextFrom = (n, dir, start) => {
   let x = n + dir;
   while (BOGEYS.has(x)) x += dir;
@@ -58,7 +58,7 @@ export function create121(variant, { maxDarts = 9, start = 121, dir = 1 } = {}) 
   };
 }
 
-// Die vier Eingabe-Buttons (auch im 1vs1 genutzt)
+// Die vier Eingabe-Buttons (auch im Versus genutzt)
 export function buttons121(variant, onAttempt, maxDarts = 9) {
   const max = variant === 'grob' ? maxDarts : 9;
   const sub = d => variant === 'grob' ? (grobLives(d, max) ? heartText(`+${grobLives(d, max)} ♥`) : 'nur weiter')

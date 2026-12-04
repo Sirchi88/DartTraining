@@ -1243,3 +1243,47 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .dg-in .dg-art.board-ill { width: clamp(48px, 16vw, 84px); height: clamp(48px, 16vw, 84px); max-height: none; max-width: none; }
 .dg-in { padding: 6px 0; }
 .dg-in .dg-art.board-ill { width: 2.3em; height: 2.3em; }
+
+/* ===== Diagonal-Startseite v3: oben/unten bündig, schräges Mittelband, Neon-Linien ===== */
+.dg-board { position: relative; width: 100%; flex: none; }
+.dg-tile { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; margin: 0; background: transparent; color: var(--leek-light); }
+.dg-tile .dg-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dg-tile .dg-frame polygon.line { fill: #1B201A; stroke: #8BCF48; stroke-width: 3; stroke-linejoin: round; }
+.dg-tile .dg-frame polygon.glow { fill: none; stroke: #8BCF48; stroke-width: 10; stroke-opacity: .28; filter: blur(4px); }
+.dg-tile:active .dg-frame polygon.line { fill: #253021; }
+.dg-tile .dg-in { position: absolute; display: flex; padding: 0; z-index: 1; font-size: var(--dg-fs, 30px); overflow: visible; transform-origin: 50% 50%; }
+.dg-title { text-shadow: 0 0 14px rgba(139,207,72,.45), 0 2px 0 rgba(0,0,0,.45); }
+/* oben: Titel links, Maskottchen rechts oben */
+.t-top .dg-in { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+.t-top .dg-title { max-width: 58%; padding-bottom: 6%; }
+.t-top .dg-art.mascot { height: 100%; width: auto; max-width: 44%; object-fit: contain; align-self: flex-start; }
+/* Mitte links: Symbol über Titel */
+.t-left .dg-in, .t-right .dg-in { flex-direction: column-reverse; justify-content: center; gap: .2em; }
+.t-left .dg-in { align-items: flex-start; }
+.t-right .dg-in { align-items: flex-end; text-align: right; }
+.t-left .dg-art.svg { width: 1.6em; height: 1.6em; }
+.t-right .dg-art.board-ill { width: 2.1em; height: 2.1em; max-width: none; }
+/* schmales Band, schräg mitlaufend */
+.t-band .dg-in { flex-direction: row-reverse; align-items: center; justify-content: center; gap: .4em; }
+.t-band .dg-title { font-size: .58em !important; letter-spacing: .02em; }
+.t-band .band-ic { width: .75em; height: .75em; color: var(--leek-light); }
+.t-band .band-ic svg { width: 100%; height: 100%; }
+/* unten: Titel links unten, Maskottchen rechts */
+.t-bottom .dg-in { flex-direction: row; align-items: flex-end; justify-content: space-between; }
+.t-bottom .dg-title { font-size: 1.35em !important; line-height: .9; padding-bottom: 2%; }
+.t-bottom .dg-art.thrower { height: 100%; width: auto; max-width: 52%; object-fit: contain; }
+.dg-streak { position: absolute; left: 10px; top: 8px; z-index: 2; font-size: .75rem; font-weight: 600; color: #FFC56E; background: rgba(0,0,0,.35); border-radius: 99px; padding: 3px 10px; pointer-events: none; }
+/* Auswertung & Einstellungen: Reiter */
+.hub-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 10px; }
+.hub-tabs button { border: 0; background: transparent; border-radius: 10px; min-height: 44px; font-family: var(--btn); font-weight: 600; font-size: .95rem; color: var(--cream-dim); }
+.hub-tabs button.on { background: var(--leek); color: var(--bg); }
+.hub .hub-body { flex: 1; min-height: 0; animation: none; }
+.hub .hub-body > .topbar { display: none; }
+.donate { display: block; width: max-content; margin: 16px auto 8px; padding: 6px 14px; border-radius: 99px; border: 1px solid rgba(139,207,72,.4); color: var(--leek-light); font-size: .8rem; font-weight: 600; text-decoration: none; }
+
+.t-band .dg-title { font-size: clamp(1rem, 4.8vw, 1.5rem) !important; }
+.t-band .band-ic { width: 1.4rem; height: 1.4rem; }
+.t-top .dg-title { max-width: 56%; }
+.t-top .dg-title, .t-left .dg-title, .t-bottom .dg-title { text-align: left; }
+.t-right .dg-title { text-align: right; }
+.t-top .dg-art.mascot { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 98%); mask-image: linear-gradient(to bottom, #000 70%, transparent 98%); }

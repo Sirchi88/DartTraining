@@ -1,4 +1,4 @@
-// „Darts lernen“: Hub, Einstellungen, Ergebnis, 1vs1 per Code/Link (gleiche Aufgaben durch Seed).
+// „Darts lernen“: Hub, Einstellungen, Ergebnis, Versus per Code/Link (gleiche Aufgaben durch Seed).
 import { h, iconBtn, gameTile, segmented, stepper, rangeSlider, confirmDialog, toast, infoDot } from '../ui.js';
 import { createBoard } from '../board.js';
 import { sound } from '../sound.js';
@@ -62,7 +62,7 @@ export function learnFlow(app) {
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Darts lernen', h('span', { class: 'sub' }, 'Rechnen, Wissen, Duelle'))),
       h('div', { class: 'scroll' },
         h('div', { class: 'learn-cards' }, Object.entries(LEARN_GAMES).map(([id, g]) => learnCard(id, g))),
-        h('button', { class: 'btn ghost', style: { width: '100%', marginTop: '14px' }, onClick: joinByCode }, '1vs1-Code eingeben'))),
+        h('button', { class: 'btn ghost', style: { width: '100%', marginTop: '14px' }, onClick: joinByCode }, 'Versus-Code eingeben'))),
     { back: app.home });
   }
 
@@ -119,11 +119,11 @@ export function learnFlow(app) {
       h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'card' }, fields)),
       h('div', { class: 'controls' },
         h('button', { class: 'btn huge primary', 'data-key': 'Enter', 'data-snd': 'start', onClick: () => play(game, c, null) }, 'Allein spielen'),
-        h('button', { class: 'btn ghost', onClick: () => createDuel(game, c) }, '⚔️ 1vs1 erstellen'))),
+        h('button', { class: 'btn ghost', onClick: () => createDuel(game, c) }, '⚔️ Versus erstellen'))),
     { back: hub });
   }
 
-  // ---------- 1vs1 ----------
+  // ---------- Versus ----------
   function nameField() {
     const inp = h('input', { class: 'text-input', placeholder: 'Dein Name', value: s().learnName || '', maxlength: 16 });
     inp.addEventListener('input', () => store.saveSettings({ ...s(), learnName: inp.value.trim() }));
@@ -134,7 +134,7 @@ export function learnFlow(app) {
     const url = duelUrl(code, game, cfg);
     const g = LEARN_GAMES[game];
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', () => setup(game, cfg)), h('h2', {}, '1vs1 erstellen', h('span', { class: 'sub' }, `${g.name}${g.timed ? ` · ${DIFFS[cfg.diff].label}` : ''} · ${cfg.rounds} Runden`))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', () => setup(game, cfg)), h('h2', {}, 'Versus erstellen', h('span', { class: 'sub' }, `${g.name}${g.timed ? ` · ${DIFFS[cfg.diff].label}` : ''} · ${cfg.rounds} Runden`))),
       h('div', { class: 'scroll stack' },
         h('div', { class: 'card', style: { textAlign: 'center' } },
           h('div', { class: 'label' }, 'Duell-Code'),
@@ -152,7 +152,7 @@ export function learnFlow(app) {
     const st = s();
     const c = { diff: st.learnDiff, rounds: st.learnRounds, min: st.finishMin, max: st.finishMax, interval: st.callerMs, thrower: st.callerThrower, input: st.finishInput, cats: [] };
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', hub), h('h2', {}, '1vs1 beitreten', h('span', { class: 'sub' }, 'Code und gleiche Einstellungen wie dein Gegner'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', hub), h('h2', {}, 'Versus beitreten', h('span', { class: 'sub' }, 'Code und gleiche Einstellungen wie dein Gegner'))),
       h('div', { class: 'scroll stack' },
         h('div', { class: 'card stack' },
           h('div', { class: 'label' }, 'Code'), codeIn,

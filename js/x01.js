@@ -1,4 +1,4 @@
-// x01 (301/501/701 …): gemeinsamer Spielkern für 1vs1 und Einzeltraining (allein oder gegen Computer).
+// x01 (301/501/701 …): gemeinsamer Spielkern für Versus und Einzeltraining (allein oder gegen Computer).
 // Optionen: Legs/Sets zum Sieg, Single/Double-In, Single/Double-Out, Eingabe per Ziffern, Feldern oder Dartboard,
 // Ausbullen, Sprach-Eingabe (Mikro), Computergegner mit wählbarem Average.
 import { h, icon, segmented, stepper, toggleSwitch, confetti, toast, fastTap } from './ui.js';

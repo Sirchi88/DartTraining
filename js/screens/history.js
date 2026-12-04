@@ -70,13 +70,13 @@ export function renderHistory({ onBack }) {
     svCard.append(lineChart([{ label: 'Runde', color: '#7CC242', points: last.map(r => ({ y: r.highestRound, tip: `${fmtDate(r.date)}: ${DIFFICULTIES[r.difficulty]?.label} Runde ${r.highestRound}` })) }], { xLabels: last.map(r => shortDate(r.date)), height: 160 }));
   } else svCard.append(h('p', { class: 'empty' }, 'Noch keine Survival-Runden.'));
 
-  // ---- 121, Doppel, 1vs1 ----
+  // ---- 121, Doppel, Versus ----
   const l121 = store.list('l121Runs'), dbl = store.list('doublesRuns'), vs = store.list('versusMatches');
   const misc = h('div', { class: 'card' }, h('h3', {}, 'Weitere Rekorde'),
     h('div', { class: 'stat-grid' },
       Object.entries(VARIANTS_121).map(([k, v]) => h('div', { class: 'sg' }, h('b', {}, Math.max(0, ...l121.filter(r => r.variant === k).map(r => r.highest)) || '–'), h('span', {}, `121 ${v.label}`))),
       h('div', { class: 'sg' }, h('b', {}, dbl.length ? Math.max(...dbl.map(r => r.perMin)) : '–'), h('span', {}, 'Doppel-Treffer/Min')),
-      h('div', { class: 'sg' }, h('b', {}, vs.length), h('span', {}, '1vs1-Duelle'))));
+      h('div', { class: 'sg' }, h('b', {}, vs.length), h('span', {}, 'Versus-Duelle'))));
 
   // ---- Schwache Zahlen ----
   const weak = weakNumbers(allRuns);
@@ -109,7 +109,7 @@ export function renderHistory({ onBack }) {
     training: ['Training', () => [calCard(), coCard, weakCard, atcCard, svCard, misc, badgeCard(), sessCard]],
     learn: ['Darts lernen', learnTab],
     quiz: ['Quiz', quizTab],
-    vs: ['1vs1', vsTab],
+    vs: ['Versus', vsTab],
   };
   const body = h('div', {});
   const bar = h('div', { class: 'tabs', role: 'tablist' });
@@ -182,7 +182,7 @@ function quizTab() {
   return [card];
 }
 
-// ---------- 1vs1 ----------
+// ---------- Versus ----------
 function vsTab() {
   const vs = store.list('versusMatches');
   const tally = {};

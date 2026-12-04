@@ -215,7 +215,7 @@ export function rangeSlider({ min, max, from, to, onChange }) {
 export const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 export const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Einheitliche Spiel-Kachel (Einzeltraining, Individuell, 1vs1)
+// Einheitliche Spiel-Kachel (Einzeltraining, Individuell, Versus)
 export function gameTile({ glyph, title, desc, info = null, selected = false, mark = null, onClick, extraClass = '' }) {
   const g = String(glyph ?? '');
   return h('button', { class: `gtile lc-tile${selected ? ' sel' : ''} ${extraClass}`, onClick, 'aria-pressed': selected ? 'true' : null },

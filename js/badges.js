@@ -31,7 +31,7 @@ export const BADGES = [
   { id: 'insane', emoji: '🤪', name: 'Wahnsinniger Lauch', desc: 'Insane: Runde 6 erreicht', test: () => sv(r => r.difficulty === 'insane' && r.highestRound >= 6) },
   { id: 'boss', emoji: '💀', name: 'Bossbezwinger', desc: 'Einen Boss in Leek Survival besiegt', test: () => sv(r => (r.bossWins || 0) > 0) },
   { id: 'drill', emoji: '🔧', name: 'Schwachstellen-Jäger', desc: '„Dran bleiben Junge“ durchgezogen', test: () => store.list('drillRuns').length > 0 },
-  { id: 'vs', emoji: '⚔️', name: 'Gemüse-Gladiator', desc: 'Erstes 1vs1-Duell gespielt', test: () => store.list('versusMatches').length > 0 },
+  { id: 'vs', emoji: '⚔️', name: 'Gemüse-Gladiator', desc: 'Erstes Versus-Duell gespielt', test: () => store.list('versusMatches').length > 0 },
   { id: 'max180', emoji: '🎉', name: 'Maximum-Lauch', desc: 'Eine 180 im 501 geworfen', test: () => Object.values(store.exportAll().scoreFreq || {}).some(m => (m[180] || 0) > 0) },
   { id: 'finish_pro', emoji: '🧮', name: 'Rechenkünstler', desc: 'Finish-Wege: 10/10 auf „Hart“ oder „TheLeek“', test: () => store.list('learnRuns').some(r => r.game === 'finish' && (r.diff === 'hard' || r.diff === 'leek') && r.total >= 10 && r.points === r.total) },
   { id: 'caller', emoji: '🎙️', name: 'Russ Bray Junior', desc: 'Caller: 10 Aufnahmen fehlerfrei angesagt', test: () => store.list('learnRuns').some(r => r.game === 'caller' && r.total >= 10 && r.points === r.total) },

@@ -85,84 +85,82 @@ export function goHome() {
       h('img', { src: brandLogo(), alt: isTsv() ? 'TSV 1913 Ettringen' : 'DartsOfALeek Logo', width: 72, height: 72 }),
       h('h1', {}, 'Darttraining', h('small', {}, 'mit The Leek')),
       h('div', { class: 'home-actions' },
-        iconBtn('stats', 'Statistik', () => goHistory()),
-        iconBtn('gear', 'Einstellungen', () => goAdmin()))),
-    s.streakHome && st.days ? h('button', { class: 'streak-chip', onClick: () => goHistory() }, `🔥 ${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? '' : ' – heute noch trainieren!'}`) : null,
+        iconBtn('gear', 'Auswertung & Einstellungen', () => goHub('stats')))),
+    s.streakHome && st.days ? h('button', { class: 'streak-chip', onClick: () => goHub('stats') }, `🔥 ${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? '' : ' – heute noch trainieren!'}`) : null,
     resumeCard(),
     h('div', { class: 'mode-cards' },
       tile('', h('img', { class: `tile-art${isTsv() ? ' tsv' : ''}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/mascot.webp', alt: '' }), 'Trainingsprogramm', `TheLeek, TheLeek Extreme${s.plans.length ? ` + ${s.plans.length} eigene${s.plans.length === 1 ? 'r Plan' : ' Pläne'}` : ' und eigene Pläne'}.`, () => customFlow(appApi()).start()),
       tile('', h('img', { class: `tile-art ${isTsv() ? 'tsv' : 'thrower'}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/thrower.webp', alt: '' }), 'Einzeltraining', 'Wenn’s auch mal nur eins sein darf.', () => goSingles()),
-      s.versus ? tile('versus', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), '1vs1', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null,
+      s.versus ? tile('versus', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), 'Versus', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null,
       tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start())),
-    h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯'),
-    donateLink()));
+    h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
 
-// Kleiner Spenden-Button (PayPal)
-function donateLink() {
-  return h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende');
-}
-// Design „TheLeek Diagonal“: Startseite mit schrägen, ineinandergreifenden Feldern
+// Design „TheLeek Diagonal“: oben bündig, Mitte schräges Band mit zwei Kacheln, schmales Band, unten bündig – ohne Scrollen
 function diagonalHome(s, st) {
-  // Vollbild-Startseite: Felder mit schrägen Trennlinien (rechts höher als links), über den ganzen Bildschirm
-  const items = [
-    { t: 'Trainings­programm', art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }), fn: () => customFlow(appApi()).start(), lay: 'l-title r-art top' },
-    { t: 'Einzel­training', art: h('span', { class: 'dg-art board-ill', html: boardIllustration() }), fn: () => goSingles(), lay: 'r-title' },
-    ...(s.versus ? [{ t: '1vs1', art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }), fn: () => versusFlow(appApi()).start(), lay: 'l-title r-art vs' }] : []),
-    { t: 'Darts lernen', art: h('span', { class: 'dg-art svg', html: ICONS.learn }), fn: () => learnFlow(appApi()).start(), lay: 'r-title' },
-  ];
-  const n = items.length;
-  // Feldhöhen gewichtet: erstes und letztes Feld größer (Maskottchen), Einzeltraining mit Board ebenfalls
-  const w = items.map((it, k) => (k === 0 ? 1.35 : it.lay.includes('vs') ? 1.3 : it.fn === goSingles ? 1.1 : 0.95));
-  const wSum = w.reduce((x, y) => x + y, 0);
-  // Alles auf einen Bildschirm: Höhe = verfügbare Höhe minus Spenden-Button (und ggf. Fortsetzen-Karte)
-  const appEl0 = document.getElementById('app');
-  const cs = getComputedStyle(appEl0);
-  const avail = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  const boardH = Math.max(420, Math.round(avail - 34 - (resume.get() ? 96 : 0)));
-  const d = (20 / boardH) * 100; // Schräge: ~20 px pro Seite
-  const bounds = [0]; w.forEach(x => bounds.push(bounds[bounds.length - 1] + (100 * x) / wSum));
-  const yL = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] + d);
-  const yR = k => (k === 0 ? 0 : k === n ? 100 : bounds[k] - d);
-  const g = (5 / boardH) * 100; // halber Abstand zwischen den Kacheln (~10 px)
+  const appEl = document.getElementById('app');
+  const cs = getComputedStyle(appEl);
+  const W = Math.max(280, appEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+  const H = Math.max(440, Math.round(window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - (resume.get() ? 96 : 0)));
+  const gx = (7 / W) * 100, gy = (7 / H) * 100;     // halbe Lücke zwischen Kacheln
+  const sl = (Math.min(34, W * 0.09) / H) * 100;     // halbe Schräge (in % der Höhe)
+  const L = m => ({ l: m + sl, r: m - sl });         // Linie: links tiefer, rechts höher
+  const yAt = (ln, x) => ln.l + (ln.r - ln.l) * x / 100;
+  const l1 = L(37), l2 = L(67), l3 = L(77);
+  const dTop = 53, dBot = 47;                          // schräger Trenner im Mittelband (x oben / unten)
   const NS = 'http://www.w3.org/2000/svg';
-  const panels = items.map((it, k) => {
-    const tl = yL(k) + (k ? g : 0), tr = yR(k) + (k ? g : 0);
-    const bl = yL(k + 1) - (k < n - 1 ? g : 0), br = yR(k + 1) - (k < n - 1 ? g : 0);
-    const top = Math.min(tl, tr), bot = Math.max(bl, br), hgt = bot - top;
-    const lv = v => ((v - top) / hgt) * 100;
-    const pts = [[0, lv(tl)], [100, lv(tr)], [100, lv(br)], [0, lv(bl)]];
-    const clip = `polygon(${pts.map(([x, y]) => `${x}% ${y.toFixed(2)}%`).join(', ')})`;
-    // Kachel-Rahmen als SVG (grüner Rand, graue Füllung)
+  const poly = pts => pts.map(([x, y]) => [x, y]);
+  // Kachel: Polygon (in % der Fläche), Inhalt in einem Rechteck {x,y,w,h} (in %)
+  const tile = ({ pts, box, cls, title, art, fn, rot = 0 }) => {
+    const clip = `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(', ')})`;
     const frame = document.createElementNS(NS, 'svg');
     frame.setAttribute('class', 'dg-frame'); frame.setAttribute('viewBox', '0 0 100 100'); frame.setAttribute('preserveAspectRatio', 'none');
-    const poly = document.createElementNS(NS, 'polygon');
-    poly.setAttribute('points', pts.map(([x, y]) => `${x},${y.toFixed(2)}`).join(' '));
-    poly.setAttribute('vector-effect', 'non-scaling-stroke');
-    frame.append(poly);
-    const safeTop = Math.max(tl, tr), safeBot = Math.min(bl, br);
-    return h('button', { class: `dg-panel ${it.lay}${k === 0 ? ' first' : ''}`, style: { top: `${top}%`, height: `${hgt}%`, clipPath: clip, WebkitClipPath: clip }, onClick: it.fn },
+    for (const c of ['glow', 'line']) {
+      const pg = document.createElementNS(NS, 'polygon');
+      pg.setAttribute('points', pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' '));
+      pg.setAttribute('vector-effect', 'non-scaling-stroke'); pg.setAttribute('class', c);
+      frame.append(pg);
+    }
+    return h('button', { class: `dg-tile ${cls}`, style: { clipPath: clip, WebkitClipPath: clip }, onClick: fn },
       frame,
-      h('span', { class: 'dg-in', style: { top: `${lv(safeTop).toFixed(2)}%`, bottom: `${(100 - lv(safeBot)).toFixed(2)}%` } },
-        h('span', { class: 'dg-title' }, it.t), it.art));
-  });
+      h('span', { class: 'dg-in', style: { left: `${box.x}%`, top: `${box.y}%`, width: `${box.w}%`, height: `${box.h}%`, transform: rot ? `rotate(${rot}deg)` : null } },
+        h('span', { class: 'dg-title' }, title), art));
+  };
+  const angle = -Math.atan((2 * sl / 100 * H) / W) * 180 / Math.PI;
+  const tiles = [
+    tile({ cls: 't-top', title: 'Trainings­programm', fn: () => customFlow(appApi()).start(),
+      art: h('img', { class: 'dg-art mascot', src: 'icons/mascot.webp', alt: '' }),
+      pts: poly([[0, 0], [100, 0], [100, l1.r - gy], [0, l1.l - gy]]),
+      box: { x: 6, y: 3, w: 90, h: l1.r - gy - 5 } }),
+    tile({ cls: 't-left', title: 'Darts lernen', fn: () => learnFlow(appApi()).start(),
+      art: h('span', { class: 'dg-art svg', html: ICONS.learn }),
+      pts: poly([[0, l1.l + gy], [dTop - gx, yAt(l1, dTop) + gy], [dBot - gx, yAt(l2, dBot) - gy], [0, l2.l - gy]]),
+      box: { x: 5, y: l1.l + gy + 2, w: dBot - gx - 8, h: yAt(l2, dBot - gx) - gy - (l1.l + gy) - 4 } }),
+    tile({ cls: 't-right', title: 'Einzel­training', fn: () => goSingles(),
+      art: h('span', { class: 'dg-art board-ill', html: boardIllustration() }),
+      pts: poly([[dTop + gx, yAt(l1, dTop) + gy], [100, l1.r + gy], [100, l2.r - gy], [dBot + gx, yAt(l2, dBot) - gy]]),
+      box: { x: dTop + gx + 3, y: yAt(l1, dTop + gx) + gy + 2, w: 100 - (dTop + gx) - 7, h: l2.r - gy - (yAt(l1, dTop + gx) + gy) - 3 } }),
+    tile({ cls: 't-band', title: 'Auswertung & Einstellungen', fn: () => goHub('stats'), rot: angle,
+      art: h('span', { class: 'dg-art band-ic', html: ICONS.gear }),
+      pts: poly([[0, l2.l + gy], [100, l2.r + gy], [100, l3.r - gy], [0, l3.l - gy]]),
+      box: { x: 6, y: (67 + 77) / 2 - 3.2, w: 88, h: 6.4 } }),
+    ...(s.versus ? [tile({ cls: 't-bottom', title: 'Versus', fn: () => versusFlow(appApi()).start(),
+      art: h('img', { class: 'dg-art thrower', src: 'icons/thrower.webp', alt: '' }),
+      pts: poly([[0, l3.l + gy], [100, l3.r + gy], [100, 100], [0, 100]]),
+      box: { x: 6, y: l3.l + gy + 1.5, w: 90, h: 100 - (l3.l + gy) - 4 } })] : []),
+  ];
   show(h('section', { class: 'screen dg-home' },
     resumeCard(),
-    h('div', { class: 'dg-board', style: { height: `${boardH}px` } },
-      ...panels,
-      h('div', { class: 'dg-tools' },
-        iconBtn('stats', 'Statistik', () => goHistory()), iconBtn('gear', 'Einstellungen', () => goAdmin()),
-        s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)),
-    donateLink()));
+    h('div', { class: 'dg-board', style: { height: `${H}px` } }, ...tiles,
+      s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)));
   fitDiagonal();
-
 }
 
 // Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben
 function fitDiagonal() {
   const board = document.querySelector('.dg-board');
   if (!board) return;
-  const fits = () => [...board.querySelectorAll('.dg-in')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
+  const fits = () => [...board.querySelectorAll('.dg-tile:not(.t-band) .dg-in, .dg-panel .dg-in')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
     && [...el.children].every(c => { const r = c.getBoundingClientRect(), p = el.getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && r.left >= p.left - 1 && r.right <= p.right + 1; }));
   let size = 42;
   board.style.setProperty('--dg-fs', `${size}px`);
@@ -385,12 +383,20 @@ function goSummary() {
   }), { back: () => goHome() });
 }
 
-function goHistory() {
-  show(renderHistory({ onBack: () => goHome() }), { back: () => goHome() });
-}
+function goHistory() { goHub('stats'); }
+function goAdmin() { goHub('settings'); }
 
-function goAdmin() {
-  show(renderAdmin({ onBack: () => { sound.setEnabled(store.settings.sound); goHome(); } }), { back: () => goHome() });
+// Auswertung & Einstellungen als ein Bereich mit zwei Reitern
+function goHub(tab = 'stats') {
+  const back = () => { sound.setEnabled(store.settings.sound); goHome(); };
+  const body = tab === 'stats' ? renderHistory({ onBack: back }) : renderAdmin({ onBack: back });
+  body.classList.add('hub-body');
+  show(h('section', { class: 'screen hub' },
+    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', back), h('h2', {}, 'Auswertung & Einstellungen')),
+    h('div', { class: 'hub-tabs' },
+      h('button', { class: tab === 'stats' ? 'on' : '', onClick: () => goHub('stats') }, 'Auswertung'),
+      h('button', { class: tab === 'settings' ? 'on' : '', onClick: () => goHub('settings') }, 'Einstellungen')),
+    body), { back });
 }
 
 // ---------------- Start ----------------

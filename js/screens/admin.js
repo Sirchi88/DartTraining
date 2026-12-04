@@ -33,7 +33,8 @@ export function renderAdmin({ onBack }) {
             store.saveSettings(defaultSettings(GAME_IDS)); sound.setEnabled(store.settings.sound); render(); toast('Standardwerte wiederhergestellt');
           }
         } }, 'Einstellungen auf Standard')),
-      h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Alle Daten bleiben lokal auf diesem Gerät.'));
+      h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Alle Daten bleiben lokal auf diesem Gerät.'),
+      h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'));
   }
 
   function fieldRow(f, value) {
@@ -167,7 +168,7 @@ function exportCsv() {
   for (const r of store.list('survivalRuns')) rows.push(['Leek Survival', fmtDate(r.date), r.id, r.difficulty, Math.round(r.durationMs / 1000), r.livesLost, `Runde ${r.highestRound}`, r.ok + r.fail, r.ok, r.fail, r.quote]);
   for (const r of store.list('l121Runs')) rows.push(['121', fmtDate(r.date), r.id, r.variant, Math.round(r.durationMs / 1000), '', `Höchste ${r.highest}`, r.attempts, r.checks, r.attempts - r.checks, '']);
   for (const r of store.list('doublesRuns')) rows.push(['Doppel', fmtDate(r.date), r.id, r.seq.join(' '), Math.round(r.durationMs / 1000), '', `${r.perMin}/Min`, '', r.hits, '', '']);
-  for (const r of store.list('versusMatches')) rows.push(['1vs1', fmtDate(r.date), r.id, r.duel, '', '', r.players.join(' vs '), '', '', '', '', r.winner ?? 'Unentschieden']);
+  for (const r of store.list('versusMatches')) rows.push(['Versus', fmtDate(r.date), r.id, r.duel, '', '', r.players.join(' vs '), '', '', '', '', r.winner ?? 'Unentschieden']);
   download(`leek-darttraining-${stamp()}.csv`, csv(rows), 'text/csv;charset=utf-8');
 }
 

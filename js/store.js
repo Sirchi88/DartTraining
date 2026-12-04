@@ -41,7 +41,7 @@ export const store = {
   // Quiz: eigener Fragenpool (null = Standard aus data/quiz.json)
   get quiz() { return data.quiz; },
   saveQuiz(q) { data.quiz = q; persist(); },
-  // 1vs1 „Darts lernen“: Duelle nach Seed
+  // Versus „Darts lernen“: Duelle nach Seed
   get learnDuels() { return data.learnDuels; },
   saveDuel(key, patch) { data.learnDuels[key] = { ...(data.learnDuels[key] || {}), ...patch }; persist(); return data.learnDuels[key]; },
   // Häufigste Aufnahmen pro Spieler (für 501-Schnelltasten)
@@ -87,7 +87,7 @@ export const store = {
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-// Laufendes Spiel sichern (z. B. 1vs1 über Nacht) – eigener Speicherplatz, wird bei jedem Zug überschrieben
+// Laufendes Spiel sichern (z. B. Versus über Nacht) – eigener Speicherplatz, wird bei jedem Zug überschrieben
 const RESUME_KEY = 'leek-darttraining-resume';
 export const resume = {
   save(obj) { try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...obj, savedAt: Date.now() })); } catch { /* voll */ } },
