@@ -96,67 +96,134 @@ export function goHome() {
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
 
-// Design „TheLeek Diagonal“: moderne, leicht schräge Glas-Kacheln, füllt jedes Handy von oben bis unten
+// Design „TheLeek Diagonal“: der ganze Bildschirm wird durch schräge Lime-Linien in Flächen geteilt.
+// Jede Fläche ist ein Button mit clip-path (= Tap-Bereich), Linien als SVG darüber, Maskottchen ragen über die Linien.
 function diagonalHome(s, st) {
-  const card = (cls, title, img, fn) => h('button', { class: `hc ${cls}`, onClick: fn },
-    h('span', { class: 'hc-in' },
-      h('span', { class: 'hc-title' }, title),
-      img ? h('img', { class: 'hc-img', src: img, alt: '' }) : null));
-  show(h('section', { class: 'screen home2' },
-    resumeCard(),
-    h('div', { class: 'h2-grid' },
-      card('hc-top', 'Trainings-\nprogramm', 'icons/mascot.webp', () => customFlow(appApi()).start()),
-      h('div', { class: 'h2-row' },
-        card('hc-left', 'Darts\nlernen', 'icons/mascot-learn.webp', () => learnFlow(appApi()).start()),
-        card('hc-right', 'Einzel-\ntraining', 'icons/mascot-board.webp', () => goSingles())),
-      h('button', { class: 'hc hc-band', onClick: () => goHub('stats') },
-        h('span', { class: 'hc-in' }, h('span', { class: 'hc-ic', html: ICONS.gear }), h('span', { class: 'hc-band-t' }, 'Auswertung & Einstellungen'))),
-      s.versus ? card('hc-bottom', 'Versus', 'icons/thrower.webp', () => versusFlow(appApi()).start()) : null,
-      s.streakHome && st.days ? h('span', { class: 'dg-streak' }, `🔥 ${st.days}`) : null)));
+  const area = (cls, onClick, ...kids) => h('button', { class: `dz ${cls}`, onClick }, ...kids);
+  const label = (cls, ...kids) => h('span', { class: `dz-txt ${cls}` }, ...kids);
+  const ic = name => h('span', { class: 'dz-ic', html: ICONS[name] });
+  const board = h('div', { class: 'dz-board' },
+    area('z-top', () => customFlow(appApi()).start(), label('t-top', h('b', {}, 'Trainings-\nprogramm'))),
+    area('z-left', () => learnFlow(appApi()).start(), label('t-left', ic('learn'), h('b', {}, 'Darts\nlernen'))),
+    area('z-right', () => goSingles(), label('t-right', ic('sliders'), h('b', {}, 'Einzel-\ntraining'))),
+    area('z-stats', () => goHub('stats'), label('t-band', ic('chart'), h('b', {}, 'Auswertung'))),
+    area('z-set', () => goHub('settings'), label('t-band', ic('gear'), h('b', {}, 'Einstellungen'))),
+    s.versus ? area('z-bottom', () => versusFlow(appApi()).start(), label('t-bottom', h('b', {}, 'Versus'))) : null,
+    h('div', { class: 'dz-lines' }),
+    h('img', { class: 'dz-mascot m-top', src: 'icons/mascot.webp', alt: '' }),
+    s.versus ? h('img', { class: 'dz-mascot m-bottom', src: 'icons/thrower.webp', alt: '' }) : null,
+    s.streakHome && st.days ? h('span', { class: 'dz-streak' }, `🔥 ${st.days}`) : null);
+  show(h('section', { class: 'screen home3' }, resumeCard(), board));
+  layoutDiagonal(board);
+  // Schriften erst nach dem Laden exakt messbar
+  document.fonts?.ready.then(() => layoutDiagonal(board));
+  document.fonts?.addEventListener?.('loadingdone', () => layoutDiagonal(board), { once: true });
+  for (const t of [250, 900, 2000]) setTimeout(() => layoutDiagonal(board), t);
+  const ro = new ResizeObserver(() => (board.isConnected ? layoutDiagonal(board) : ro.disconnect()));
+  ro.observe(board);
 }
 
-// Einheitliche Titelgröße: größte Schrift, bei der in JEDER Kachel Titel + Symbol innerhalb des Rahmens bleiben
-function fitDiagonal() {
-  const board = document.querySelector('.dg-board');
-  if (!board) return;
-  const fits = () => [...board.querySelectorAll('.dg-tile:not(.t-band) .dg-in, .dg-panel .dg-in')].every(el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1
-    && [...el.children].every(c => { const r = c.getBoundingClientRect(), p = el.getBoundingClientRect(); return r.top >= p.top - 1 && r.bottom <= p.bottom + 1 && r.left >= p.left - 1 && r.right <= p.right + 1; }));
-  let size = 42;
-  board.style.setProperty('--dg-fs', `${size}px`);
-  while (size > 14 && !fits()) { size -= 1; board.style.setProperty('--dg-fs', `${size}px`); }
-}
-window.addEventListener('resize', () => requestAnimationFrame(fitDiagonal));
+const SLOPE = Math.tan(15 * Math.PI / 180);
+function layoutDiagonal(board) {
+  if (!board.isConnected) return;
+  const W = board.clientWidth, H = board.clientHeight;
+  if (!W || !H) return;
+  const D = W * SLOPE;                              // Höhenunterschied einer Linie über die ganze Breite
+  const hasVs = !!board.querySelector('.z-bottom');
+  const band = Math.max(58, Math.min(84, H * 0.105));
+  // Mitte (x = W/2) der drei Linien
+  const m1 = H * (hasVs ? 0.29 : 0.34), m2 = H * (hasVs ? 0.63 : 0.74), m3 = m2 + band;
+  const L = m => m + D / 2;                          // y am linken Rand
+  const y = (m, x) => L(m) - SLOPE * x;              // y an Stelle x (steigt nach rechts)
+  const xa = W * 0.47, xb = W * 0.55;                // Trennlinie im Mittelband: oben xa, unten xb
+  const xs = W * 0.5;                                // Trennung Auswertung | Einstellungen
+  const P = pts => `polygon(${pts.map(([a, b]) => `${a.toFixed(1)}px ${b.toFixed(1)}px`).join(',')})`;
+  const big = 4 * H; // weit über den Rand hinaus, damit Ecken sicher gefüllt sind
+  const set = (cls, pts) => { const el = board.querySelector(cls); if (el) el.style.clipPath = P(pts); };
+  set('.z-top', [[0, -big], [W, -big], [W, y(m1, W)], [0, y(m1, 0)]]);
+  set('.z-left', [[0, y(m1, 0)], [xa, y(m1, xa)], [xb, y(m2, xb)], [0, y(m2, 0)]]);
+  set('.z-right', [[xa, y(m1, xa)], [W, y(m1, W)], [W, y(m2, W)], [xb, y(m2, xb)]]);
+  const bandBottom = x => (hasVs ? y(m3, x) : big);
+  set('.z-stats', [[0, y(m2, 0)], [xs, y(m2, xs)], [xs, bandBottom(xs)], [0, bandBottom(0)]]);
+  set('.z-set', [[xs, y(m2, xs)], [W, y(m2, W)], [W, bandBottom(W)], [xs, bandBottom(xs)]]);
+  set('.z-bottom', [[0, y(m3, 0)], [W, y(m3, W)], [W, big], [0, big]]);
 
-// Dartboard-Illustration (Comic-Look): dunkle Segmente, leuchtend grüne Konturen, Pfeil im Bullseye
-function boardIllustration() {
-  const seg = [];
-  for (let i = 0; i < 20; i++) {
-    const a1 = (i * 18 - 99) * Math.PI / 180, a2 = ((i + 1) * 18 - 99) * Math.PI / 180;
-    const p = (r, a) => `${(50 + r * Math.cos(a)).toFixed(2)},${(50 + r * Math.sin(a)).toFixed(2)}`;
-    const dark = i % 2 === 0;
-    seg.push(`<path d="M50,50 L${p(40, a1)} A40,40 0 0 1 ${p(40, a2)} Z" fill="${dark ? '#141814' : '#2C3529'}"/>`);
-    seg.push(`<path d="M${p(40, a1)} A40,40 0 0 1 ${p(40, a2)} L${p(36, a2)} A36,36 0 0 0 ${p(36, a1)} Z" fill="${dark ? '#5E9E2E' : '#1E3A12'}"/>`);
-    seg.push(`<path d="M${p(25, a1)} A25,25 0 0 1 ${p(25, a2)} L${p(22, a2)} A22,22 0 0 0 ${p(22, a1)} Z" fill="${dark ? '#5E9E2E' : '#1E3A12'}"/>`);
-    seg.push(`<line x1="50" y1="50" x2="${p(40, a1).split(',')[0]}" y2="${p(40, a1).split(',')[1]}" stroke="#8BCF48" stroke-opacity=".35" stroke-width=".5"/>`);
+  // Linien mit Glow
+  const ln = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  const lines = [ln(-10, y(m1, -10), W + 10, y(m1, W + 10)), ln(-10, y(m2, -10), W + 10, y(m2, W + 10)),
+    ln(xa, y(m1, xa), xb, y(m2, xb)),
+    hasVs ? ln(-10, y(m3, -10), W + 10, y(m3, W + 10)) : '',
+    ln(xs, y(m2, xs), xs, hasVs ? y(m3, xs) : H + 10)].join('');
+  board.querySelector('.dz-lines').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g class="glow">${lines}</g><g class="core">${lines}</g></svg>`;
+
+  // Maskottchen: oben rechts, ragt über Linie 1 / unten rechts, ragt über Linie 3
+  const pad = Math.max(12, W * 0.045);
+  const mt = board.querySelector('.m-top');
+  const mtH = Math.min(y(m1, W * 0.8) + H * 0.04, W * 0.42 * 320 / 274);
+  Object.assign(mt.style, { height: `${mtH}px`, top: `${Math.max(4, H * 0.01)}px`, right: `${W * 0.02}px` });
+  const mtW = mtH * 274 / 320;
+  const mb = board.querySelector('.m-bottom');
+  let mbW = 0;
+  if (mb) {
+    const top = y(m3, W * 0.62) - H * 0.035;
+    const mbH = Math.min(H - top - 2, W * 0.55 * 274 / 360);
+    mbW = mbH * 360 / 274;
+    Object.assign(mb.style, { height: `${mbH}px`, bottom: '2px', right: `${W * 0.01}px` });
   }
-  return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-    <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="60%" stop-color="#8BCF48" stop-opacity=".25"/><stop offset="100%" stop-color="#8BCF48" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="50" cy="50" r="49" fill="url(#glow)"/>
-    <circle cx="50" cy="50" r="46" fill="#0B0E0B" stroke="#8BCF48" stroke-width="2.2"/>
-    ${seg.join('')}
-    <circle cx="50" cy="50" r="40" fill="none" stroke="#8BCF48" stroke-width="1.2"/>
-    <circle cx="50" cy="50" r="25" fill="none" stroke="#8BCF48" stroke-width=".8" stroke-opacity=".7"/>
-    <circle cx="50" cy="50" r="6.5" fill="#1E3A12" stroke="#8BCF48" stroke-width="1"/>
-    <circle cx="50" cy="50" r="3" fill="#8BCF48"/>
-    <g transform="translate(50 50) rotate(-38)">
-      <line x1="0" y1="0" x2="0" y2="-7" stroke="#E6EBE0" stroke-width="1.4" stroke-linecap="round"/>
-      <rect x="-2.3" y="-22" width="4.6" height="15" rx="2" fill="#2A2F2A" stroke="#8BCF48" stroke-width="1"/>
-      <line x1="-2.3" y1="-11" x2="2.3" y2="-11" stroke="#8BCF48" stroke-width=".7"/><line x1="-2.3" y1="-14" x2="2.3" y2="-14" stroke="#8BCF48" stroke-width=".7"/><line x1="-2.3" y1="-17" x2="2.3" y2="-17" stroke="#8BCF48" stroke-width=".7"/>
-      <rect x="-1" y="-31" width="2" height="9" fill="#0E120E" stroke="#8BCF48" stroke-width=".6"/>
-      <path d="M0,-29 L-8,-40 L-2,-38 L0,-42 L2,-38 L8,-40 Z" fill="#8BCF48" stroke="#2E5A17" stroke-width=".9" stroke-linejoin="round"/>
-    </g>
-    <circle cx="50" cy="50" r="1.3" fill="#fff"/>
-  </svg>`;
+
+  // Texte in sichere Rechtecke der Flächen setzen und Schrift passend skalieren
+  const g = 10;
+  const streak = board.querySelector('.dz-streak');
+  const sTop = streak ? streak.offsetHeight + 16 : pad;
+  const topRight = W - mtW - W * 0.03;
+  const boxes = [
+    ['.t-top', { x: pad, top: sTop, w: topRight - pad, bottom: y(m1, topRight) - g }, 'left', 'end'],
+    ['.t-left', { x: pad, top: y(m1, 0) + g, w: Math.min(xa, xb) - pad - g, bottom: y(m2, Math.min(xa, xb) - g) - g }, 'left', 'center'],
+    ['.t-right', { x: Math.max(xa, xb) + g, top: y(m1, Math.max(xa, xb) + g) + g, w: W - pad - Math.max(xa, xb) - g, bottom: y(m2, W - pad) - g }, 'right', 'center'],
+  ];
+  if (mb) { const r = W - mbW - W * 0.03; boxes.push(['.t-bottom', { x: pad, top: y(m3, pad) + g, w: Math.max(80, r - pad), bottom: H - pad * 0.8 }, 'left', 'end']); }
+  for (const [sel, b, align, valign] of boxes) {
+    const el = board.querySelector(sel);
+    if (!el) continue;
+    const hgt = Math.max(30, b.bottom - b.top);
+    Object.assign(el.style, { left: `${b.x}px`, top: `${b.top}px`, width: `${b.w}px`, height: `${hgt}px`, textAlign: align, alignItems: align === 'right' ? 'flex-end' : 'flex-start', justifyContent: valign === 'end' ? 'flex-end' : 'center', transform: '' });
+    fitText(el, sel === '.t-bottom' ? 120 : 64);
+  }
+  // Band: Text parallel zur Linie, mittig in jeder Hälfte
+  const bandH = hasVs ? band : H - y(m2, W / 2);
+  const ang = -Math.atan(SLOPE) * 180 / Math.PI;
+  board.querySelectorAll('.t-band').forEach((el, k) => {
+    const cx = k ? (xs + W) / 2 : xs / 2;
+    const w = (W / 2 - pad) / Math.cos(Math.atan(SLOPE));
+    const hh = Math.min(bandH * Math.cos(Math.atan(SLOPE)) - 10, 52);
+    const cy = y(m2, cx) + (hasVs ? band / 2 : Math.min(bandH / 2, 60));
+    Object.assign(el.style, { left: `${cx - w / 2}px`, top: `${cy - hh / 2}px`, width: `${w}px`, height: `${hh}px`, transform: `rotate(${ang}deg)` });
+    fitText(el, 26);
+  });
+  // beide Band-Texte gleich groß
+  const bs = [...board.querySelectorAll('.t-band')].map(el => parseFloat(el.style.fontSize));
+  board.querySelectorAll('.t-band').forEach(el => { el.style.fontSize = `${Math.min(...bs)}px`; });
+  // Mittelband: beide Titel gleich groß
+  const ms = ['.t-left', '.t-right'].map(q => board.querySelector(q)).filter(Boolean);
+  const mMin = Math.min(...ms.map(el => parseFloat(el.style.fontSize)));
+  ms.forEach(el => { el.style.fontSize = `${mMin}px`; });
+}
+// Größte Schrift, bei der der Inhalt komplett in das Element passt (in alle Richtungen geprüft)
+function fitsBox(el) {
+  const W = el.clientWidth + 1.5, H = el.clientHeight + 1.5; // offset* sind gerundet
+  return [...el.children].every(c => c.offsetLeft >= -1 && c.offsetTop >= -1 && c.offsetLeft + c.offsetWidth <= W && c.offsetTop + c.offsetHeight <= H)
+    && el.scrollWidth <= W && el.scrollHeight <= H;
+}
+function fitText(el, max) {
+  let lo = 10, hi = max;
+  el.style.fontSize = `${hi}px`;
+  if (fitsBox(el)) return;
+  while (hi - lo > 0.5) {
+    const mid = (lo + hi) / 2;
+    el.style.fontSize = `${mid}px`;
+    if (fitsBox(el)) lo = mid; else hi = mid;
+  }
+  el.style.fontSize = `${lo}px`;
 }
 
 // Feste Programme: TheLeek und TheLeek Extreme (Reihenfolge jeweils im Admin änderbar)
