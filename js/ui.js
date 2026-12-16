@@ -85,10 +85,10 @@ export function toast(msg) {
 
 // Präziser Countdown mit Pause. Spielt leisen Ton zu Beginn der letzten Minute und am Ende.
 export class Countdown {
-  constructor(ms, { onTick, onEnd, sounds = true } = {}) {
+  constructor(ms, { onTick, onEnd, sounds = true, warnAt = 30000 } = {}) {
     this.total = ms; this.left = ms; this.running = false;
     this.onTick = onTick; this.onEnd = onEnd; this.iv = null;
-    this.sounds = sounds; this.warned = ms <= 60000;
+    this.sounds = sounds; this.warnAt = warnAt; this.warned = ms <= warnAt;
   }
   start() {
     if (this.running || this.left <= 0) return;
@@ -102,7 +102,7 @@ export class Countdown {
   _tick() {
     const now = performance.now();
     this.left -= now - this.last; this.last = now;
-    if (!this.warned && this.left <= 60000) { this.warned = true; if (this.sounds) sound.play('lastMinute'); }
+    if (!this.warned && this.left <= this.warnAt) { this.warned = true; if (this.sounds) sound.play('warn'); }
     if (this.left <= 0) { this.left = 0; this.stop(); if (this.sounds) sound.play('end'); this.onTick?.(0); this.onEnd?.(); return; }
     this.onTick?.(this.left);
   }

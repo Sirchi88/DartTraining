@@ -8,10 +8,10 @@ export default timedGame({
   settingKey: 'switchMin',
   options: [1, 2, 3, 4, 5],
   title: '20-Switch',
-  renderHint: () => h('div', { class: 'switch-box' },
-    h('div', { class: 'sw-row' }, h('span', { class: 'sw-dart' }, '1. Dart'), h('span', { class: 'sw-arrow' }, '→'), h('b', {}, '20')),
-    h('div', { class: 'sw-row' }, h('span', { class: 'sw-dart' }, '2. + 3. Dart'), h('span', { class: 'sw-arrow' }, '→'), h('b', {}, '19')),
-    h('p', { class: 'hint' }, 'Jede Aufnahme gleich – egal wo der Dart landet.')),
+  renderHint: () => h('div', { class: 'sw-chips' },
+    h('span', { class: 'sw-chip' }, h('small', {}, '1. Dart'), h('b', {}, '20')),
+    h('span', { class: 'sw-sep' }, '→'),
+    h('span', { class: 'sw-chip alt' }, h('small', {}, '2. + 3. Dart'), h('b', {}, '19'))),
   info: {
     lines: ['In jeder Aufnahme: 1. Dart auf die 20.', 'Dart 2 und 3 switchen auf die 19.', 'Egal wo der Dart landet – kein Zählen, nur der Timer.', 'Im TheLeek Trainingsprogramm 2 Minuten, sonst 1–5 Minuten.'],
     steps: [

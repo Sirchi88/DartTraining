@@ -20,6 +20,8 @@ applyTheme(store.settings.theme);
 const isTsv = () => store.settings.theme === 'tsv';
 export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/logo.webp');
 sound.setEnabled(store.settings.sound);
+// Display immer an (Einstellung) – sonst nur während eines Trainings
+const syncAwake = () => (store.settings.keepAwake || session) ? wakeLock.on() : wakeLock.off();
 
 const app = document.getElementById('app');
 let cleanup = null;          // Aufräumfunktion des aktuellen Screens
@@ -252,8 +254,9 @@ const fixedPrograms = () => Object.entries(FIXED).map(([k, F]) => ({
 }));
 // Fixe Werte in den TheLeek Programmen
 const leekParams = (kind = 'leek') => ({
-  warmupMin: 3, switchMin: 2, coMode: 'count', coCount: 10, seqHits: store.settings.seqLeekHits, seqBullHits: store.settings.seqLeekBull,
-  ...(kind === 'leekX' ? { dblCustom: ['D20', 'D10', 'D5'], dblMode: 'rounds', dblRounds: 10, l121Rounds: 15, l121Variant: 'classic' } : {}),
+  warmupMin: 3, switchMin: 2, coMode: 'count', coCount: 10, coMissLimit: 10, seqHits: store.settings.seqLeekHits, seqBullHits: store.settings.seqLeekBull,
+  dblCustom: ['D20', 'D10', 'D5'],
+  ...(kind === 'leekX' ? { dblMode: 'rounds', dblRounds: 10, l121Rounds: 15, l121Variant: 'classic' } : { dblMode: 'time', dblMinutes: 2 }),
 });
 
 // ---------------- Session ----------------
@@ -263,7 +266,7 @@ function newSession(mode) {
 }
 function endSession() {
   session = null;
-  wakeLock.off();
+  syncAwake();
 }
 function saveSession() {
   if (!session || !session.results.length) return;
@@ -417,7 +420,7 @@ function goAdmin() { goHub('settings'); }
 
 // Auswertung & Einstellungen als ein Bereich mit zwei Reitern
 function goHub(tab = 'stats') {
-  const back = () => { sound.setEnabled(store.settings.sound); goHome(); };
+  const back = () => { sound.setEnabled(store.settings.sound); syncAwake(); goHome(); };
   const body = tab === 'stats' ? renderHistory({ onBack: back }) : renderAdmin({ onBack: back });
   body.classList.add('hub-body');
   show(h('section', { class: 'screen hub' },
@@ -438,12 +441,13 @@ goHome();
     learnFlow(appApi()).fromLink(params);
   }
 }
+syncAwake();
 const splash = document.getElementById('splash');
 // Ablauf: Logo erscheint → Lauch zwinkert → sanft ausblenden → App
-if (!isTsv()) setTimeout(() => splash.classList.add('wink'), 750);
-setTimeout(() => splash.classList.remove('wink'), 1300);
-setTimeout(() => splash.classList.add('hide'), 1650);
-setTimeout(() => splash.remove(), 2300);
+if (!isTsv()) setTimeout(() => splash.classList.add('wink'), 400);
+setTimeout(() => splash.classList.remove('wink'), 850);
+setTimeout(() => splash.classList.add('hide'), 1150);
+setTimeout(() => splash.remove(), 1800);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));

@@ -74,7 +74,7 @@ function next() {
     h('div', { class: 'bp-emoji' }, b.emoji),
     h('div', {}, h('div', { class: 'bp-label' }, 'Abzeichen freigeschaltet'), h('div', { class: 'bp-name' }, b.name), h('div', { class: 'bp-desc' }, b.desc)));
   document.body.append(el);
-  const t = setTimeout(close, 3600);
+  const t = setTimeout(close, 2200);
   function close() { clearTimeout(t); el.classList.add('out'); setTimeout(() => { el.remove(); next(); }, 300); }
 }
 

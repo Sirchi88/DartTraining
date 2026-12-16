@@ -36,6 +36,7 @@ const SOUNDS = {
   miss:       () => tone(260, 0.16, { vol: 0.14, type: 'triangle', slide: 170 }),
   finish:     () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.14, { t: i * 0.07, vol: 0.13, type: 'triangle' })),
   lastMinute: () => tone(1000, 0.06, { vol: 0.05 }),
+  warn:       () => { tone(1175, 0.07, { vol: 0.12 }); tone(1175, 0.07, { t: 0.14, vol: 0.12 }); },
   end:        () => { tone(988, 0.16, { vol: 0.16 }); tone(659, 0.28, { t: 0.15, vol: 0.16 }); },
   lifeLost:   () => { tone(330, 0.12, { vol: 0.15, type: 'square', slide: 300 }); tone(220, 0.22, { t: 0.11, vol: 0.13, type: 'square', slide: 160 }); },
   lifeGain:   () => { tone(660, 0.07, { vol: 0.13 }); tone(990, 0.07, { t: 0.07, vol: 0.13 }); tone(1320, 0.12, { t: 0.14, vol: 0.12 }); },

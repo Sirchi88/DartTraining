@@ -6,6 +6,7 @@ export const SETTINGS_SCHEMA = [
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: 'Versus im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'badgePopups', label: 'Abzeichen-Pop-ups', hint: 'Einblendung beim Freischalten (Abzeichen werden immer gesammelt)', type: 'toggle', default: true },
+  { section: 'Allgemein', key: 'keepAwake', label: 'Display immer an', hint: 'Bildschirm geht in der App nicht aus (auch auf iPhone)', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'streakHome', label: 'Trainings-Serie auf der Startseite', type: 'toggle', default: true },
 
   { section: 'Warm-up & 20-Switch', key: 'warmupMin', label: 'Warm-up-Dauer', hint: 'Im TheLeek Programm immer 3 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min']], default: 3 },
@@ -27,11 +28,12 @@ export const SETTINGS_SCHEMA = [
   { section: 'Random Checkouts', key: 'coMode', label: 'Standardmodus', type: 'choice', options: [['count', 'Checks'], ['time', 'Zeit']], default: 'count' },
   { section: 'Random Checkouts', key: 'coCount', label: 'Checks benötigt', hint: 'Nur geschaffte Checkouts zählen · TheLeek: 10', type: 'choice', options: [[5, '5'], [10, '10'], [15, '15'], [20, '20']], default: 15 },
   { section: 'Random Checkouts', key: 'coMinutes', label: 'Standard-Zeit', hint: 'Minuten', type: 'number', min: 1, max: 120, step: 1, default: 5 },
+  { section: 'Random Checkouts', key: 'coMissLimit', label: 'Verloren nach Fehlern', hint: '0 = aus · TheLeek: immer 10', type: 'number', min: 0, max: 50, step: 1, default: 0 },
   { section: 'Random Checkouts', key: 'coShowPath', label: 'Checkout-Weg anzeigen', type: 'toggle', default: true },
 
   { section: 'Ich liebe meine Doppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], default: 'time' },
   { section: 'Ich liebe meine Doppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · TheLeek Extreme: 10', type: 'number', min: 1, max: 50, step: 1, default: 10 },
-  { section: 'Ich liebe meine Doppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
+  { section: 'Ich liebe meine Doppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[2, '2'], [3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
   { section: 'Ich liebe meine Doppel', key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, step: 1, default: 20 },
 
   { section: '121', key: 'l121GrobDarts', label: 'GROB Boys: Darts pro Zahl', hint: '12 Darts: 3 → +3, 6 → +2, 9 → +1 Leben', type: 'choice', options: [[9, '9 Darts'], [12, '12 Darts']], default: 9 },
@@ -72,7 +74,7 @@ export const SETTINGS_SCHEMA = [
 ];
 
 // Standard im Leek-Programm (weitere Spiele sind wählbar, aber anfangs aus)
-export const DEFAULT_LEEK_ORDER = ['warmup', 'sequence', 'atcSingle', 'switch', 'checkouts'];
+export const DEFAULT_LEEK_ORDER = ['warmup', 'sequence', 'atcSingle', 'switch', 'doubles', 'checkouts'];
 export const DEFAULT_LEEKX_ORDER = ['warmup', 'sequence', 'atcSingle', 'atcDouble', 'doubles', 'switch', 'checkouts', 'l121'];
 
 export function defaultSettings(gameIds = DEFAULT_LEEK_ORDER) {
@@ -116,6 +118,14 @@ export function normalizeSettings(raw, knownGameIds) {
   // Einmalige Umstellung: ATC Doppel nicht mehr im TheLeek-Standardprogramm
   if (raw && !raw.migr5 && Array.isArray(s.leekOrder)) s.leekOrder = s.leekOrder.map(o => o.id === 'atcDouble' ? { ...o, on: false } : o);
   s.migr5 = true;
+  // Umstellung: „Ich liebe meine Doppel“ (2 Min D20·D10·D5) nach 20 Switch, vor Random Checkouts
+  if (raw && !raw.migr6 && Array.isArray(s.leekOrder)) {
+    const rest = s.leekOrder.filter(o => o && o.id !== 'doubles');
+    const at = rest.findIndex(o => o.id === 'switch');
+    rest.splice(at >= 0 ? at + 1 : rest.length, 0, { id: 'doubles', on: true });
+    s.leekOrder = rest;
+  }
+  s.migr6 = true;
   if (!Array.isArray(s.hlNames)) s.hlNames = [];
   if (!Array.isArray(s.quizCats)) s.quizCats = [];
   s.leekOrder = normOrder(s.leekOrder, knownGameIds, () => false);

@@ -29,6 +29,7 @@ export default {
     let minutes = s.coMinutes;
     let count = s.coCount;
     let showPath = s.coShowPath;
+    let missLimit = s.coMissLimit || 0;
     let rMin = s.coMin, rMax = s.coMax;
     let pool;
 
@@ -56,6 +57,8 @@ export default {
                   stepper(minutes, { min: 1, max: 120 }, v => { minutes = v; }))
               : h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Checks benötigt', h('small', {}, 'Nur geschaffte Checkouts zählen')),
                   segmented([[5, '5'], [10, '10'], [15, '15'], [20, '20']], count, v => { count = v; })),
+            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Verloren nach Fehlern', h('small', {}, '0 = aus · jede nicht gecheckte Zahl zählt')),
+              stepper(missLimit, { min: 0, max: 50 }, v => { missLimit = v; })),
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Checkout-Weg anzeigen', h('small', {}, 'z. B. 81 = T19 D12')),
               toggleSwitch(showPath, v => { showPath = v; }, 'Checkout-Weg anzeigen'))),
           h('p', { class: 'muted small-text', style: { textAlign: 'center', margin: '4px 0' } },
@@ -79,7 +82,7 @@ export default {
       if (!pool.length) pool = checkablePool(20, 90);
       entries = []; finished = false; current = null; startedAt = Date.now(); phase = 'play';
       current = pick();
-      el.number = h('div', { class: 'big' });
+      el.number = h('div', { class: 'big co-num' });
       el.path = h('div', { class: 'path' });
       el.progressBar = h('i');
       el.progressText = h('div', { class: 'label' });
@@ -98,7 +101,7 @@ export default {
           el.path,
           h('div', { class: 'statline', style: { marginTop: '8px' } },
             h('div', { class: 'stat green' }, el.checks, h('span', {}, 'Checks')),
-            h('div', { class: 'stat red' }, el.fails, h('span', {}, 'Fails')),
+            h('div', { class: 'stat red' }, el.fails, h('span', {}, missLimit ? `Fails / ${missLimit}` : 'Fails')),
             h('div', { class: 'stat' }, el.quote, h('span', {}, 'Quote'))),
           el.attempts),
         h('div', { class: 'controls' },
@@ -124,6 +127,7 @@ export default {
       el.path.textContent = checkoutPath(current);
       el.path.classList.toggle('off', !showPath);
       el.checks.textContent = checks; el.fails.textContent = fails;
+      el.fails.parentElement.classList.toggle('danger', !!missLimit && missLimit - fails <= 2);
       el.quote.textContent = `${pct(checks, entries.length)}%`;
       el.attempts.textContent = `Versuche: ${entries.length}`;
       el.undo.disabled = !entries.length;
@@ -142,6 +146,7 @@ export default {
       if (timer && !timer.running) timer.start();
       entries.push({ n: current, ok });
       if (mode === 'count' && checksOf() >= count) { sound.play('finish'); return finish(); }
+      if (missLimit && entries.length - checksOf() >= missLimit) { sound.play('miss'); return finish(true); }
       sound.play(ok ? 'hit' : 'miss');
       current = pick();
       paint();
@@ -160,7 +165,7 @@ export default {
     function cleanupTimer() { timer?.stop(); timer = null; }
 
     // ---------- Ergebnis ----------
-    function finish() {
+    function finish(lost = false) {
       finished = true; phase = 'result';
       cleanupTimer();
       const checks = checksOf();
@@ -173,6 +178,7 @@ export default {
         id: uid(), date: Date.now(), mode, setting: mode === 'time' ? minutes : count, range: [rMin, rMax],
         attempts: entries.length, checks, fails: entries.length - checks,
         quote: pct(checks, entries.length), perNumber, durationMs: Date.now() - startedAt,
+        ...(missLimit ? { missLimit, lost } : {}),
       };
       if (run.attempts) { store.addCheckoutRun(run); runIds.push(run.id); }
       showResult(run);
@@ -184,7 +190,8 @@ export default {
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll' },
           h('div', { class: 'stage', style: { flex: 'none', padding: '8px 0 16px' } },
-            h('div', { class: 'label' }, mode === 'time' ? 'Zeit abgelaufen' : `${run.checks} Checks geschafft`),
+            run.lost ? h('div', { class: 'lost-banner' }, `Verloren – ${run.missLimit} Fehler`) : null,
+            h('div', { class: 'label' }, run.lost ? `${run.checks} von ${count} Checks` : mode === 'time' ? 'Zeit abgelaufen' : `${run.checks} Checks geschafft`),
             h('div', { class: `big${below ? '' : ' leek'}` }, `${run.quote}%`),
             h('div', { class: 'label' }, 'Checkout-Quote'),
             h('div', { class: 'statline', style: { marginTop: '10px' } },
@@ -204,7 +211,7 @@ export default {
       const all = store.checkoutRuns.filter(r => runIds.includes(r.id));
       const attempts = all.reduce((a, r) => a + r.attempts, 0);
       const checks = all.reduce((a, r) => a + r.checks, 0);
-      return { attempts, checks, fails: attempts - checks, quote: pct(checks, attempts), runIds: [...runIds] };
+      return { attempts, checks, fails: attempts - checks, quote: pct(checks, attempts), runIds: [...runIds], lost: all.some(r => r.lost) && !all.some(r => r.missLimit && !r.lost) };
     }
 
     ctx.onKey(e => {
@@ -221,6 +228,6 @@ export default {
   },
   summary(data, settings) {
     if (!data.attempts) return { value: 'keine Würfe', bad: null };
-    return { value: `${data.quote}% (${data.checks}/${data.attempts})`, note: `${data.checks} Checks · ${data.fails} Fails`, bad: data.quote < settings.readyQuote, badTag: `< ${settings.readyQuote}%`, okTag: `≥ ${settings.readyQuote}%` };
+    return { value: `${data.lost ? 'Verloren · ' : ''}${data.quote}% (${data.checks}/${data.attempts})`, note: `${data.checks} Checks · ${data.fails} Fails`, bad: data.lost || data.quote < settings.readyQuote, badTag: data.lost ? 'Verloren' : `< ${settings.readyQuote}%`, okTag: `≥ ${settings.readyQuote}%` };
   },
 };
