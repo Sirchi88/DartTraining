@@ -1,8 +1,8 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v23';
+const CACHE = 'leek-darttraining-v24';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js',
+  'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js',
   'js/sound.js', 'js/board.js', 'js/info.js', 'js/weakness.js', 'js/plans.js', 'js/categories.js', 'js/calendar.js', 'js/badges.js', 'js/keys.js', 'js/pads.js', 'js/rng.js', 'js/learn/iboard.js', 'js/learn/finishmath.js', 'js/learn/common.js', 'js/learn/games.js', 'js/learn/quizdata.js', 'data/quiz.json',
   'js/games/registry.js', 'js/games/timed.js', 'js/games/warmup.js', 'js/games/sequence.js', 'js/games/atc.js', 'js/games/switch.js',
   'js/games/checkouts.js', 'js/games/doubles.js', 'js/games/l121.js', 'js/games/drill.js', 'js/games/survival.js', 'js/games/hilo.js',

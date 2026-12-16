@@ -8,6 +8,7 @@ import { create121, VARIANTS_121, buttons121, lifeHearts, sound121, path121 } fr
 import { checkoutPath, checkablePool, BOGEYS } from '../checkouts.js';
 import { showInfo } from '../info.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from '../x01.js';
+import { recordFromLog, quickStats } from '../x01stats.js';
 import { checkBadges } from '../badges.js';
 import { groupedGrid } from '../categories.js';
 
@@ -159,7 +160,7 @@ export function versusFlow(app) {
     else coDuel(duel);
   }
 
-  function winnerScreen(duel, winner, detail) {
+  function winnerScreen(duel, winner, detail, x01st = null) {
     resume.clear();
     const draw = winner == null;
     store.log('versusMatches', { id: uid(), date: Date.now(), duel: duel.id, players: players.map(p => p.name), winner: draw ? null : players[winner].name, detail });
@@ -167,18 +168,29 @@ export function versusFlow(app) {
     setTimeout(checkBadges, 1200);
     starter = 1 - starter;
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'stage' },
+      h('div', { class: `stage${x01st ? ' vs-x01-end' : ''}` },
         h('div', { class: `char-emoji big-emoji${draw ? '' : ' win'}` }, draw ? '🤝' : players[winner].ch?.emoji ?? '🏆'),
         h('div', { class: 'label' }, duel.name),
         h('div', { class: 'win-title' }, draw ? 'Unentschieden!' : `${players[winner].name} gewinnt!`),
         draw || !players[winner].ch ? null : h('div', { class: 'char-name' }, `„${players[winner].ch.name}“`),
-        h('p', { class: 'hint' }, detail)),
+        h('p', { class: 'hint' }, detail),
+        x01st ? x01DuelStats(x01st) : null),
       h('div', { class: 'controls' },
         h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: () => startDuel(duel) }, 'Revanche'),
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn ghost', onClick: choose }, 'Anderes Spiel'),
           h('button', { class: 'btn ghost', onClick: app.home }, 'Menü')))),
     { back: choose });
+  }
+
+  // x01: Statistik je Spieler (dieses Spiel)
+  function x01DuelStats(st) {
+    const recs = players.map((_, i) => recordFromLog(st.log?.[i] || [], { durationMs: st.durationMs }));
+    const qs = recs.map(quickStats);
+    const rows = [['Average', 'avg'], ['First 9', 'f9'], ['Doppelquote', 'dbl'], ['Höchste Aufnahme', 'hi'], ['Höchster Checkout', 'hiCo'], ['100+', 'tons'], ['Darts', 'darts']];
+    return h('div', { class: 'xs-table vs', style: { '--cols': players.length } },
+      h('div', { class: 'xs-tr xs-th' }, h('span', {}, ''), players.map(p => h('span', {}, p.name))),
+      rows.map(([l, k]) => h('div', { class: 'xs-tr' }, h('span', { class: 'xs-l' }, l), qs.map(q => h('span', {}, q[k])))));
   }
 
   // ---------- ATC-Rennen ----------
@@ -332,7 +344,7 @@ export function versusFlow(app) {
     x01Opts = defaultX01Opts();
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', choose), h('h2', {}, duel.name, h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
-      h('div', { class: 'scroll stack', style: { paddingTop: '8px' } }, x01OptionsForm(x01Opts)),
+      h('div', { class: 'scroll stack', style: { paddingTop: '8px' } }, x01OptionsForm(x01Opts, { funPlayers: players })),
       h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: () => { saveX01Opts(x01Opts); x01Duel(duel); } }, 'Game on!'))),
     { back: choose });
   }
@@ -356,7 +368,7 @@ export function versusFlow(app) {
       setKey: app.setKey,
       onExitVoice: fn => { stopVoice = fn; },
       onSave: stt => (stt ? save(duel, { st: stt, opts }) : null),
-      onDone: (w, detail) => winnerScreen(duel, w, detail),
+      onDone: (w, detail, st) => winnerScreen(duel, w, detail, st),
     });
   }
 

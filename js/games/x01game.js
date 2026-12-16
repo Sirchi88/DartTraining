@@ -3,6 +3,7 @@ import { h } from '../ui.js';
 import { store, uid } from '../store.js';
 import { pathKeys } from '../board.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, CPU_LEVELS } from '../x01.js';
+import { recordFromLog, quickStats, x01StatsView } from '../x01stats.js';
 
 export default {
   id: 'x01',
@@ -23,6 +24,7 @@ export default {
   },
   mount(root, ctx) {
     const opts = { opponent: 'solo', cpuAvg: 50, ...defaultX01Opts(), ...(store.settings.x01Single || {}) };
+    opts.fun = { ...opts.fun, on: false };
     let stop = () => {};
     function setup() {
       root.replaceChildren(h('div', { class: 'game' },
@@ -37,24 +39,29 @@ export default {
       const players = opts.opponent === 'cpu' ? [{ name: me }, { name: `Computer ${lvl}`, cpu: opts.cpuAvg }] : [{ name: me }];
       const startedAt = Date.now();
       const r = mountX01(root, {
-        players, opts: { ...opts, bullOff: opts.opponent === 'cpu' && opts.bullOff },
+        players, opts: { ...opts, fun: { on: false }, bullOff: opts.opponent === 'cpu' && opts.bullOff },
         setKey: ctx.onKey,
         onDone: (w, detail, st) => {
-          const avg = st.visits[0] ? Math.round((st.scored[0] / st.visits[0]) * 10) / 10 : 0;
-          store.log('x01Runs', { id: uid(), date: Date.now(), opponent: opts.opponent, cpuAvg: opts.opponent === 'cpu' ? opts.cpuAvg : null, won: w === 0, avg, start: opts.start, durationMs: Date.now() - startedAt });
+          const rec = recordFromLog(st.log?.[0] || [], { durationMs: st.durationMs || Date.now() - startedAt, won: w === 0, setsWon: st.sets?.[0] || 0 });
+          const q = quickStats(rec);
+          const avg = Number(q.avg.replace(',', '.')) || 0;
+          const legsWon = st.legsWon?.[0] ?? 0;
+          store.log('x01Runs', { id: uid(), date: Date.now(), opponent: opts.opponent, cpuAvg: opts.opponent === 'cpu' ? opts.cpuAvg : null, won: w === 0, avg, start: opts.start, durationMs: rec.durationMs, legsWon, legsTotal: st.legsTotal, st: rec });
           root.replaceChildren(h('div', { class: 'game' },
-            h('div', { class: 'stage' },
-              h('div', { class: 'char-emoji big-emoji win' }, w === 0 ? '🏆' : '🤖'),
-              h('div', { class: 'win-title' }, players.length === 1 ? 'Geschafft!' : w === 0 ? 'Du gewinnst!' : `${players[w].name} gewinnt!`),
-              h('div', { class: 'statline', style: { marginTop: '10px' } },
-                h('div', { class: 'stat green' }, h('b', {}, avg || '–'), h('span', {}, 'Dein Average')),
-                h('div', { class: 'stat' }, h('b', {}, st.max[0] || '–'), h('span', {}, 'Höchste Aufnahme')),
-                h('div', { class: 'stat' }, h('b', {}, st.tons[0]), h('span', {}, '100+'))),
-              h('p', { class: 'hint' }, detail)),
-            h('div', { class: 'controls' },
-              h('div', { class: 'btn-row' },
+            h('div', { class: 'scroll x01-result' },
+              h('div', { class: 'xr-hero' },
+                h('div', { class: 'char-emoji big-emoji win' }, w === 0 ? '🏆' : '🤖'),
+                h('div', { class: 'win-title' }, players.length === 1 ? 'Geschafft!' : w === 0 ? 'Du gewinnst!' : `${players[w].name} gewinnt!`),
+                h('div', { class: 'statline' },
+                  h('div', { class: 'stat green' }, h('b', {}, q.avg), h('span', {}, 'Average')),
+                  h('div', { class: 'stat' }, h('b', {}, q.f9), h('span', {}, 'First 9')),
+                  h('div', { class: 'stat' }, h('b', {}, q.dbl), h('span', {}, 'Doppel')),
+                  h('div', { class: 'stat' }, h('b', {}, q.hi), h('span', {}, 'Höchste'))),
+                h('p', { class: 'muted small-text' }, detail)),
+              h('div', { class: 'btn-row', style: { margin: '6px 0 14px' } },
                 h('button', { class: 'btn huge ghost', onClick: setup }, 'Nochmal'),
-                h('button', { 'data-key': 'Enter', class: 'btn huge primary', onClick: () => ctx.finish({ won: w === 0, avg, opponent: opts.opponent, cpuAvg: opts.cpuAvg }) }, 'Weiter')))));
+                h('button', { 'data-key': 'Enter', class: 'btn huge primary', onClick: () => ctx.finish({ won: w === 0, avg, opponent: opts.opponent, cpuAvg: opts.cpuAvg }) }, 'Weiter')),
+              x01StatsView(rec))));
         },
       });
       stop = r.stop;

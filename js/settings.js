@@ -70,8 +70,19 @@ export const SETTINGS_SCHEMA = [
 
   { section: 'Versus', key: 'vsChecks', label: 'Random Checkouts: Checks zum Sieg', type: 'number', min: 1, max: 30, step: 1, default: 5 },
 
+  { section: 'x01', key: 'x01AskDoubles', label: 'Darts aufs Doppel abfragen', hint: 'Für die Doppelquote – nach Aufnahmen im Finish-Bereich', type: 'toggle', default: true },
+  { section: 'x01', key: 'caller', label: 'Caller', hint: 'Englische Ansage der Scores', type: 'choice', options: [['off', 'Aus'], ['voice', 'Gerätestimme'], ['own', 'Eigene Stimme']], default: 'voice' },
+  { section: 'x01', key: 'callerRequire', label: '„You require …“ ansagen', hint: 'Restzahl im Finish-Bereich', type: 'toggle', default: true },
+
   { section: 'Bereit fürs Match?', key: 'readyQuote', label: 'Mindest-Checkout-Quote', hint: 'in %', type: 'number', min: 0, max: 100, step: 5, default: 40 },
 ];
+
+// Diese Werte wählt man direkt vor dem Spiel bzw. beim Plan-Erstellen → nicht doppelt im Admin zeigen
+const AT_START = ['warmupMin', 'switchMin', 'seqMode', 'seqHits', 'seqBullHits', 'atcMode', 'coMin', 'coMax', 'coMode', 'coCount', 'coMinutes', 'coShowPath',
+  'dblMode', 'dblRounds', 'dblMinutes', 'dblHits', 'l121GrobDarts', 'l121Variant', 'drillMin', 'svDifficulty', 'hlUpper', 'hlLower', 'hlPlayers', 'hlInput',
+  'learnDiff', 'learnRounds', 'finishMin', 'finishMax', 'callerMs', 'callerThrower', 'quizCount', 'scRounds', 'scTarget', 'd27Mode', 'd27Bull', 'suRange', 'suRounds', 'lvCount'];
+for (const f of SETTINGS_SCHEMA) if (AT_START.includes(f.key)) f.hidden = true;
+export const DEFAULT_SHORTCUTS = [41, 45, 58, 59, 60, 100];
 
 // Standard im Leek-Programm (weitere Spiele sind wählbar, aber anfangs aus)
 export const DEFAULT_LEEK_ORDER = ['warmup', 'sequence', 'atcSingle', 'switch', 'doubles', 'checkouts'];
@@ -144,6 +155,9 @@ export function normalizeSettings(raw, knownGameIds) {
   if (!s.gameCats || typeof s.gameCats !== 'object') s.gameCats = { ...DEFAULT_GAME_CATS };
   for (const id of knownGameIds) if (!s.categories.some(c => c.id === s.gameCats[id])) s.gameCats[id] = s.categories.some(c => c.id === DEFAULT_GAME_CATS[id]) ? DEFAULT_GAME_CATS[id] : s.categories[0].id;
   s.vsCharacters = s.vsCharacters !== false;
+  if (!Array.isArray(s.x01Shortcuts) || !s.x01Shortcuts.length) s.x01Shortcuts = [...DEFAULT_SHORTCUTS];
+  s.x01Shortcuts = s.x01Shortcuts.map(Number).filter(v => Number.isInteger(v) && v >= 0 && v <= 180).slice(0, 6);
+  if (!s.x01Shortcuts.length) s.x01Shortcuts = [...DEFAULT_SHORTCUTS];
   return s;
 }
 

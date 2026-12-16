@@ -2,7 +2,8 @@
 import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor } from '../ui.js';
 import { sound } from '../sound.js';
 import { store } from '../store.js';
-import { SETTINGS_SCHEMA, defaultSettings } from '../settings.js';
+import { SETTINGS_SCHEMA, defaultSettings, DEFAULT_SHORTCUTS } from '../settings.js';
+import { caller, englishVoices, CLIP_LIST, clipStore, forgetClip } from '../caller.js';
 import { gameById, GAME_IDS } from '../games/registry.js';
 import { loadQuiz, defaultQuiz } from '../learn/quizdata.js';
 
@@ -18,12 +19,12 @@ export function renderAdmin({ onBack }) {
     const sections = new Map();
     body.append(designCard(), categoriesCard());
     for (const f of SETTINGS_SCHEMA) {
-      if (f.custom) continue;
+      if (f.custom || f.hidden) continue;
       if (!sections.has(f.section)) sections.set(f.section, []);
       sections.get(f.section).push(f);
     }
     for (const [title, fields] of sections) {
-      body.append(h('div', { class: 'card' }, h('h3', {}, title), fields.map(f => fieldRow(f, s[f.key]))));
+      body.append(h('div', { class: 'card' }, h('h3', {}, title), fields.map(f => fieldRow(f, s[f.key])), title === 'x01' ? x01Extras() : null));
     }
 
     body.append(leekOrderCard(), quizCard(), dataCard(),
@@ -50,6 +51,60 @@ export function renderAdmin({ onBack }) {
     else if (f.type === 'number') control = stepper(value, f, onChange);
     else if (f.type === 'toggle') control = toggleSwitch(value, onChange, f.label);
     return h('div', { class: 'field' }, h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), control);
+  }
+
+  // ---- x01: Schnelltasten, Stimme, eigene Aufnahmen ----
+  function x01Extras() {
+    const s = store.settings;
+    const inp = h('input', { class: 'text-input small', value: s.x01Shortcuts.join(', '), inputmode: 'numeric', 'aria-label': 'Schnelltasten' });
+    inp.addEventListener('change', () => {
+      const list = inp.value.split(/[^\d]+/).map(Number).filter(v => v >= 0 && v <= 180 && Number.isInteger(v)).slice(0, 6);
+      update({ x01Shortcuts: list.length ? list : [...DEFAULT_SHORTCUTS] }); inp.value = store.settings.x01Shortcuts.join(', '); toast('Schnelltasten gespeichert');
+    });
+    const voiceSel = h('select', { class: 'text-input small' });
+    const fillVoices = () => {
+      const vs = englishVoices();
+      voiceSel.replaceChildren(h('option', { value: '' }, vs.length ? 'Automatisch (Englisch)' : 'Keine englische Stimme gefunden'),
+        ...vs.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === store.settings.callerVoice }, `${v.name} (${v.lang})`)));
+    };
+    fillVoices();
+    if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = fillVoices;
+    voiceSel.addEventListener('change', () => update({ callerVoice: voiceSel.value }));
+    return h('div', { class: 'stack', style: { gap: '10px', marginTop: '6px' } },
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schnelltasten', h('small', {}, 'Bis zu 6 Scores, mit Komma getrennt · Standard 41, 45, 58, 59, 60, 100')), inp),
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Stimme (Gerät)'),
+        h('div', { class: 'cat-row' }, voiceSel, h('button', { class: 'btn ghost small', onClick: () => caller.test() }, '▶ Test'))),
+      recordCard());
+  }
+  function recordCard() {
+    const list = h('div', { class: 'rec-list' });
+    const have = new Set();
+    let rec = null, recKey = null, stream = null;
+    const paint = () => list.replaceChildren(...CLIP_LIST.map(([k, text]) => h('div', { class: `rec-row${have.has(k) ? ' has' : ''}${recKey === k ? ' rec' : ''}` },
+      h('span', { class: 'rec-txt' }, text),
+      h('button', { class: 'btn ghost small', disabled: !have.has(k), 'aria-label': 'Abspielen', onClick: async () => { const b = await clipStore.get(k); if (b) new Audio(URL.createObjectURL(b)).play(); } }, '▶'),
+      h('button', { class: `btn small ${recKey === k ? 'fail' : 'ghost'}`, onClick: () => toggleRec(k) }, recKey === k ? '■ Stopp' : '● Aufnehmen'))));
+    async function toggleRec(k) {
+      if (recKey) { rec?.stop(); return; }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('Mikrofon nicht erlaubt'); return; }
+      const chunks = [];
+      rec = new MediaRecorder(stream); recKey = k; paint();
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+        await clipStore.put(k, blob); forgetClip(k); have.add(k); recKey = null; rec = null; paint(); toast(`„${CLIP_LIST.find(c => c[0] === k)[1]}“ gespeichert`);
+      };
+      rec.start();
+      setTimeout(() => { if (recKey === k) rec?.stop(); }, 4000);
+    }
+    clipStore.keys().then(ks => { ks.forEach(k => have.add(k)); paint(); }).catch(paint);
+    paint();
+    const ok = !!(window.MediaRecorder && navigator.mediaDevices);
+    return h('details', { class: 'fold-inner' },
+      h('summary', {}, '🎙 Eigene Stimme einsprechen'),
+      h('p', { class: 'muted small-text' }, 'Sprich die Bausteine auf Englisch ein – der Caller setzt die Scores daraus zusammen (z. B. „one hundred“ + „and“ + „forty“). Fehlt ein Baustein, spricht die Gerätestimme. Caller oben auf „Eigene Stimme“ stellen.'),
+      ok ? list : h('p', { class: 'muted' }, 'Aufnehmen wird von diesem Browser nicht unterstützt.'));
   }
 
   // ---- Designs (aufklappbar) ----
