@@ -13,7 +13,7 @@ export default timedGame({
     h('span', { class: 'sw-sep' }, '→'),
     h('span', { class: 'sw-chip alt' }, h('small', {}, '2. + 3. Dart'), h('b', {}, '19'))),
   info: {
-    lines: ['In jeder Aufnahme: 1. Dart auf die 20.', 'Dart 2 und 3 switchen auf die 19.', 'Egal wo der Dart landet – kein Zählen, nur der Timer.', 'Im TheLeek Trainingsprogramm 2 Minuten, sonst 1–5 Minuten.'],
+    lines: ['In jeder Aufnahme: 1. Dart auf die 20.', 'Dart 2 und 3 switchen auf die 19.', 'Egal wo der Dart landet – kein Zählen, nur der Timer.', 'Im TheLeek WarmUp 2 Minuten, sonst 1–5 Minuten.'],
     steps: [
       { hl: ['SEG20'], cap: '1. Dart: auf die 20', darts: [['T20', true]] },
       { hl: ['SEG19'], cap: '2. Dart: auf die 19', darts: [['S19', true]] },

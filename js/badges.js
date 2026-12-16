@@ -13,7 +13,7 @@ const results = id => store.sessions.flatMap(s => s.results.filter(r => r.gameId
 
 export const BADGES = [
   { id: 'first', emoji: '🌱', name: 'Erster Lauch', desc: 'Erstes Training abgeschlossen', test: () => store.sessions.length >= 1 },
-  { id: 'leek_full', emoji: '🥬', name: 'Durchgezogen', desc: 'Das komplette TheLeek Trainingsprogramm geschafft', test: () => store.sessions.some(s => s.mode === 'leek' && s.complete) },
+  { id: 'leek_full', emoji: '🥬', name: 'Durchgezogen', desc: 'Das komplette TheLeek WarmUp geschafft', test: () => store.sessions.some(s => s.mode === 'leek' && s.complete) },
   { id: 'warm10', emoji: '🔥', name: 'Warmer Lauch', desc: '10 Warm-ups absolviert', test: () => results('warmup').length >= 10 },
   { id: 'clean', emoji: '✂️', name: 'Sauberer Schnitt', desc: 'Around the Clock Single ohne Fehlwurf', test: () => atc('atcSingle', r => r.misses === 0) },
   { id: 'dbl_garden', emoji: '🪴', name: 'Doppel-Gärtner', desc: 'Around the Clock Doppel unter 20 Fehlwürfen', test: () => atc('atcDouble', r => r.misses < 20) },

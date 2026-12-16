@@ -1,4 +1,5 @@
 // 121 – 9 Darts pro Zahl. Varianten: Klassisch, Leek (Einloggen), GROB Boys (Leben).
+import { optionCards, setupHead } from '../setupui.js';
 import { h, icon, fmtDuration, segmented, heartImg, heartText, fastTap, infoDot } from '../ui.js';
 import { sound } from '../sound.js';
 import { checkoutPath, BOGEYS } from '../checkouts.js';
@@ -104,6 +105,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
     steps,
   },
   mount(root, ctx) {
+    const game0 = this;
     let variant = ctx.settings.l121Variant;
     let grobMax = ctx.settings.l121GrobDarts ?? 9;
     const maxRounds = ctx.leek ? (ctx.settings.l121Rounds || 0) : 0;
@@ -114,11 +116,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
       const cards = h('div', { class: 'vtile-grid' });
       const grobBox = h('div', { class: 'card' });
       const paint = (scroll = false) => {
-        cards.replaceChildren(...Object.entries(VARIANTS_121).map(([k, v]) =>
-          h('button', { class: `vtile${k === variant ? ' on' : ''}`, onClick: () => { variant = k; paint(k === 'grob'); } },
-            infoDot(`${S} ${v.label}`, (k === 'grob' ? grobDesc(grobMax) : v.desc).replace(/121/g, S)),
-            h('span', { class: 'v-emoji' }, k === 'grob' ? heartImg('v-heart') : v.emoji),
-            h('b', {}, v.label))));
+        cards.replaceChildren(optionCards(Object.entries(VARIANTS_121).map(([k, v]) => [k, v.label, (k === 'grob' ? grobDesc(grobMax) : v.desc).replace(/121/g, S), k === 'grob' ? heartImg('v-heart') : v.emoji]), variant, v => { variant = v; paint(v === 'grob'); }));
         grobBox.hidden = variant !== 'grob';
         if (scroll) requestAnimationFrame(() => grobBox.scrollIntoView({ behavior: 'smooth', block: 'center' }));
         grobBox.replaceChildren(h('div', { class: 'field' },
@@ -127,7 +125,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
       };
       paint();
       root.replaceChildren(h('div', { class: 'game' },
-        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
+        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, setupHead({ id, name: game0.name, glyph: S, info: game0.info, short: game0.short }), h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, `Start bei ${S}`))));
     }
 
@@ -169,7 +167,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
 
     function finish() {
       phase = 'result';
-      resume.clear();
+      resume.clear(id);
       const st = game.st;
       const prevList = store.list(logKey).filter(r => r.variant === variant).map(r => r.highest || 0).filter(Boolean);
       const prevBest = prevList.length ? (dir > 0 ? Math.max(...prevList) : Math.min(...prevList)) : 0;

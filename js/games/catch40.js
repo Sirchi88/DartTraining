@@ -1,4 +1,5 @@
 // Catch 40: Finishes 61–100, je 6 Darts. 2 Darts = 3 Punkte, 3 Darts = 2, 4–6 Darts = 1, nicht gecheckt = 0.
+import { optionCards } from '../setupui.js';
 import { h, icon, segmented, fmtDuration, pct, shuffle } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys } from '../board.js';
@@ -37,8 +38,9 @@ export default {
         h('div', { class: 'stage' },
           h('div', { class: 'board-wrap small' }, board.el),
           h('div', { class: 'card setup-card' },
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Reihenfolge'), segmented([['up', '61 → 100'], ['rand', 'Zufall']], order, v => { order = v; })),
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Zahlen'), segmented([[10, '10'], [20, '20'], [40, 'Alle 40']], count, v => { count = v; })))),
+            h('p', { class: 'su-explain' }, 'Fang die Finishes von 61 bis 100 – pro Zahl hast du 6 Darts. Je schneller gecheckt, desto mehr Punkte: 2 Darts = 3 Punkte, 3 Darts = 2, 4–6 Darts = 1.'),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Reihenfolge'), optionCards([['up', '61 → 100', 'Aufsteigend – gut zum Lernen der Wege.'], ['rand', 'Zufall', 'Wie im Match: Du weißt nie, was kommt.']], order, v => { order = v; }, { cols: 2 })),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Wie viele Zahlen?'), optionCards([[10, '10', 'ca. 10 Min'], [20, '20', 'ca. 20 Min'], [40, 'Alle 40', 'Die volle Runde']], count, v => { count = v; }, { cols: 3 })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Start'))));
     }
     function start() {

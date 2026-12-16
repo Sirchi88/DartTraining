@@ -4,9 +4,13 @@ import { store, uid } from '../store.js';
 import { sound } from '../sound.js';
 import { gameById } from '../games/registry.js';
 import { ring } from '../dash.js';
+import { theoryQuestions } from '../learn/theory.js';
 
-const L = kind => store.list(kind);
+// Nur Ergebnisse ab dem Academy-Start zählen (alte Trainings haken nichts ab)
+const since = () => store.settings.academySince || Date.now();
+const L = kind => store.list(kind).filter(r => (r.date || 0) >= since());
 const any = (kind, fn = () => true) => L(kind).some(fn);
+const theoryBest = st => Math.max(0, ...L('academy').filter(r => r.id === `theory-${st}`).map(r => r.score || 0));
 
 export const STAGES = [
   {
@@ -27,6 +31,7 @@ export const STAGES = [
       'Vergleiche dich mit dir von letzter Woche – nicht mit den Profis im TV.',
     ],
     challenges: [
+      { id: 'rT', name: 'Theorie-Prüfung', goal: 'Theorie-Quiz Anfänger: 8 von 10 richtig.', theory: 'rookie', check: () => theoryBest('rookie') >= 8 },
       { id: 'r1', name: 'Die 20 sitzt', goal: '9 Darts auf die 20 – mindestens 5 landen im 20er-Segment.', manual: true },
       { id: 'r2', name: '60 mit 3 Darts', goal: 'Wirf eine Aufnahme mit mindestens 60 Punkten.', manual: true },
       { id: 'r3', name: 'Nachbarn', goal: 'Je 3 Darts auf 20, 1 und 5 – jede Zahl mindestens einmal getroffen.', manual: true },
@@ -56,6 +61,7 @@ export const STAGES = [
       'Druck im Training simulieren: Strafen, Punkte, Gegner – sonst ist das Match der erste Stresstest.',
     ],
     challenges: [
+      { id: 'fT', name: 'Theorie-Prüfung', goal: 'Theorie-Quiz Fortgeschritten: 8 von 10 richtig.', theory: 'pro2', check: () => theoryBest('pro2') >= 8 },
       { id: 'f1', name: 'Die Tonne', goal: 'Wirf eine Aufnahme mit 100 oder mehr.', manual: true },
       { id: 'f2', name: 'Scoring Ø 45', goal: 'Scoring-Runden mit einem Average von 45 oder mehr.', game: 'scoring', check: () => any('scoringRuns', r => r.avg >= 45) },
       { id: 'f3', name: 'Bob’s 27 überleben', goal: 'Bob’s 27 komplett durchspielen und im Plus bleiben.', game: 'd27', check: () => any('d27Runs', r => r.completed && r.score > 0) },
@@ -85,6 +91,7 @@ export const STAGES = [
       'Kleiner Reset-Anker: z. B. kurz die Flights richten. Ein Ritual, das dich ins Hier zurückholt.',
     ],
     challenges: [
+      { id: 'pT', name: 'Theorie-Prüfung', goal: 'Theorie-Quiz Profi (Setup-Darts!): 8 von 10 richtig.', theory: 'pro3', check: () => theoryBest('pro3') >= 8 },
       { id: 'p1', name: 'Ton-40', goal: 'Wirf eine Aufnahme mit 140 oder mehr.', manual: true },
       { id: 'p2', name: 'Triple-Maschine', goal: '100 Darts auf T20 mit mindestens 30 % Triple.', game: 'hundred', check: () => any('hundredRuns', r => r.target === 'T20' && r.darts >= 100 && r.quote >= 30) },
       { id: 'p3', name: 'Catch 40: 70 Punkte', goal: 'Catch 40 (alle 40) mit 70+ Punkten.', game: 'catch40', check: () => any('catch40Runs', r => r.count === 40 && r.points >= 70) },
@@ -107,19 +114,37 @@ export const stageProgress = st => { const n = st.challenges.filter(isPassed).le
 export function academyFlow(app) {
   let lastStage = 'rookie';
   function hub() {
+    if (!store.settings.academySince) store.saveSettings({ ...store.settings, academySince: Date.now() });
+    const lvl = store.settings.academyLevel;
+    const lvlStage = STAGES.find(x => x.id === lvl);
+    const place = h('div', { class: `ac-place${lvlStage ? ' set' : ''}` },
+      h('span', { class: 'ac-pl-ic', html: ICONS.gauge }),
+      h('div', { class: 'ac-pl-txt' },
+        h('small', {}, lvlStage ? 'Deine Einstufung' : 'Schritt 1 · Einstufung'),
+        h('b', {}, lvlStage ? lvlStage.name : 'Wo stehst du?'),
+        h('span', {}, lvlStage ? 'Du kannst jederzeit neu einstufen oder andere Stufen ansehen.' : 'Leistungstest (ca. 10 Min) oder 3 schnelle Fragen – danach weißt du, wo du startest.')),
+      h('div', { class: 'ac-pl-btns' },
+        h('button', { class: 'btn primary small', onClick: () => app.playGame('ratingtest', placementFromTest) }, 'Leistungstest'),
+        h('button', { class: 'btn ghost small', onClick: quickPlacement }, '3 Fragen')));
+    const theoryCard = h('div', { class: 'ac-theory' },
+      h('div', { class: 'ac-th-head' }, h('span', { class: 'ac-l-ic', html: ICONS.bulb }), h('div', {}, h('b', {}, 'Theorie'), h('small', {}, 'Checkout-Wege, Setup-Darts, Bogeys, Rechnen – jedes Mal neue Fragen'))),
+      h('div', { class: 'ac-th-btns' }, STAGES.map(x => h('button', { class: 'ac-th-btn', style: { '--c': x.color }, onClick: () => theory(x.id, hub) }, h('b', {}, x.name), h('small', {}, theoryBest(x.id) ? `Best ${theoryBest(x.id)}/10` : '10 Fragen')))));
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Leek Academy', h('span', { class: 'sub' }, 'Vom ersten Dart bis zur Matchhärte'))),
       h('div', { class: 'scroll ac-hub' },
         h('div', { class: 'ac-hero' },
           h('span', { class: 'ac-hero-ic', html: ICONS.academy }),
-          h('div', {}, h('b', {}, 'Lernen. Üben. Aufsteigen.'), h('p', {}, 'Jede Stufe hat Lektionen, Mental-Tipps, Level-Challenges und einen fertigen Trainingsplan. Challenges mit Spiel werden automatisch aus deinen Ergebnissen abgehakt.'))),
+          h('div', {}, h('b', {}, 'Lernen. Üben. Aufsteigen.'), h('p', {}, 'Jede Stufe hat Lektionen, Mental-Tipps, Level-Challenges und einen fertigen Trainingsplan. Challenges mit Spiel werden automatisch abgehakt – gezählt wird erst ab deinem Academy-Start.'))),
+        place,
         STAGES.map((st, i) => {
           const p = stageProgress(st);
-          return h('button', { class: 'ac-stage', style: { '--c': st.color, '--i': i }, onClick: () => stage(st.id) },
+          return h('button', { class: `ac-stage${st.id === lvl ? ' mine' : ''}`, style: { '--c': st.color, '--i': i }, onClick: () => stage(st.id) },
             h('div', { class: 'ac-st-num' }, `0${i + 1}`),
             h('div', { class: 'ac-st-txt' }, h('small', {}, st.tag), h('b', {}, st.name), h('span', {}, st.claim)),
-            ring(p.pct, { size: 'sm', center: h('b', {}, `${p.n}/${p.total}`), color: st.color }));
+            ring(p.pct, { size: 'sm', center: h('b', {}, `${p.n}/${p.total}`), color: st.color }),
+            st.id === lvl ? h('span', { class: 'ac-mine' }, 'Deine Stufe') : null);
         }),
+        theoryCard,
         h('button', { class: 'ac-learn', onClick: () => app.learn() }, h('span', { class: 'ac-l-ic', html: ICONS.learn }), h('span', {}, h('b', {}, 'Darts lernen'), h('small', {}, 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell')), h('span', { class: 'sg-chev', html: ICONS.back })))),
     { back: app.home });
   }
@@ -135,8 +160,8 @@ export function academyFlow(app) {
       const g = c.game ? gameById(c.game) : null;
       return h('div', { class: `ac-ch${done ? ' done' : ''}${locked ? ' locked' : ''}${i === firstOpen ? ' next' : ''}` },
         h('div', { class: 'ac-lvl' }, done ? h('span', { html: ICONS.check }) : locked ? h('span', { html: ICONS.lock }) : `L${i + 1}`),
-        h('div', { class: 'ac-ch-txt' }, h('b', {}, c.name), h('span', {}, c.goal), g ? h('small', {}, `Wird automatisch aus „${g.name}“ erkannt`) : null),
-        locked || done ? null : h('button', { class: 'btn primary small', onClick: () => (c.manual ? runner(st, c) : app.playGame(c.game, () => stage(id))) }, c.manual ? 'Versuchen' : 'Spielen'));
+        h('div', { class: 'ac-ch-txt' }, h('b', {}, c.name), h('span', {}, c.goal), g ? h('small', {}, `Wird automatisch aus „${g.name}“ erkannt`) : c.theory ? h('small', {}, `Bestes Ergebnis: ${theoryBest(c.theory)}/10`) : null),
+        locked || done ? null : h('button', { class: 'btn primary small', onClick: () => (c.theory ? theory(c.theory, () => stage(id)) : c.manual ? runner(st, c) : app.playGame(c.game, () => stage(id))) }, c.theory ? 'Quiz' : c.manual ? 'Versuchen' : 'Spielen'));
     };
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', hub), h('h2', {}, st.name, h('span', { class: 'sub' }, `Leek Academy · ${st.tag}`))),
@@ -154,6 +179,94 @@ export function academyFlow(app) {
         h('div', { class: 'label ac-sec' }, 'Kopfsache'),
         h('div', { class: 'ac-mental' }, st.mental.map((m, i) => h('div', { class: 'ac-m', style: { '--i': i } }, h('span', {}, '“'), m))))),
     { back: hub });
+  }
+
+  // ---------- Einstufung ----------
+  const stageFor = rating => (rating >= 65 ? 'pro3' : rating >= 35 ? 'pro2' : 'rookie');
+  function setLevel(id, why) {
+    store.saveSettings({ ...store.settings, academyLevel: id });
+    const st = STAGES.find(x => x.id === id);
+    const close = () => { back.remove(); stage(id); };
+    const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) close(); } },
+      h('div', { class: 'modal ac-placed', role: 'dialog', style: { '--c': st.color } },
+        h('div', { class: 'ac-placed-kick' }, 'Eingestuft'),
+        h('h3', {}, st.name),
+        h('p', {}, why),
+        h('button', { class: 'btn primary', 'data-key': 'Enter', onClick: close }, `Los geht’s mit „${st.name}“`)));
+    document.getElementById('modal-root').append(back);
+    sound.play('record');
+  }
+  function placementFromTest() {
+    const r = store.list('ratingRuns').slice(-1)[0];
+    if (!r || Date.now() - r.date > 3600000) return hub();
+    setLevel(stageFor(r.rating), `Leek-Rating ${r.rating}. ${r.rating >= 65 ? 'Starke Basis – jetzt geht es um Matchhärte.' : r.rating >= 35 ? 'Die Grundlagen sitzen – jetzt Scoring & Finish schärfen.' : 'Wir bauen ein sauberes Fundament.'}`);
+  }
+  function quickPlacement() {
+    const Q = [
+      ['Dein Average (3 Darts) ungefähr?', [['unter 35', 0], ['35–50', 1], ['50–65', 2], ['über 65', 3]]],
+      ['Wie sicher kennst du Checkout-Wege bis 100?', [['Kaum', 0], ['Ein paar', 1], ['Die meisten', 2], ['Alle, auswendig', 3]]],
+      ['Wo spielst du?', [['Nur zu Hause', 0], ['Kneipe / Hobby', 1], ['Liga', 2], ['Höhere Liga / Turniere', 3]]],
+    ];
+    let i = 0, sum = 0;
+    const step = () => {
+      if (i >= Q.length) { const id = sum >= 6 ? 'pro3' : sum >= 3 ? 'pro2' : 'rookie'; return setLevel(id, 'Aus deiner Selbsteinschätzung. Genauer wird es mit dem Leistungstest.'); }
+      const [q, opts] = Q[i];
+      app.show(h('section', { class: 'screen' },
+        h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', hub), h('h2', {}, 'Einstufung', h('span', { class: 'sub' }, `Frage ${i + 1} von ${Q.length}`))),
+        h('div', { class: 'scroll ac-quiz' },
+          h('div', { class: 'ac-q' }, q),
+          h('div', { class: 'ac-opts' }, opts.map(([l, v], k) => h('button', { class: 'ac-opt', 'data-key': String(k + 1), onClick: () => { sum += v; i++; step(); } }, h('span', { class: 'ac-opt-n' }, k + 1), l))))),
+      { back: hub });
+    };
+    step();
+  }
+
+  // ---------- Theorie-Quiz ----------
+  function theory(stageId, after = hub) {
+    const st = STAGES.find(x => x.id === stageId);
+    const qs = theoryQuestions(stageId, 10);
+    let i = 0, score = 0;
+    const ask = () => {
+      if (i >= qs.length) return result();
+      const q = qs[i];
+      let answered = false;
+      const fb = h('div', { class: 'ac-fb' });
+      const next = h('button', { class: 'btn huge primary', 'data-key': 'Enter', hidden: true, onClick: () => { i++; ask(); } }, i + 1 < qs.length ? 'Nächste Frage' : 'Auswertung');
+      const opts = q.options.map((o, k) => h('button', { class: 'ac-opt', 'data-key': String(k + 1), onClick: () => {
+        if (answered) return; answered = true;
+        const ok = o === q.a; if (ok) score++;
+        sound.play(ok ? 'hit' : 'miss');
+        opts.forEach(b => { b.disabled = true; if (b.dataset.v === q.a) b.classList.add('right'); });
+        if (!ok) opts[k].classList.add('wrong');
+        fb.className = `ac-fb ${ok ? 'ok' : 'bad'}`;
+        fb.replaceChildren(h('b', {}, ok ? 'Richtig!' : `Richtig wäre: ${q.a}`), h('span', {}, q.why || ''));
+        next.hidden = false;
+      }, 'data-v': o }, h('span', { class: 'ac-opt-n' }, k + 1), o));
+      app.show(h('section', { class: 'screen' },
+        h('div', { class: 'topbar' }, iconBtn('close', 'Abbrechen', after), h('h2', {}, `Theorie · ${st.name}`, h('span', { class: 'sub' }, `Frage ${i + 1} von ${qs.length} · ${score} richtig`))),
+        h('div', { class: 'scroll ac-quiz' },
+          h('div', { class: 'ac-qbar' }, qs.map((_, k) => h('span', { class: k < i ? 'done' : k === i ? 'cur' : '' }))),
+          h('div', { class: 'ac-q' }, q.q),
+          h('div', { class: 'ac-opts' }, opts), fb),
+        h('div', { class: 'controls' }, next)),
+      { back: after });
+    };
+    const result = () => {
+      const prev = theoryBest(stageId);
+      store.log('academy', { id: `theory-${stageId}`, ok: score >= 8, score, total: qs.length, date: Date.now() });
+      if (score >= 8) { confetti(); sound.play('record'); }
+      app.show(h('section', { class: 'screen' },
+        h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', after), h('h2', {}, `Theorie · ${st.name}`)),
+        h('div', { class: 'scroll ac-quiz center' },
+          ring(score * 10, { size: 'lg', center: h('b', {}, `${score}/10`), color: st.color }),
+          h('div', { class: 'ac-q' }, score >= 8 ? 'Prüfung bestanden!' : score >= 5 ? 'Solide – noch ein Durchgang?' : 'Weiter üben – jedes Mal neue Fragen.'),
+          prev ? h('p', { class: 'muted' }, `Bisher bestes Ergebnis: ${prev}/10`) : null),
+        h('div', { class: 'controls' }, h('div', { class: 'btn-row' },
+          h('button', { class: 'btn ghost', onClick: after }, 'Fertig'),
+          h('button', { class: 'btn primary', 'data-key': 'Enter', onClick: () => theory(stageId, after) }, 'Neue Fragen')))),
+      { back: after });
+    };
+    ask();
   }
 
   // Manuelle Challenge: so oft versuchen, bis es klappt

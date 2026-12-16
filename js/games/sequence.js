@@ -16,7 +16,7 @@ export default {
   info: {
     lines: [
       'Reihenfolge: 20 → 19 → 18 → 17 → Bull.',
-      'Pro Feld eine feste Anzahl Treffer (Single, Doppel oder Triple zählen). Standard 12, im TheLeek Programm 9 und Bull 6.',
+      'Pro Feld eine feste Anzahl Treffer (Single, Doppel oder Triple zählen). Standard 12, im TheLeek WarmUp 9 und Bull 6.',
       'Selbst zählen: Du zählst im Kopf und tippst nur „Weiter“ – ohne Statistik.',
       'Mitzählen: Jeden Dart mit „Treffer“ oder „Daneben“ tippen. Die App wechselt automatisch weiter und zeigt am Ende deine Trefferquote pro Feld.',
     ],

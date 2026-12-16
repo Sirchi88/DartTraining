@@ -4,6 +4,7 @@
 import { cpuPicker, cpuLabel } from './cpu.js';
 import { h, icon, segmented, stepper, toggleSwitch, confetti, toast, fastTap, pick } from './ui.js';
 import { caller } from './caller.js';
+import { playerIntro } from './playercard.js';
 import { minDarts } from './learn/finishmath.js';
 import { sound } from './sound.js';
 import { store } from './store.js';
@@ -528,7 +529,6 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     paint(); onSave(st);
     const p = st.cur;
     if (players[p].cpu) return cpuThrow();
-    if (st.isIn[p] && st.rem[p] <= 170 && checkOutOk(st.rem[p], p) && store.settings.caller !== 'off' && store.settings.callerRequire !== false) setTimeout(() => caller.require(st.rem[p]), 1300);
   }
   function cpuThrow() {
     busy = true; paint();
@@ -589,7 +589,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
           h('div', { class: 'label' }, 'Ausbullen'),
           h('div', { class: 'win-title' }, `${players[w].name} beginnt!`),
           h('div', { class: 'bo-list' }, order.map(o => h('div', {}, h('b', {}, players[o.p].name), ` ${o.val ? `${o.val} · ` : ''}${o.d.toFixed(1).replace('.', ',')} mm vom Mittelpunkt`))),
-          h('button', { class: 'btn huge primary', 'data-key': 'Enter', onClick: () => { ov.remove(); st.cur = w; st.legStarter = w; done(); } }, 'Game on!')));
+          h('button', { class: 'btn huge primary', 'data-key': 'Enter', onClick: () => { ov.remove(); st.cur = w; st.legStarter = w; playerIntro(players.filter(pl => !pl.cpu).map(pl => pl.name)).then(() => { caller.gameOn(); done(); }); } }, 'Game on!')));
         return;
       }
       const p = i;
@@ -632,6 +632,9 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   paintMode();
   paint();
   if (!restore && opts.bullOff && N > 1) bullOff(() => after());
-  else if (players[st.cur].cpu) cpuThrow();
+  else {
+    if (!restore) setTimeout(() => caller.gameOn(), 400);
+    if (players[st.cur].cpu) cpuThrow();
+  }
   return { stop: () => voice?.stop() };
 }

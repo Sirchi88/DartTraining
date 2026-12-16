@@ -1,4 +1,5 @@
 // Doppel 27: Start mit 27 Punkten, je 3 Darts auf D1 … D20 (+ Bull). Treffer bringen Punkte, kein Treffer kostet.
+import { optionCards } from '../setupui.js';
 import { h, icon, segmented, fmtDuration, pct } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
@@ -37,8 +38,12 @@ export default {
         h('div', { class: 'stage' },
           h('div', { class: 'board-wrap small' }, board.el),
           h('div', { class: 'card setup-card' },
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Bei 0 Punkten'), segmented([['stop', 'Schluss'], ['play', 'Durchspielen']], stopAtZero ? 'stop' : 'play', v => { stopAtZero = v === 'stop'; })),
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Bull am Ende'), segmented([[true, 'Ja'], [false, 'Nein']], withBull, v => { withBull = v; })))),
+            h('p', { class: 'su-explain' }, 'Du startest mit 27 Punkten und wirfst je 3 Darts auf D1, D2 … D20. Jeder Treffer bringt den Wert des Doppels (D5 = +10). Triffst du keinen, wird der Wert einmal abgezogen.'),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Was passiert bei 0 Punkten?'), optionCards([
+              ['stop', 'Schluss', 'Klassisch: Fällst du auf 0 oder darunter, ist das Spiel vorbei. Echter Druck.'],
+              ['play', 'Durchspielen', 'Ideal für Einsteiger: Du spielst immer bis D20 weiter, auch mit Minuspunkten – so siehst du alle Doppel.'],
+            ], stopAtZero ? 'stop' : 'play', v => { stopAtZero = v === 'stop'; })),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Bull zum Schluss?'), optionCards([[true, 'Mit Bull', 'Als 21. Ziel das Bullseye (50).'], [false, 'Ohne Bull', 'Nur D1 bis D20.']], withBull, v => { withBull = v; }, { cols: 2 })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Start'))));
     }
 

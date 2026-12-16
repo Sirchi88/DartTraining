@@ -1,4 +1,5 @@
 // Lucky Dart: Pro Aufnahme 3 Ziele (ein Dart je Ziel) – sinnvolle Muster: Scoring, Stellen, Finish-Wege.
+import { optionCards } from '../setupui.js';
 import { h, icon, segmented, fmtDuration, pct, pick, confetti } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys } from '../board.js';
@@ -73,7 +74,7 @@ export default {
         h('div', { class: 'stage' },
           h('div', { class: 'board-wrap small' }, board.el),
           h('div', { class: 'card setup-card' },
-            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schwierigkeit'), segmented(Object.entries(LUCKY_LEVELS).map(([k, v]) => [k, v.label]), level, v => { level = v; desc.textContent = LUCKY_LEVELS[v].desc; }), desc),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schwierigkeit'), optionCards(Object.entries(LUCKY_LEVELS).map(([k, v]) => [k, v.label, v.desc]), level, v => { level = v; }, { cols: 2 })),
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Aufnahmen'), segmented([[10, '10'], [15, '15'], [20, '20']], rounds, v => { rounds = v; })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Start'))));
     }
@@ -97,8 +98,9 @@ export default {
         h('div', { class: 'stage', style: { gap: '8px' } },
           h('div', { class: 'label' }, `Aufnahme ${hist.length + 1} / ${rounds} · ${score()} Punkte`),
           h('div', { class: 'progress', style: { maxWidth: '420px' } }, h('i', { style: { width: `${(hist.length / rounds) * 100}%` } })),
+          h('div', { class: 'lk-big' }, visit.t.map(nice).join(' · ')),
           h('div', { class: 'lk-why' }, visit.why),
-          board.el,
+          h('div', { class: 'lk-board' }, board.el),
           h('p', { class: 'hint' }, 'Tippe an, was du getroffen hast')),
         h('div', { class: 'controls' },
           h('div', { class: 'lk-targets' }, visit.t.map((t, k) => h('button', { class: `lk-t${marks[k] ? ' on' : ''}`, 'data-key': String(k + 1), 'data-snd': 'tap', onClick: () => { marks[k] = !marks[k]; render(); } },

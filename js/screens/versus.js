@@ -10,7 +10,7 @@ import { showInfo } from '../info.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from '../x01.js';
 import { recordFromLog, quickStats } from '../x01stats.js';
 import { checkBadges } from '../badges.js';
-import { groupedGrid } from '../categories.js';
+import { gameList } from '../categories.js';
 
 // Gemüse-Alter-Egos frei nach bekannten Dartprofis
 export const CHARACTERS = [
@@ -36,6 +36,7 @@ export const CHARACTERS = [
   { name: 'Barney Broccoli', emoji: '🥦', line: 'Die Legende aus dem Gemüsegarten.' },
 ];
 
+export const archWhen = ts => new Date(ts).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const DUELS = [
   { id: 'x01', glyph: '501', name: 'x01', desc: '301/501/701 – Legs, Sets, Double-In/Out, Ausbullen.', kind: 'x01' },
   ...Object.entries(ATC_VARIANTS).map(([v, V]) => ({ id: `atc${v}`, glyph: v === 'S' ? '@clockRun' : v, name: `ATC ${V.label}`, desc: `Wer ist zuerst durch? ${V.show(1)}–${V.show(20)} + Bull.`, kind: 'atc', v })),
@@ -57,6 +58,17 @@ export function versusFlow(app) {
   // Spielstand sichern, damit ein Duell nach dem Schließen der App weitergeht
   const save = (duel, state) => resume.save({ type: 'versus', label: `${duel.name}: ${players[0].name} vs. ${players[1].name}`, duelId: duel.id, players, starter, state });
   let starter = 0;
+
+  // Archiv: ein gespeichertes Duell
+  function savedBanner() {
+    const r = resume.get('versus');
+    if (!r) return null;
+    return h('div', { class: 'arch-banner' },
+      h('div', { class: 'ab-txt' }, h('small', {}, `Gespeichert · ${archWhen(r.savedAt)}`), h('b', {}, r.label)),
+      h('div', { class: 'ab-btns' },
+        h('button', { class: 'btn ghost small', onClick: async () => { if (await confirmDialog({ title: 'Spielstand verwerfen?', text: r.label, ok: 'Verwerfen', danger: true })) { resume.clear('versus'); names(); } } }, 'Verwerfen'),
+        h('button', { class: 'btn primary small', 'data-snd': 'start', onClick: () => resumeDuel(r) }, 'Fortsetzen')));
+  }
 
   // ---------- Namen ----------
   function names() {
@@ -84,6 +96,7 @@ export function versusFlow(app) {
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Versus', h('span', { class: 'sub' }, 'Duell auf einem Gerät'))),
       h('div', { class: 'scroll stack' },
+        savedBanner(),
         h('img', { class: 'duel-img', src: 'icons/duel.webp', alt: 'Zwei Maskottchen schauen sich böse an' }),
         h('div', { class: 'card stack' },
           h('label', { class: 'label' }, 'Spieler 1'), i1,
@@ -120,17 +133,18 @@ export function versusFlow(app) {
   function choose() {
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', players[0].ch ? reveal : names), h('h2', {}, 'Duell wählen', h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
-      h('div', { class: 'scroll' }, groupedGrid(DUELS, d => gameTile({
-        glyph: d.glyph, title: d.name, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc,
-        info: DUEL_INFO[d.kind]?.lines?.slice(0, 2).join(' '), onClick: () => startDuel(d),
-      }), [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }], d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind)))),
+      h('div', { class: 'scroll' }, h('p', { class: 'muted small-text', style: { margin: '0 0 6px' } }, 'Lange drücken = Erklärung'), gameList({
+        items: DUELS.map(d => ({ ...d, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc })),
+        cats: [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }],
+        catOf: d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind),
+        onPick: d => startDuel(DUELS.find(x => x.id === d.id) || d), onInfo: d => showInfo({ name: d.name, info: DUEL_INFO[d.kind] }) }))),
     { back: players[0].ch ? reveal : names });
   }
 
   // ---------- Gemeinsamer Rahmen ----------
   function frame(duel, body, { scores, active, under = null, bar = true, banner = true, extra = null }) {
     const exit = async () => {
-      if (await confirmDialog({ title: 'Duell abbrechen?', text: 'Das Duell wird nicht gewertet.', ok: 'Abbrechen', cancel: 'Weiterspielen', danger: true })) { resume.clear(); choose(); }
+      if (await confirmDialog({ title: 'Duell unterbrechen?', text: 'Der Spielstand bleibt im Archiv – beim nächsten Versus kannst du weitermachen.', ok: 'Unterbrechen', cancel: 'Weiterspielen' })) choose();
     };
     return {
       el: h('section', { class: 'screen' },
@@ -161,7 +175,7 @@ export function versusFlow(app) {
   }
 
   function winnerScreen(duel, winner, detail, x01st = null) {
-    resume.clear();
+    resume.clear('versus');
     const draw = winner == null;
     store.log('versusMatches', { id: uid(), date: Date.now(), duel: duel.id, players: players.map(p => p.name), winner: draw ? null : players[winner].name, detail });
     sound.play('record');
@@ -354,7 +368,7 @@ export function versusFlow(app) {
     const root = h('div', { class: 'game' });
     let stopVoice = () => {};
     const exit = async () => {
-      if (await confirmDialog({ title: 'Duell abbrechen?', text: 'Das Duell wird nicht gewertet.', ok: 'Abbrechen', cancel: 'Weiterspielen', danger: true })) { stopVoice(); resume.clear(); choose(); }
+      if (await confirmDialog({ title: 'Duell unterbrechen?', text: 'Der Spielstand bleibt im Archiv – beim nächsten Versus kannst du weitermachen.', ok: 'Unterbrechen', cancel: 'Weiterspielen' })) { stopVoice(); choose(); }
     };
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar slim' },
@@ -376,7 +390,7 @@ export function versusFlow(app) {
   function resumeDuel(r) {
     players = r.players; starter = r.starter;
     const duel = DUELS.find(d => d.id === r.duelId);
-    if (!duel) { resume.clear(); return app.home(); }
+    if (!duel) { resume.clear('versus'); return app.home(); }
     if (duel.kind === 'x01') x01Duel(duel, r.state);
     else if (duel.kind === 'atc') atcDuel(duel, r.state);
     else if (duel.kind === 'l121') duel121(duel, r.state);

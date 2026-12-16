@@ -2,15 +2,15 @@ import { DEFAULT_CATS, DEFAULT_GAME_CATS } from './categories.js';
 // Einstellungs-Schema: Neue Einstellungen hier ergänzen – der Admin-Bereich
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
-  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['clean', 'Clean List'], ['today', 'Heute-Karte'], ['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'leek', custom: true },
+  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['pro', 'Pro'], ['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['clean', 'Clean List'], ['today', 'Heute-Karte'], ['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'pro', custom: true },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: 'Versus im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'badgePopups', label: 'Abzeichen-Pop-ups', hint: 'Einblendung beim Freischalten (Abzeichen werden immer gesammelt)', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'keepAwake', label: 'Display immer an', hint: 'Bildschirm geht in der App nicht aus (auch auf iPhone)', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'streakHome', label: 'Trainings-Serie auf der Startseite', type: 'toggle', default: true },
 
-  { section: 'Warm-up & 20-Switch', key: 'warmupMin', label: 'Warm-up-Dauer', hint: 'Im TheLeek Programm immer 3 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min']], default: 3 },
-  { section: 'Warm-up & 20-Switch', key: 'switchMin', label: '20-Switch-Dauer', hint: 'Im TheLeek Programm immer 2 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min'], [5, '5 Min']], default: 3 },
+  { section: 'Warm-up & 20-Switch', key: 'warmupMin', label: 'Warm-up-Dauer', hint: 'Im TheLeek WarmUp immer 3 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min']], default: 3 },
+  { section: 'Warm-up & 20-Switch', key: 'switchMin', label: '20-Switch-Dauer', hint: 'Im TheLeek WarmUp immer 2 Min', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min'], [5, '5 Min']], default: 3 },
 
   { section: '20 / 19 / 18 / 17 / Bull', key: 'seqMode', label: 'Zählweise', hint: 'Selbst zählen (ohne Statistik) oder Mitzählen (jeden Dart tippen)', type: 'choice', options: [['count', 'Selbst zählen'], ['track', 'Mitzählen']], default: 'count' },
   { section: '20 / 19 / 18 / 17 / Bull', key: 'seqHits', label: 'Treffer 20–17 (Individuell/Einzel)', type: 'number', min: 1, max: 50, step: 1, default: 12 },
@@ -32,7 +32,7 @@ export const SETTINGS_SCHEMA = [
   { section: 'Random Checkouts', key: 'coShowPath', label: 'Checkout-Weg anzeigen', type: 'toggle', default: true },
 
   { section: 'Ich liebe meine Doppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], default: 'time' },
-  { section: 'Ich liebe meine Doppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · TheLeek Extreme: 10', type: 'number', min: 1, max: 50, step: 1, default: 10 },
+  { section: 'Ich liebe meine Doppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · eigene Pläne', type: 'number', min: 1, max: 50, step: 1, default: 10 },
   { section: 'Ich liebe meine Doppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[2, '2'], [3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
   { section: 'Ich liebe meine Doppel', key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, step: 1, default: 20 },
 
@@ -71,8 +71,8 @@ export const SETTINGS_SCHEMA = [
   { section: 'Versus', key: 'vsChecks', label: 'Random Checkouts: Checks zum Sieg', type: 'number', min: 1, max: 30, step: 1, default: 5 },
 
   { section: 'x01', key: 'x01AskDoubles', label: 'Darts aufs Doppel abfragen', hint: 'Für die Doppelquote – nach Aufnahmen im Finish-Bereich', type: 'toggle', default: true },
+  { section: 'x01', key: 'playerCardIntro', label: 'Spielerkarte nach dem Ausbullen', hint: 'Deine Karte im TV-Stil (bearbeiten unter Mehr → Spielerkarte)', type: 'toggle', default: true },
   { section: 'x01', key: 'caller', label: 'Caller', hint: 'Englische Ansage der Scores', type: 'choice', options: [['off', 'Aus'], ['voice', 'Gerätestimme'], ['own', 'Eigene Stimme']], default: 'voice' },
-  { section: 'x01', key: 'callerRequire', label: '„You require …“ ansagen', hint: 'Restzahl im Finish-Bereich', type: 'toggle', default: true },
 
   { section: 'Bereit fürs Match?', key: 'readyQuote', label: 'Mindest-Checkout-Quote', hint: 'in %', type: 'number', min: 0, max: 100, step: 5, default: 40 },
 ];
@@ -137,6 +137,11 @@ export function normalizeSettings(raw, knownGameIds) {
     s.leekOrder = rest;
   }
   s.migr6 = true;
+  // Umstellung 7: neue Startseite + neu sortierte Kategorien
+  if (raw && !raw.migr7) { s.theme = s.theme === 'tsv' ? 'tsv' : 'pro'; s.categories = DEFAULT_CATS.map(c => ({ ...c })); s.gameCats = { ...DEFAULT_GAME_CATS }; }
+  s.migr7 = true;
+  if (!Array.isArray(s.homeKpis) || s.homeKpis.length !== 3) s.homeKpis = [{ m: 'x01avg' }, { m: 'dblq' }, { m: 'streak', goal: 7 }];
+  if (!s.playerCard || typeof s.playerCard !== 'object') s.playerCard = {};
   if (!Array.isArray(s.hlNames)) s.hlNames = [];
   if (!Array.isArray(s.quizCats)) s.quizCats = [];
   s.leekOrder = normOrder(s.leekOrder, knownGameIds, () => false);

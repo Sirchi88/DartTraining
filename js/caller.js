@@ -15,7 +15,7 @@ export const CLIP_LIST = [
   ...Array.from({ length: 19 }, (_, i) => [`n${i + 1}`, ONES[i + 1]]),
   ...[20, 30, 40, 50, 60, 70, 80, 90].map(t => [`n${t}`, TENS[t / 10]]),
   ['h100', 'one hundred'], ['and', 'and'], ['n180', 'one hundred and eighty!'], ['noscore', 'no score'],
-  ['require', 'you require'], ['gameshot', 'game shot, and the leg'], ['match', 'game shot, and the match'], ['bust', 'bust'],
+  ['gameon', 'game on'], ['gameshot', 'game shot'], ['match', 'game shot, and the match'], ['bust', 'bust'],
 ];
 const clipsFor = n => {
   if (n === 180) return ['n180'];
@@ -63,6 +63,7 @@ export const englishVoices = () => (window.speechSynthesis?.getVoices() || []).f
 function speakSynth(text) {
   const ss = window.speechSynthesis;
   if (!ss) return;
+  try { ss.cancel(); ss.resume(); } catch { /* egal */ }
   const u = new SpeechSynthesisUtterance(text);
   const pref = store.settings.callerVoice;
   const voices = englishVoices();
@@ -72,13 +73,24 @@ function speakSynth(text) {
   ss.speak(u);
 }
 window.speechSynthesis?.getVoices();
+// iOS/Safari: Sprachausgabe erst nach einer Berührung „freischalten“ – sonst bleibt sie im Spiel stumm
+let unlocked = false;
+const unlock = () => {
+  if (unlocked || !window.speechSynthesis) return;
+  unlocked = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u); } catch { /* egal */ }
+};
+['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, unlock, { once: true, capture: true }));
 
 async function say(text, keys) {
   const mode = store.settings.caller;
   if (mode === 'off') return;
-  if (mode === 'own' && keys) {
+  // Eigene Stimme: nur ansagen, was eingesprochen wurde – fehlt ein Baustein, bleibt es still
+  if (mode === 'own') {
+    if (!keys) return;
     const urls = await Promise.all(keys.map(clipUrl));
     if (urls.every(Boolean)) return playUrls(urls);
+    return;
   }
   speakSynth(text);
 }
@@ -86,8 +98,11 @@ async function say(text, keys) {
 export const caller = {
   score: v => say(v === 180 ? 'One hundred and eighty!' : v === 0 ? 'No score' : englishNumber(v), clipsFor(v)),
   bust: () => say('Bust', ['bust']),
-  require: n => say(`You require ${englishNumber(n)}`, ['require', ...clipsFor(n)]),
-  gameShot: (match = false) => say(match ? 'Game shot, and the match!' : 'Game shot, and the leg!', [match ? 'match' : 'gameshot']),
-  test: () => speakSynth('One hundred and eighty!'),
+  gameOn: () => say('Game on!', ['gameon']),
+  gameShot: (match = false) => say(match ? 'Game shot, and the match!' : 'Game shot!', [match ? 'match' : 'gameshot']),
+  test: async () => {
+    if (store.settings.caller === 'own') { const u = await clipUrl('n180'); if (u) return playUrls([u]); }
+    speakSynth('One hundred and eighty!');
+  },
   stop: () => window.speechSynthesis?.cancel(),
 };

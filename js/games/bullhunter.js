@@ -1,4 +1,5 @@
 // Bullseye Hunter: nur Bull & Bullseye. Punkte sammeln, Serien jagen – oder Sudden Death.
+import { optionCards } from '../setupui.js';
 import { h, icon, segmented, fmtDuration, pct, confetti } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
@@ -39,7 +40,11 @@ export default {
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           h('div', { class: 'board-wrap small' }, board.el),
-          h('div', { class: 'card setup-card' }, h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'), segmented(Object.entries(MODES).map(([k, [l]]) => [k, l]), mode, v => { mode = v; })))),
+          h('div', { class: 'card setup-card' }, h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Modus'), optionCards([
+            ['d30', '30 Darts', 'Kurz & knackig: Bullseye = 2 Punkte, Single-Bull = 1.'],
+            ['d60', '60 Darts', 'Die lange Jagd – Konstanz zählt.'],
+            ['sd', 'Sudden Death', 'Jeder Dart muss ins Bull. Der erste Fehlwurf beendet die Jagd.'],
+          ], mode, v => { mode = v; })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Jagd starten'))));
     }
     function start() {

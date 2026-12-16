@@ -1,4 +1,5 @@
 // Drucktraining: simulierte Matchsituationen auf Basis deiner Schwächen. Fehler kosten Leben und Strafpunkte.
+import { optionCards } from '../setupui.js';
 import { h, icon, segmented, fmtDuration, pct, pick, heartImg, confetti } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys, boardKeys } from '../board.js';
@@ -100,7 +101,11 @@ export default {
             weak.fromData ? h('div', { class: 'chip-row' }, weak.list.slice(0, 8).map(w => h('span', { class: 'pill' }, w.label, w.quote != null ? ` · ${Math.round(w.quote * 100)}%` : ''))) : h('p', { class: 'muted small-text' }, 'Noch wenig Daten – es geht mit typischen Problemzonen los. Je mehr du spielst, desto persönlicher wird es.'),
             h('div', { class: 'board-wrap small' }, board.el)),
           h('div', { class: 'card setup-card' },
-            h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Druck'), segmented(Object.entries(PR_LEVELS), level, v => { level = v; })),
+            h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Wie viel Druck?'), optionCards([
+              ['easy', 'Leicht', 'Machbare Reste, du hast etwas Luft.'],
+              ['mid', 'Mittel', 'Typische Ligasituationen – der Gegner steht auf einem Finish.'],
+              ['hard', 'Schwer', 'Ein Dart, alles oder nichts. Matchdarts und Bogey-Gefahr.'],
+            ], level, v => { level = v; })),
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Situationen'), segmented([[8, '8'], [12, '12'], [20, '20']], count, v => { count = v; })),
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Strafaufgaben'), segmented([[true, 'An'], [false, 'Aus']], strafe, v => { strafe = v; })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, 'Druck aufbauen'))));

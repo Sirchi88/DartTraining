@@ -4,7 +4,8 @@ import { h, iconBtn, gameTile, segmented, confirmDialog, toast } from '../ui.js'
 import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { defaultParams } from '../plans.js';
-import { groupedGrid, gameCatOf, summaryOf } from '../categories.js';
+import { groupedGrid, gameCatOf, summaryOf, gameList } from '../categories.js';
+import { showInfo } from '../info.js';
 
 export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 export const WD_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -236,10 +237,11 @@ function gamePicker(app, i, done, back) {
   const grid = h('div', {});
   const btn = h('button', { class: 'btn huge primary', onClick: () => done('Individuell', chosen, {}) });
   const paint = () => {
-    grid.replaceChildren(groupedGrid(GAMES, g => gameTile({
-      glyph: g.glyph, title: g.name, desc: g.tile, info: summaryOf(g), selected: chosen.includes(g.id), mark: chosen.includes(g.id) ? `${chosen.indexOf(g.id) + 1}` : null,
-      onClick: () => { const k = chosen.indexOf(g.id); k >= 0 ? chosen.splice(k, 1) : chosen.push(g.id); paint(); },
-    }), store.settings.categories, gameCatOf(store.settings)));
+    const y = grid.closest('.scroll')?.scrollTop;
+    grid.replaceChildren(gameList({ items: GAMES, cats: store.settings.categories, catOf: gameCatOf(store.settings),
+      mark: g => (chosen.includes(g.id) ? String(chosen.indexOf(g.id) + 1) : false),
+      onPick: g => { const k = chosen.indexOf(g.id); k >= 0 ? chosen.splice(k, 1) : chosen.push(g.id); paint(); }, onInfo: g => showInfo(g) }));
+    if (y != null) grid.closest('.scroll').scrollTop = y;
     btn.disabled = !chosen.length;
     btn.textContent = chosen.length ? `Übernehmen (${chosen.length} Spiele)` : 'Spiele antippen';
   };

@@ -69,6 +69,9 @@ Object.assign(ICONS, {
   phone: svg('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'),
   share: svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
   trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
+  home: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>'),
+  more: svg('<circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/>'),
+  lasso: svg('<ellipse cx="12" cy="8" rx="8" ry="4.5"/><path d="M7 11.5c-1 2-1 4 1 5.5 1.5 1.2 1 3-.5 4"/>'),
   mix: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
 });
 export const glyphNode = (g, cls = '') => {
@@ -317,4 +320,42 @@ export function infoDot(title, text) {
   dot.addEventListener('click', open);
   dot.addEventListener('pointerdown', e => e.stopPropagation());
   return dot;
+}
+
+// Ziffernblock-Dialog (statt Textfeld): liefert Zahl, '' (geleert) oder null (abgebrochen)
+export function numpadDialog({ title, sub = '', value = '', max = 999, allowClear = true }) {
+  return new Promise(resolve => {
+    let v = value === '' || value == null ? '' : String(value);
+    const disp = h('div', { class: 'np-disp' });
+    const paint = () => { disp.textContent = v || '–'; disp.classList.toggle('empty', !v); };
+    const finish = res => { back.remove(); resolve(res); };
+    const press = d => { const n = (v + d).replace(/^0+(?=\d)/, ''); if (Number(n) <= max) v = n; paint(); };
+    const key = (label, fn, cls = '', dk = label) => h('button', { class: `np-key ${cls}`, 'data-key': dk, onClick: fn }, label);
+    const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) finish(null); } },
+      h('div', { class: 'modal np-modal', role: 'dialog' },
+        h('h3', {}, title), sub ? h('p', { class: 'muted small-text' }, sub) : null,
+        disp,
+        h('div', { class: 'np-grid' },
+          ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => key(String(d), () => press(String(d)))),
+          key('⌫', () => { v = v.slice(0, -1); paint(); }, 'ghost', 'Backspace'),
+          key('0', () => press('0')),
+          key('OK', () => finish(v === '' ? (allowClear ? '' : null) : Number(v)), 'ok', 'Enter')),
+        h('div', { class: 'btn-row' },
+          h('button', { class: 'btn ghost small', 'data-key': 'Escape', onClick: () => finish(null) }, 'Abbrechen'),
+          allowClear ? h('button', { class: 'btn ghost small', onClick: () => finish('') }, 'Leeren') : null)));
+    paint();
+    document.getElementById('modal-root').append(back);
+  });
+}
+
+// Lange drücken (ca. 0,5 s) → fn; normaler Klick bleibt unberührt
+export function onLongPress(el, fn, ms = 480) {
+  let t = null, fired = false, sx = 0, sy = 0;
+  const cancel = () => { clearTimeout(t); t = null; };
+  el.addEventListener('pointerdown', e => { fired = false; sx = e.clientX; sy = e.clientY; cancel(); t = setTimeout(() => { fired = true; navigator.vibrate?.(15); fn(e); }, ms); });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel(); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, cancel));
+  el.addEventListener('contextmenu', e => { e.preventDefault(); if (!fired) { fired = true; fn(e); } });
+  el.addEventListener('click', e => { if (fired) { e.stopImmediatePropagation(); e.preventDefault(); fired = false; } }, true);
+  return el;
 }

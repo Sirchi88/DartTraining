@@ -4,8 +4,9 @@ import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { PLAN_PARAMS, defaultParams } from '../plans.js';
 import { DOUBLE_PRESETS } from '../games/doubles.js';
-import { groupedGrid, gameCatOf, summaryOf } from '../categories.js';
+import { groupedGrid, gameCatOf, summaryOf, gameList } from '../categories.js';
 import { weekTab } from './week.js';
+import { showInfo } from '../info.js';
 
 const fmtVal = (f, p) => {
   if (f.type === 'range') return `${p.coMin}–${p.coMax}`;
@@ -94,16 +95,16 @@ export function customFlow(app) {
       step2(plan);
     } });
     const paint = () => {
-      grid.replaceChildren(groupedGrid(GAMES, g => gameTile({
-        glyph: g.glyph, title: g.name, desc: g.tile, info: summaryOf(g), selected: chosen.has(g.id), mark: chosen.has(g.id) ? '✓' : null,
-        onClick: () => { chosen.has(g.id) ? chosen.delete(g.id) : chosen.add(g.id); paint(); },
-      }), store.settings.categories, gameCatOf(store.settings)));
+      const y = grid.closest('.scroll')?.scrollTop;
+      grid.replaceChildren(gameList({ items: GAMES, cats: store.settings.categories, catOf: gameCatOf(store.settings), mark: g => chosen.has(g.id),
+        onPick: g => { chosen.has(g.id) ? chosen.delete(g.id) : chosen.add(g.id); paint(); }, onInfo: g => showInfo(g) }));
+      if (y != null) grid.closest('.scroll').scrollTop = y;
       next.disabled = !chosen.size;
       next.textContent = chosen.size ? `Weiter (${chosen.size} Spiele)` : 'Spiele antippen';
     };
     paint();
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', overview), h('h2', {}, 'Spiele wählen', h('span', { class: 'sub' }, 'Schritt 1 von 3'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', overview), h('h2', {}, 'Spiele wählen', h('span', { class: 'sub' }, 'Schritt 1 von 3 · lange drücken = Erklärung'))),
       h('div', { class: 'scroll' }, grid),
       h('div', { class: 'controls' }, next)),
     { back: overview });

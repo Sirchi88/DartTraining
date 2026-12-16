@@ -1,5 +1,5 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
-import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor } from '../ui.js';
+import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog } from '../ui.js';
 import { sound } from '../sound.js';
 import { store } from '../store.js';
 import { SETTINGS_SCHEMA, defaultSettings, DEFAULT_SHORTCUTS } from '../settings.js';
@@ -8,87 +8,105 @@ import { gameById, GAME_IDS } from '../games/registry.js';
 import { loadQuiz, defaultQuiz } from '../learn/quizdata.js';
 import { profiles } from '../profile.js';
 
-export function renderAdmin({ onBack }) {
-  const body = h('div', { class: 'scroll' });
+// Reiter der Einstellungen (nach Wichtigkeit)
+const ADMIN_TABS = [
+  ['basic', 'Allgemein'],
+  ['caller', 'x01 & Caller'],
+  ['prog', 'Programme'],
+  ['games', 'Spiele'],
+  ['data', 'Daten'],
+];
+const TAB_OF_SECTION = sec => (sec === 'Allgemein' ? 'basic' : sec === 'x01' ? 'caller' : 'games');
+let adminTab = 'basic';
+
+export function renderAdmin({ onBack, embedded = false }) {
+  const body = h('div', { class: 'scroll adm-body' });
+  const tabs = h('div', { class: 'adm-tabs', role: 'tablist' });
   const update = patch => { store.saveSettings({ ...store.settings, ...patch }); };
 
   function render() {
     const s = store.settings;
+    tabs.replaceChildren(...ADMIN_TABS.map(([k, l]) => h('button', { class: adminTab === k ? 'on' : '', role: 'tab', onClick: () => { adminTab = k; render(); body.scrollTop = 0; } }, l)));
     body.replaceChildren();
-
-    // Schema-basierte Felder, nach Sektion gruppiert
     const sections = new Map();
-    body.append(profileCard(), installCard(), designCard(), categoriesCard());
     for (const f of SETTINGS_SCHEMA) {
-      if (f.custom || f.hidden) continue;
+      if (f.custom || f.hidden || TAB_OF_SECTION(f.section) !== adminTab) continue;
       if (!sections.has(f.section)) sections.set(f.section, []);
       sections.get(f.section).push(f);
     }
-    for (const [title, fields] of sections) {
-      body.append(h('div', { class: 'card' }, h('h3', {}, title), fields.map(f => fieldRow(f, s[f.key])), title === 'x01' ? x01Extras() : null));
-    }
-
-    body.append(leekOrderCard(), quizCard(), dataCard(),
+    const schemaCards = () => [...sections].map(([title, fields]) => h('div', { class: 'card' }, h('h3', {}, title === 'Allgemein' ? 'Bedienung' : title), fields.map(f => fieldRow(f, s[f.key]))));
+    if (adminTab === 'basic') body.append(designCard(), ...schemaCards(), installCard(render));
+    if (adminTab === 'caller') body.append(callerCard(), x01Card(), shortcutsCard(), recordCard());
+    if (adminTab === 'prog') body.append(leekOrderCard(), categoriesCard());
+    if (adminTab === 'games') body.append(h('p', { class: 'muted small-text adm-note' }, 'Die meisten Spiel-Optionen wählst du direkt vor dem Spiel. Hier stehen nur die festen Grenzen und Standards.'), ...schemaCards());
+    if (adminTab === 'data') body.append(dataCard(), quizCard(),
       h('div', { class: 'card' }, h('h3', {}, 'Zurücksetzen'),
         h('button', { class: 'btn ghost small', style: { width: '100%' }, onClick: async () => {
           if (await confirmDialog({ title: 'Einstellungen zurücksetzen?', text: 'Alle Einstellungen werden auf die Standardwerte gesetzt. Die Statistik bleibt erhalten.', ok: 'Zurücksetzen', danger: true })) {
-            store.saveSettings(defaultSettings(GAME_IDS)); sound.setEnabled(store.settings.sound); render(); toast('Standardwerte wiederhergestellt');
+            store.saveSettings({ ...defaultSettings(GAME_IDS), playerCard: store.settings.playerCard, migr5: true, migr6: true, migr7: true }); sound.setEnabled(store.settings.sound); applyTheme(store.settings.theme); render(); toast('Standardwerte wiederhergestellt');
           }
         } }, 'Einstellungen auf Standard')),
       h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Alle Daten bleiben lokal auf diesem Gerät.'),
       h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'));
   }
 
-  // ---- Spieler: Name & Benutzer wechseln ----
-  function profileCard() {
-    const cur = profiles.current;
-    const inp = h('input', { class: 'text-input', value: cur.name, placeholder: 'Dein Name', maxlength: 24, 'aria-label': 'Dein Name' });
-    inp.addEventListener('change', () => {
-      const name = inp.value.trim();
-      if (profiles.isNew) profiles.init(name); else profiles.rename(cur.id, name);
-      update({ vsNames: [name, store.settings.vsNames?.[1] || ''] });
-      toast('Name gespeichert');
+  // ---- Caller: eine Auswahl für alles (Eigene Stimme ganz oben) ----
+  function callerCard() {
+    const s = store.settings;
+    const sel = h('select', { class: 'text-input small', 'aria-label': 'Stimme' });
+    const cur = () => (store.settings.caller === 'own' ? 'own' : store.settings.caller === 'off' ? 'off' : `v:${store.settings.callerVoice || ''}`);
+    const fill = () => {
+      const vs = englishVoices();
+      sel.replaceChildren(
+        h('option', { value: 'own' }, '🎙 Eigene Stimme'),
+        h('option', { value: 'v:' }, vs.length ? 'Gerätestimme · automatisch' : 'Gerätestimme (keine englische gefunden)'),
+        ...vs.map(v => h('option', { value: `v:${v.voiceURI}` }, `Gerät · ${v.name} (${v.lang})`)),
+        h('option', { value: 'off' }, 'Aus – kein Caller'));
+      sel.value = cur();
+      if (sel.value !== cur()) sel.value = 'v:';
+    };
+    fill();
+    if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = fill;
+    sel.addEventListener('change', () => {
+      const v = sel.value;
+      if (v === 'own') update({ caller: 'own' });
+      else if (v === 'off') update({ caller: 'off' });
+      else update({ caller: 'voice', callerVoice: v.slice(2) });
+      hint.textContent = hintTxt();
     });
-    const others = profiles.list.filter(p => p.id !== cur.id);
-    const sw = async id => { profiles.switchTo(id); location.reload(); };
-    return h('div', { class: 'card' }, h('h3', {}, 'Spieler'),
-      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dein Name', h('small', {}, 'Für Begrüßung, x01, Cricket und Statistiken')), inp),
-      others.length ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Benutzer wechseln', h('small', {}, 'Jeder Spieler hat eigene Statistiken und Einstellungen')),
-        h('div', { class: 'prof-list' }, others.map(p => h('div', { class: 'prof' },
-          h('button', { class: 'btn ghost small', onClick: () => sw(p.id) }, `👤 ${p.name || 'Ohne Name'}`),
-          p.id !== 'main' ? h('button', { class: 'icon-btn', 'aria-label': 'Spieler löschen', title: 'Spieler löschen', onClick: async () => { if (await confirmDialog({ title: `${p.name || 'Spieler'} löschen?`, text: 'Alle Daten dieses Spielers werden auf diesem Gerät gelöscht.', ok: 'Löschen', danger: true })) { profiles.remove(p.id); render(); } } }, '✕') : null)))) : null,
-      h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '8px' }, onClick: async () => {
-        const name = prompt('Name des neuen Spielers:');
-        if (!name || !name.trim()) return;
-        if (profiles.isNew) profiles.init(cur.name);
-        profiles.add(name.trim());
-        location.reload();
-      } }, '+ Neuer Spieler auf diesem Gerät'));
+    const hintTxt = () => (store.settings.caller === 'own' ? 'Spricht nur, was du eingesprochen hast – fehlende Zahlen bleiben stumm. Aufnehmen: weiter unten.' : store.settings.caller === 'off' ? 'Keine Ansagen.' : 'Englische Ansage mit der Stimme des Geräts.');
+    const hint = h('small', {}, hintTxt());
+    return h('div', { class: 'card' }, h('h3', {}, 'Caller-Stimme'),
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Stimme', hint),
+        h('div', { class: 'cat-row' }, sel, h('button', { class: 'btn ghost small', onClick: () => caller.test() }, '▶ Test'))),
+      h('p', { class: 'muted small-text' }, 'Ansagen: „Game on!“ zum Start, Scores, „Game shot!“ beim Leg und „Game shot, and the match!“ am Ende.'));
   }
-
-  // ---- Anleitung: App auf den Homescreen ----
-  function installCard() {
-    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    const ua = navigator.userAgent;
-    const plat = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
-    let tab = plat;
-    const box = h('div', { class: 'inst-steps' });
-    const STEPS = {
-      ios: ['Öffne die App in <b>Safari</b> (in Chrome auf dem iPhone geht es auch über das Teilen-Symbol).', 'Tippe unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben).', 'Scrolle runter und wähle <b>„Zum Home-Bildschirm“</b>.', 'Name lassen oder ändern, dann oben rechts <b>„Hinzufügen“</b>.', 'Fertig – die App startet jetzt im Vollbild vom Homescreen und läuft auch offline.'],
-      android: ['Öffne die App in <b>Chrome</b>.', 'Tippe oben rechts auf die <b>drei Punkte ⋮</b>.', 'Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.', 'Mit <b>„Installieren“</b> bestätigen.', 'Fertig – das Icon liegt auf dem Startbildschirm, die App läuft im Vollbild und offline.'],
-      pc: ['Öffne die App in <b>Chrome</b> oder <b>Edge</b>.', 'Klicke rechts in der Adressleiste auf das <b>Installieren-Symbol</b> (Bildschirm mit Pfeil).', 'Alternativ: Menü <b>⋮</b> → <b>„App installieren“</b> (Edge: <b>„Apps“ → „Diese Website als App installieren“</b>).', 'Bestätigen – die App öffnet sich in einem eigenen Fenster und kann ans Startmenü/Dock geheftet werden.'],
-    };
+  function x01Card() {
+    const s = store.settings;
+    const fields = SETTINGS_SCHEMA.filter(f => f.section === 'x01' && f.key !== 'caller');
+    return h('div', { class: 'card' }, h('h3', {}, 'x01'), fields.map(f => fieldRow(f, s[f.key])));
+  }
+  // ---- Schnelltasten: 6 Felder, Wert per Ziffernblock ----
+  function shortcutsCard() {
+    const grid = h('div', { class: 'sc-grid' });
     const paint = () => {
-      tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-      box.replaceChildren(h('ol', {}, STEPS[tab].map(t => h('li', { html: t }))));
+      const list = store.settings.x01Shortcuts;
+      grid.replaceChildren(...Array.from({ length: 6 }, (_, i) => {
+        const v = list[i];
+        return h('button', { class: `sc-slot${v == null ? ' empty' : ''}`, onClick: async () => {
+          const r = await numpadDialog({ title: `Schnelltaste ${i + 1}`, sub: 'Score 0–180', value: v ?? '', max: 180 });
+          if (r === null) return;
+          const next = [...store.settings.x01Shortcuts];
+          if (r === '') next.splice(i, 1); else if (i < next.length) next[i] = r; else next.push(r);
+          update({ x01Shortcuts: next.length ? next : [...DEFAULT_SHORTCUTS] }); paint();
+        } }, v == null ? '+' : String(v));
+      }));
     };
-    const tabs = h('div', { class: 'seg inst-tabs' }, [['ios', 'iPhone / iPad'], ['android', 'Android'], ['pc', 'PC / Mac']].map(([k, l]) => h('button', { 'data-t': k, onClick: () => { tab = k; paint(); } }, l)));
     paint();
-    const bip = window.__installPrompt;
-    return h('div', { class: 'card inst-card' }, h('h3', {}, '📲 App auf den Homescreen'),
-      standalone ? h('p', { class: 'ok-line' }, '✓ Läuft bereits als App – alles richtig gemacht.') : h('p', { class: 'muted small-text' }, 'So wird aus der Webseite eine echte App: eigenes Icon, Vollbild, offline nutzbar.'),
-      bip && !standalone ? h('button', { class: 'btn primary', style: { width: '100%', marginBottom: '10px' }, onClick: async () => { bip.prompt(); await bip.userChoice.catch(() => {}); window.__installPrompt = null; render(); } }, 'Jetzt installieren') : null,
-      tabs, box);
+    return h('div', { class: 'card' }, h('h3', {}, 'Schnelltasten'),
+      h('p', { class: 'muted small-text' }, 'Bis zu 6 feste Scores im x01-Eingabefeld. Feld antippen und Zahl eintippen.'),
+      grid,
+      h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '10px' }, onClick: () => { update({ x01Shortcuts: [...DEFAULT_SHORTCUTS] }); paint(); } }, 'Standard: 41 · 45 · 58 · 59 · 60 · 100'));
   }
 
   function fieldRow(f, value) {
@@ -106,29 +124,6 @@ export function renderAdmin({ onBack }) {
     return h('div', { class: 'field' }, h('div', { class: 'f-label' }, f.label, f.hint ? h('small', {}, f.hint) : null), control);
   }
 
-  // ---- x01: Schnelltasten, Stimme, eigene Aufnahmen ----
-  function x01Extras() {
-    const s = store.settings;
-    const inp = h('input', { class: 'text-input small', value: s.x01Shortcuts.join(', '), inputmode: 'numeric', 'aria-label': 'Schnelltasten' });
-    inp.addEventListener('change', () => {
-      const list = inp.value.split(/[^\d]+/).map(Number).filter(v => v >= 0 && v <= 180 && Number.isInteger(v)).slice(0, 6);
-      update({ x01Shortcuts: list.length ? list : [...DEFAULT_SHORTCUTS] }); inp.value = store.settings.x01Shortcuts.join(', '); toast('Schnelltasten gespeichert');
-    });
-    const voiceSel = h('select', { class: 'text-input small' });
-    const fillVoices = () => {
-      const vs = englishVoices();
-      voiceSel.replaceChildren(h('option', { value: '' }, vs.length ? 'Automatisch (Englisch)' : 'Keine englische Stimme gefunden'),
-        ...vs.map(v => h('option', { value: v.voiceURI, selected: v.voiceURI === store.settings.callerVoice }, `${v.name} (${v.lang})`)));
-    };
-    fillVoices();
-    if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = fillVoices;
-    voiceSel.addEventListener('change', () => update({ callerVoice: voiceSel.value }));
-    return h('div', { class: 'stack', style: { gap: '10px', marginTop: '6px' } },
-      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schnelltasten', h('small', {}, 'Bis zu 6 Scores, mit Komma getrennt · Standard 41, 45, 58, 59, 60, 100')), inp),
-      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Stimme (Gerät)'),
-        h('div', { class: 'cat-row' }, voiceSel, h('button', { class: 'btn ghost small', onClick: () => caller.test() }, '▶ Test'))),
-      recordCard());
-  }
   function recordCard() {
     const list = h('div', { class: 'rec-list' });
     const have = new Set();
@@ -154,9 +149,9 @@ export function renderAdmin({ onBack }) {
     clipStore.keys().then(ks => { ks.forEach(k => have.add(k)); paint(); }).catch(paint);
     paint();
     const ok = !!(window.MediaRecorder && navigator.mediaDevices);
-    return h('details', { class: 'fold-inner' },
-      h('summary', {}, '🎙 Eigene Stimme einsprechen'),
-      h('p', { class: 'muted small-text' }, 'Sprich die Bausteine auf Englisch ein – der Caller setzt die Scores daraus zusammen (z. B. „one hundred“ + „and“ + „forty“). Fehlt ein Baustein, spricht die Gerätestimme. Caller oben auf „Eigene Stimme“ stellen.'),
+    return h('details', { class: 'card fold' },
+      h('summary', {}, h('span', {}, 'Eigene Stimme einsprechen'), h('span', { class: 'muted small-text' }, `${CLIP_LIST.length} Bausteine`)),
+      h('p', { class: 'muted small-text' }, 'Sprich die Bausteine auf Englisch ein – der Caller setzt die Scores daraus zusammen (z. B. „one hundred“ + „and“ + „forty“). Fehlt ein Baustein, bleibt diese Ansage stumm. Oben bei Stimme „Eigene Stimme“ wählen.'),
       ok ? list : h('p', { class: 'muted' }, 'Aufnehmen wird von diesem Browser nicht unterstützt.'));
   }
 
@@ -164,6 +159,7 @@ export function renderAdmin({ onBack }) {
   function designCard() {
     const cur = store.settings.theme;
     const DESIGNS = [
+      ['pro', 'Pro (Standard)', 'Kennzahlen, Kacheln, Tab-Leiste unten', 'icons/logo.webp'],
       ['leek', 'TheLeek', 'Klassische Kacheln, Lauch-Maskottchen', 'icons/mascot.webp'],
       ['diagonal', 'TheLeek Diagonal', 'Startseite mit schrägen Feldern', 'icons/thrower.webp'],
       ['clean', 'Clean List', 'Ruhige Liste – minimalistisch', 'icons/logo.webp'],
@@ -172,7 +168,7 @@ export function renderAdmin({ onBack }) {
       ['tsv', 'TSV', 'TSV 1913 Ettringen – Blau/Rot/Grün', 'icons/tsv.webp'],
     ];
     return h('details', { class: 'card fold' },
-      h('summary', {}, h('span', {}, '🎨 Designs'), h('span', { class: 'muted small-text' }, DESIGNS.find(d => d[0] === cur)?.[1] ?? '')),
+      h('summary', {}, h('span', {}, 'Design der Startseite'), h('span', { class: 'muted small-text' }, DESIGNS.find(d => d[0] === cur)?.[1] ?? '')),
       h('div', { class: 'design-grid' }, DESIGNS.map(([k, name, desc, img]) => h('button', { class: `design-opt d-${k}${k === cur ? ' on' : ''}`, onClick: () => { update({ theme: k }); applyTheme(k); render(); toast(`Design: ${name}`); } },
         h('span', { class: 'do-prev' }, h('img', { src: img, alt: '' })),
         h('b', {}, name), h('span', {}, desc)))));
@@ -207,7 +203,7 @@ export function renderAdmin({ onBack }) {
         h('button', { class: 'btn ghost small', onClick: () => { const d = defaultSettings(GAME_IDS); save({ categories: d.categories, gameCats: d.gameCats }); } }, 'Standard-Kategorien'));
     }
     paint();
-    return h('details', { class: 'card fold' }, h('summary', {}, h('span', {}, '🗂 Kategorien'), h('span', { class: 'muted small-text' }, `${s.categories.length} Kategorien`)), box);
+    return h('details', { class: 'card fold' }, h('summary', {}, h('span', {}, 'Kategorien'), h('span', { class: 'muted small-text' }, `${s.categories.length} Kategorien`)), box);
   }
 
   // ---- Leek'sches Programm: Auswahl & Reihenfolge ----
@@ -221,8 +217,8 @@ export function renderAdmin({ onBack }) {
         h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '10px' }, onClick: () => { update({ [key]: defaultSettings(GAME_IDS)[key] }); list.repaint(); } }, 'Standard-Reihenfolge'));
     };
     return h('div', { class: 'stack' },
-      one('leekOrder', '🥬 TheLeek Training', 'Haken = Spiel ist enthalten. Reihenfolge per Pfeil oder am Griff ziehen. Im Programm starten die Spiele direkt mit den Standardwerten.'),
-      one('leekXOrder', '🔥 TheLeek Training Extreme', 'Wie TheLeek, plus ATC Doppel, „Ich liebe meine Doppel“ (D20 · D10 · D5, 10 Runden) und 15 Runden 121 am Ende.'));
+      one('leekOrder', 'TheLeek WarmUp', 'Haken = Spiel ist enthalten. Reihenfolge per Pfeil oder am Griff ziehen. Im Programm starten die Spiele direkt mit den Standardwerten.'),
+      null);
   }
 
   // ---- Statistik: Export & Reset ----
@@ -242,10 +238,63 @@ export function renderAdmin({ onBack }) {
   }
 
   render();
-  return h('section', { class: 'screen' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', onBack), h('h2', {}, 'Einstellungen', h('span', { class: 'sub' }, 'Admin-Bereich'))),
-    body);
+  return h('section', { class: 'screen adm' },
+    embedded ? null : h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', onBack), h('h2', {}, 'Einstellungen')),
+    tabs, body);
 }
+
+// ---- Spieler: Name & Benutzer wechseln (unter „Mehr“) ----
+export function profileCard(onChange = () => {}) {
+  const cur = profiles.current;
+  const inp = h('input', { class: 'text-input', value: cur.name, placeholder: 'Dein Name', maxlength: 24, 'aria-label': 'Dein Name' });
+  inp.addEventListener('change', () => {
+    const name = inp.value.trim();
+    if (profiles.isNew) profiles.init(name); else profiles.rename(cur.id, name);
+    store.saveSettings({ ...store.settings, vsNames: [name, store.settings.vsNames?.[1] || ''] });
+    toast('Name gespeichert');
+  });
+  const others = profiles.list.filter(p => p.id !== cur.id);
+  const sw = id => { profiles.switchTo(id); location.reload(); };
+  return h('div', { class: 'card' }, h('h3', {}, 'Profil'),
+    h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dein Name', h('small', {}, 'Für Begrüßung, x01, Cricket und Statistiken')), inp),
+    others.length ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Benutzer wechseln', h('small', {}, 'Jeder Spieler hat eigene Statistiken und Einstellungen')),
+      h('div', { class: 'prof-list' }, others.map(p => h('div', { class: 'prof' },
+        h('button', { class: 'btn ghost small', onClick: () => sw(p.id) }, p.name || 'Ohne Name'),
+        p.id !== 'main' ? h('button', { class: 'icon-btn', 'aria-label': 'Spieler löschen', title: 'Spieler löschen', onClick: async () => { if (await confirmDialog({ title: `${p.name || 'Spieler'} löschen?`, text: 'Alle Daten dieses Spielers werden auf diesem Gerät gelöscht.', ok: 'Löschen', danger: true })) { profiles.remove(p.id); onChange(); } } }, '✕') : null)))) : null,
+    h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '8px' }, onClick: () => {
+      const name = prompt('Name des neuen Spielers:');
+      if (!name || !name.trim()) return;
+      if (profiles.isNew) profiles.init(cur.name);
+      profiles.add(name.trim());
+      location.reload();
+    } }, '+ Neuer Spieler auf diesem Gerät'));
+}
+
+// ---- Anleitung: App auf den Homescreen ----
+export function installCard(onChange = () => {}) {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ua = navigator.userAgent;
+  const plat = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
+  let tab = plat;
+  const box = h('div', { class: 'inst-steps' });
+  const STEPS = {
+    ios: ['Öffne die App in <b>Safari</b> (in Chrome auf dem iPhone geht es auch über das Teilen-Symbol).', 'Tippe unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben).', 'Scrolle runter und wähle <b>„Zum Home-Bildschirm“</b>.', 'Name lassen oder ändern, dann oben rechts <b>„Hinzufügen“</b>.', 'Fertig – die App startet jetzt im Vollbild vom Homescreen und läuft auch offline.'],
+    android: ['Öffne die App in <b>Chrome</b>.', 'Tippe oben rechts auf die <b>drei Punkte ⋮</b>.', 'Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.', 'Mit <b>„Installieren“</b> bestätigen.', 'Fertig – das Icon liegt auf dem Startbildschirm, die App läuft im Vollbild und offline.'],
+    pc: ['Öffne die App in <b>Chrome</b> oder <b>Edge</b>.', 'Klicke rechts in der Adressleiste auf das <b>Installieren-Symbol</b> (Bildschirm mit Pfeil).', 'Alternativ: Menü <b>⋮</b> → <b>„App installieren“</b> (Edge: <b>„Apps“ → „Diese Website als App installieren“</b>).', 'Bestätigen – die App öffnet sich in einem eigenen Fenster und kann ans Startmenü/Dock geheftet werden.'],
+  };
+  const paint = () => {
+    tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    box.replaceChildren(h('ol', {}, STEPS[tab].map(t => h('li', { html: t }))));
+  };
+  const tabs = h('div', { class: 'seg inst-tabs' }, [['ios', 'iPhone / iPad'], ['android', 'Android'], ['pc', 'PC / Mac']].map(([k, l]) => h('button', { 'data-t': k, onClick: () => { tab = k; paint(); } }, l)));
+  paint();
+  const bip = window.__installPrompt;
+  return h('div', { class: 'card inst-card' }, h('h3', {}, 'App auf den Homescreen'),
+    standalone ? h('p', { class: 'ok-line' }, '✓ Läuft bereits als App – alles richtig gemacht.') : h('p', { class: 'muted small-text' }, 'So wird aus der Webseite eine echte App: eigenes Icon, Vollbild, offline nutzbar.'),
+    bip && !standalone ? h('button', { class: 'btn primary', style: { width: '100%', marginBottom: '10px' }, onClick: async () => { bip.prompt(); await bip.userChoice.catch(() => {}); window.__installPrompt = null; onChange(); } }, 'Jetzt installieren') : null,
+    tabs, box);
+}
+
 
 
 const stamp = () => new Date().toISOString().slice(0, 10);

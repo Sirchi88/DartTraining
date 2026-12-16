@@ -149,7 +149,7 @@ export default {
 
     function winner() {
       phase = 'result';
-      resume.clear();
+      resume.clear('hilo');
       const w = alive()[0];
       const run = { id: uid(), date: Date.now(), players: st.players.map(x => x.name), winner: w?.name, rounds: st.round, turns: st.log.length, durationMs: Date.now() - startedAt };
       store.log('hiloGames', run);

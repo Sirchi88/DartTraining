@@ -1,19 +1,19 @@
 // Spiel-Kategorien: Namen und Zuordnung sind im Admin-Bereich einstellbar.
-import { h } from './ui.js';
+import { h, glyphNode, ICONS, onLongPress } from './ui.js';
 
 export const DEFAULT_CATS = [
   { id: 'warm', name: 'Warm-up' },
-  { id: 'praez', name: 'Präzision' },
-  { id: 'finish', name: 'Finish' },
-  { id: 'fun', name: 'Challenge & Mehrspieler' },
+  { id: 'score', name: 'Scoring & Triple' },
+  { id: 'dbl', name: 'Doppel & Bull' },
+  { id: 'finish', name: 'Checkout' },
+  { id: 'match', name: 'Match & Druck' },
 ];
 export const DEFAULT_GAME_CATS = {
-  warmup: 'warm', switch: 'warm', sequence: 'warm',
-  atcSingle: 'praez', atcDouble: 'praez', atcTriple: 'praez', doubles: 'praez',
-  checkouts: 'finish', l121: 'finish', drill: 'finish',
-  survival: 'fun', hilo: 'fun', l170: 'finish', x01: 'fun',
-  scoring: 'praez', d27: 'finish', setup: 'finish', leave: 'finish',
-  cricket: 'fun', pressure: 'finish', catch40: 'finish', hundred: 'praez', lucky: 'praez', bullhunter: 'praez', ratingtest: 'fun',
+  warmup: 'warm', atcSingle: 'warm', sequence: 'warm',
+  scoring: 'score', hundred: 'score', switch: 'score', atcTriple: 'score', lucky: 'score',
+  d27: 'dbl', doubles: 'dbl', atcDouble: 'dbl', bullhunter: 'dbl',
+  checkouts: 'finish', catch40: 'finish', l121: 'finish', l170: 'finish', setup: 'finish', drill: 'finish', leave: 'finish',
+  pressure: 'match', x01: 'match', cricket: 'match', survival: 'match', hilo: 'match', ratingtest: 'match',
 };
 
 // Gruppiertes Kachel-Raster: items = [{ id, cat?, ... }], tile(item) → Element
@@ -31,6 +31,43 @@ export function groupedGrid(items, tile, cats, catOf) {
   return wrap;
 }
 
-export const sortCats = cats => [...cats].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+// Reihenfolge wie angelegt (Standard: vom Einspielen bis zum Match)
+export const sortCats = cats => [...cats];
 export const gameCatOf = settings => g => settings.gameCats?.[g.id] ?? DEFAULT_GAME_CATS[g.id] ?? settings.categories?.[0]?.id;
 export const summaryOf = g => (g.info?.lines?.slice(0, 2).join(' ') || g.short || g.tile || '');
+
+// Einheitliche Spieleliste (Einzeltraining, Plan-Auswahl, Wochenplan, Versus)
+// items: [{ id, glyph, name, tile|desc }] · mark(item) → null (nicht wählbar) | false (abgewählt) | true/String (ausgewählt, ggf. Nummer)
+// Lange drücken → onInfo(item)
+export function gameList({ items, cats, catOf, onPick, mark = null, onInfo = null, filter = 'all' }) {
+  const wrap = h('div', { class: 'sg-list' });
+  const groups = [...sortCats(cats), { id: '__rest', name: 'Weitere' }];
+  const known = new Set(cats.map(c => c.id));
+  for (const c of groups) {
+    if (filter !== 'all' && c.id !== filter) continue;
+    const list = items.filter(it => (c.id === '__rest' ? !known.has(catOf(it)) : catOf(it) === c.id));
+    if (!list.length) continue;
+    wrap.append(h('div', { class: 'sg-group' },
+      h('div', { class: 'sg-head' }, c.name, h('span', {}, list.length)),
+      list.map(it => gameRow(it, { onPick, mark, onInfo }))));
+  }
+  return wrap;
+}
+export function gameRow(it, { onPick, mark = null, onInfo = null }) {
+  const m = mark ? mark(it) : null;
+  const g = String(it.glyph ?? '');
+  const sel = m != null && m !== false;
+  const row = h('button', { class: `sg-row${m != null ? ' pickable' : ''}${sel ? ' on' : ''}`, onClick: () => onPick(it), 'aria-pressed': m != null ? String(sel) : null },
+    glyphNode(g, `sg-ic${g.startsWith('@') ? ' ic' : g.length > 2 ? ' mid' : ''}`),
+    h('span', { class: 'sg-txt' }, h('b', {}, it.name, it.saved ? h('em', { class: 'sg-saved' }, 'Spielstand') : null), h('small', {}, it.tile || it.desc || it.short || '')),
+    m != null
+      ? h('span', { class: 'sg-check' }, sel ? (typeof m === 'string' ? h('b', {}, m) : h('span', { html: ICONS.check })) : null)
+      : h('span', { class: 'sg-chev', html: ICONS.back }));
+  if (onInfo) onLongPress(row, () => onInfo(it));
+  return row;
+}
+// Kategorie-Chips über der Liste
+export function catChips(cats, value, onChange) {
+  return h('div', { class: 'sg-chips' },
+    [{ id: 'all', name: 'Alle' }, ...cats].map(c => h('button', { class: `chip-btn${value === c.id ? ' on' : ''}`, onClick: () => onChange(c.id) }, c.name)));
+}

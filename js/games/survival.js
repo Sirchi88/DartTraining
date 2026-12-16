@@ -206,7 +206,7 @@ export default {
     function gameOver() {
       if (phase !== 'play') return;
       phase = 'result';
-      resume.clear();
+      resume.clear('survival');
       const prev = runsOf(diff).at(-1);
       const best = bestOf(diff);
       const total = st.ok + st.fail;

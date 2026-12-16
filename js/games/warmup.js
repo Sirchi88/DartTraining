@@ -10,7 +10,7 @@ export default timedGame({
   title: 'Warm-up',
   renderHint: () => h('p', { class: 'hint' }, 'Langsam werfen, ', h('strong', {}, 'ohne Ziel'), ' – einfach locker werden.'),
   info: {
-    lines: ['Freies Werfen ohne Vorgaben – irgendwo auf die Scheibe.', 'Langsam, locker, Arm aufwärmen.', 'Nur ein Timer (1–4 Min, im TheLeek Programm 3 Min), Pause jederzeit möglich.'],
+    lines: ['Freies Werfen ohne Vorgaben – irgendwo auf die Scheibe.', 'Langsam, locker, Arm aufwärmen.', 'Nur ein Timer (1–4 Min, im TheLeek WarmUp 3 Min), Pause jederzeit möglich.'],
     steps: [
       { cap: 'Einfach locker werfen …', darts: [['S5', true], ['S20', true], ['S1', true]] },
       { cap: '… ohne Ziel und ohne Druck', darts: [['S12', true], ['S18', true], ['T20', true]] },

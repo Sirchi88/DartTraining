@@ -88,10 +88,20 @@ export const store = {
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-// Laufendes Spiel sichern (z. B. Versus über Nacht) – eigener Speicherplatz, wird bei jedem Zug überschrieben
+// Spielstand-Archiv: pro Modus genau EIN gespeichertes Spiel (Slot = Spiel-ID bzw. „versus“)
 const RESUME_KEY = `leek-darttraining-resume${profiles.suffix}`;
+const slotOf = o => (o?.type === 'versus' ? 'versus' : o?.gameId);
+function readSlots() {
+  let raw = null;
+  try { raw = JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch { raw = null; }
+  if (!raw) return {};
+  if (raw.v === 2 && raw.slots) return raw.slots;
+  return slotOf(raw) ? { [slotOf(raw)]: raw } : {}; // altes Format: ein einzelnes Spiel
+}
+const writeSlots = slots => { try { localStorage.setItem(RESUME_KEY, JSON.stringify({ v: 2, slots })); } catch { /* voll */ } };
 export const resume = {
-  save(obj) { try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...obj, savedAt: Date.now() })); } catch { /* voll */ } },
-  get() { try { return JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch { return null; } },
-  clear() { try { localStorage.removeItem(RESUME_KEY); } catch { /* egal */ } },
+  save(obj) { const slots = readSlots(); const k = slotOf(obj); if (!k) return; slots[k] = { ...obj, savedAt: Date.now() }; writeSlots(slots); },
+  get(slot) { const slots = readSlots(); return slot ? slots[slot] || null : null; },
+  all() { return Object.values(readSlots()).sort((a, b) => b.savedAt - a.savedAt); },
+  clear(slot) { const slots = readSlots(); if (!slot) return; delete slots[slot]; writeSlots(slots); },
 };
