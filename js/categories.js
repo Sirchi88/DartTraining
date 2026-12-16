@@ -19,7 +19,7 @@ export const DEFAULT_GAME_CATS = {
 export function groupedGrid(items, tile, cats, catOf) {
   const wrap = h('div', { class: 'cat-groups' });
   const used = new Set();
-  for (const c of cats) {
+  for (const c of sortCats(cats)) {
     const list = items.filter(it => catOf(it) === c.id);
     if (!list.length) continue;
     list.forEach(it => used.add(it.id));
@@ -30,5 +30,6 @@ export function groupedGrid(items, tile, cats, catOf) {
   return wrap;
 }
 
+export const sortCats = cats => [...cats].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 export const gameCatOf = settings => g => settings.gameCats?.[g.id] ?? DEFAULT_GAME_CATS[g.id] ?? settings.categories?.[0]?.id;
 export const summaryOf = g => (g.info?.lines?.slice(0, 2).join(' ') || g.short || g.tile || '');

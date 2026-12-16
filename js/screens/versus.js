@@ -4,7 +4,7 @@ import { sound } from '../sound.js';
 import { store, uid, resume } from '../store.js';
 import { createBoard, pathKeys } from '../board.js';
 import { atcTargets, ATC_VARIANTS } from '../games/atc.js';
-import { create121, VARIANTS_121, buttons121, lifeHearts, sound121 } from '../games/l121.js';
+import { create121, VARIANTS_121, buttons121, lifeHearts, sound121, path121 } from '../games/l121.js';
 import { checkoutPath, checkablePool, BOGEYS } from '../checkouts.js';
 import { showInfo } from '../info.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from '../x01.js';
@@ -37,11 +37,11 @@ export const CHARACTERS = [
 
 const DUELS = [
   { id: 'x01', glyph: '501', name: 'x01', desc: '301/501/701 – Legs, Sets, Double-In/Out, Ausbullen.', kind: 'x01' },
-  ...Object.entries(ATC_VARIANTS).map(([v, V]) => ({ id: `atc${v}`, glyph: v === 'S' ? '1→20' : v, name: `ATC ${V.label}`, desc: `Wer ist zuerst durch? ${V.show(1)}–${V.show(20)} + Bull.`, kind: 'atc', v })),
+  ...Object.entries(ATC_VARIANTS).map(([v, V]) => ({ id: `atc${v}`, glyph: v === 'S' ? '@clockRun' : v, name: `ATC ${V.label}`, desc: `Wer ist zuerst durch? ${V.show(1)}–${V.show(20)} + Bull.`, kind: 'atc', v })),
   { id: 'l121classic', glyph: '121', name: '121 Klassisch', desc: 'Höchste Zahl gewinnt.', kind: 'l121', v: 'classic' },
-  { id: 'l121leek', glyph: '🔒', name: '121 Leek', desc: 'Mit Einloggen nach 3 Darts.', kind: 'l121', v: 'leek' },
-  { id: 'l121grob', glyph: '💚', name: '121 GROB Boys', desc: 'Mit Leben sammeln.', kind: 'l121', v: 'grob' },
-  { id: 'co', glyph: '✓', name: 'Random Checkouts', desc: 'Gleiche Zahl – wer zuerst X Checks hat.', kind: 'co' },
+  { id: 'l121leek', glyph: '@lock', name: '121 Leek', desc: 'Mit Einloggen nach 3 Darts.', kind: 'l121', v: 'leek' },
+  { id: 'l121grob', glyph: '@pulse', name: '121 GROB Boys', desc: 'Mit Leben sammeln.', kind: 'l121', v: 'grob' },
+  { id: 'co', glyph: '@checkTarget', name: 'Random Checkouts', desc: 'Gleiche Zahl – wer zuerst X Checks hat.', kind: 'co' },
 ];
 
 const DUEL_INFO = {
@@ -249,7 +249,7 @@ export function versusFlow(app) {
       const f = frame(duel, h('div', { class: 'game fit-screen' },
         h('div', { class: 'stage s121 vs121' },
           h('div', { class: 'big n121' }, g.n),
-          h('div', { class: 'path' }, checkoutPath(g.n)),
+          h('div', { class: 'path' }, path121(g.n)),
           h('div', { class: `flash ${msg ? '' : 'empty'}` }, msg ? heartText(msg) : '\u00a0')),
         h('div', { class: 'controls' },
           buttons121(duel.v, attempt, grobMax),

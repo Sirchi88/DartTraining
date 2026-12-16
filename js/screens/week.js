@@ -25,7 +25,7 @@ export const FOCUS = {
     ['checkouts', { coMode: 'count', coCount: 10, coMin: 2, coMax: 40, coShowPath: true }],
     ['drill', { drillMin: 5 }],
   ] },
-  knowledge: { name: 'Spielwissen', glyph: '🧠', desc: 'Übergänge in den Finish-Bereich: Stellen, Bogeys vermeiden, Wege kennen.', pool: [
+  knowledge: { name: 'Spielwissen', glyph: '@bulb', desc: 'Übergänge in den Finish-Bereich: Stellen, Bogeys vermeiden, Wege kennen.', pool: [
     ['leave', { lvCount: 10 }],
     ['setup', { suRange: 'mid', suRounds: 10 }],
     ['checkouts', { coMode: 'count', coCount: 10, coMin: 41, coMax: 110, coShowPath: true }],
@@ -33,7 +33,7 @@ export const FOCUS = {
     ['l170', {}],
   ] },
 };
-const MIXED = { name: 'Gemischt', glyph: '⚖', desc: 'Abwechselnd Scoring-, Doppel- und Wissens-Tage.' };
+const MIXED = { name: 'Gemischt', glyph: '@mix', desc: 'Abwechselnd Scoring-, Doppel- und Wissens-Tage.' };
 export const DURATIONS = { short: ['Kurz', '~15′', 2, 2], mid: ['Mittel', '~25′', 3, 3], long: ['Lang', '~40′', 4, 3] };
 // Trainingstage pro Anzahl (0 = Montag)
 const DAY_SLOTS = { 1: [2], 2: [1, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5], 7: [0, 1, 2, 3, 4, 5, 6] };
@@ -135,7 +135,7 @@ export function weekTab(app, refresh) {
   const others = s.weekPlans.filter(w => w.id !== s.weekActive);
   if (others.length) {
     out.push(h('div', { class: 'cat-head' }, 'Weitere Wochenpläne'),
-      h('div', { class: 'tile-grid' }, others.map(w => gameTile({ glyph: '🗓', title: w.name, desc: `${plannedDays(w).length} Trainingstage · antippen zum Aktivieren`, onClick: () => { store.saveSettings({ ...store.settings, weekActive: w.id }); toast(`„${w.name}“ aktiv ✓`); refresh(); } }))));
+      h('div', { class: 'tile-grid' }, others.map(w => gameTile({ glyph: '@calendar', title: w.name, desc: `${plannedDays(w).length} Trainingstage · antippen zum Aktivieren`, onClick: () => { store.saveSettings({ ...store.settings, weekActive: w.id }); toast(`„${w.name}“ aktiv ✓`); refresh(); } }))));
   }
   out.push(h('div', { class: 'cat-head' }, 'Neuer Wochenplan'),
     h('div', { class: 'tile-grid' },
@@ -219,9 +219,9 @@ function chooser(app, i, plan, pick, back) {
       h('div', { class: 'cat-head' }, 'Feste Programme'),
       h('div', { class: 'tile-grid' }, (app.fixedPrograms?.() || []).map(fp => gameTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, onClick: () => fromPlan(fp.name, fp.games(), fp.params()) }))),
       s.plans.length ? h('div', { class: 'cat-head' }, 'Eigene Tagespläne') : null,
-      s.plans.length ? h('div', { class: 'tile-grid' }, s.plans.map(p => gameTile({ glyph: '📋', title: p.name, desc: `${p.games.length} Spiele`, onClick: () => fromPlan(p.name, p.games, p.params) }))) : null,
+      s.plans.length ? h('div', { class: 'tile-grid' }, s.plans.map(p => gameTile({ glyph: '@list', title: p.name, desc: `${p.games.length} Spiele`, onClick: () => fromPlan(p.name, p.games, p.params) }))) : null,
       h('div', { class: 'cat-head' }, 'Selbst zusammenstellen'),
-      h('div', { class: 'tile-grid' }, gameTile({ glyph: '✚', title: 'Spiele auswählen', desc: 'Beliebige Spiele für diesen Tag.', onClick: () => gamePicker(app, i, fromPlan, () => chooser(app, i, plan, pick, back)) })))),
+      h('div', { class: 'tile-grid' }, gameTile({ glyph: '@plus', title: 'Spiele auswählen', desc: 'Beliebige Spiele für diesen Tag.', onClick: () => gamePicker(app, i, fromPlan, () => chooser(app, i, plan, pick, back)) })))),
   { back });
 }
 

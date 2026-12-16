@@ -15,12 +15,15 @@ export const VARIANTS_121 = {
 export const grobLives = (darts, max = 9) => Math.max(0, (max - darts) / 3);
 export const grobDesc = (max = 9) => `Mit Leben, ${max} Darts pro Zahl: ${Array.from({ length: max / 3 - 1 }, (_, i) => `${(i + 1) * 3} Darts = +${grobLives((i + 1) * 3, max)} Leben`).join(', ')}, ${max} Darts = nur weiter. Nicht geschafft = −1 Leben, ohne Leben zurück auf 121.`;
 
-export const next121 = n => { let x = n + 1; while (BOGEYS.has(x)) x++; return x > 170 ? null : x; };
+// Alle Zahlen zählen mit – auch Bogeys (mit 9 Darts trotzdem checkbar)
+export const next121 = n => (n + 1 > 170 ? null : n + 1);
+export const isBogey = n => BOGEYS.has(n);
+// Weg-Anzeige: bei Bogeys einen Stell-Vorschlag zeigen
+export const path121 = n => BOGEYS.has(n) ? `T20 → ${n - 60}` : checkoutPath(n);
 
 // Reine Spiellogik (auch für Versus). darts = 3 | 6 | 9 (gecheckt) oder 0 (nicht gecheckt).
 const nextFrom = (n, dir, start) => {
-  let x = n + dir;
-  while (BOGEYS.has(x)) x += dir;
+  const x = n + dir;
   return x > 170 || x < 2 ? null : x;
 };
 export function create121(variant, { maxDarts = 9, start = 121, dir = 1 } = {}) {
@@ -70,7 +73,7 @@ export function buttons121(variant, onAttempt, maxDarts = 9) {
   return h('div', { class: `grid121${max === 12 ? ' g12' : ''}` },
     ...Array.from({ length: max / 3 }, (_, i) => okBtn((i + 1) * 3)),
     fastTap(h('button', { 'data-key': 'Space', class: 'btn fail c121', 'data-snd': 'none' },
-      h('span', { class: 'dn-top' }, 'nicht'), h('b', { class: 'dn dn-fail' }, 'gecheckt'), h('small', { class: 'btn-sub dn-reward' }, variant === 'grob' ? heartText('−1 ♥') : 'zurück')), () => onAttempt(0)));
+      h('span', { class: 'dn-top' }, '✕ nicht'), h('b', { class: 'dn dn-fail' }, 'gecheckt'), h('small', { class: 'btn-sub dn-reward' }, variant === 'grob' ? heartText('−1 ♥') : 'zurück')), () => onAttempt(0)));
 }
 
 export function lifeHearts(n) {
@@ -104,7 +107,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
     let variant = ctx.settings.l121Variant;
     let grobMax = ctx.settings.l121GrobDarts ?? 9;
     const maxRounds = ctx.leek ? (ctx.settings.l121Rounds || 0) : 0;
-    let game, startedAt, phase = 'setup', flash = '';
+    let game, startedAt, phase = 'setup', flash = '', flashBad = false;
 
     function setup() {
       phase = 'setup';
@@ -136,6 +139,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
     function act(darts) {
       const ev = game.attempt(darts);
       sound121(ev);
+      flashBad = !ev.ok;
       flash = ev.locked ? `🔒 ${ev.locked} eingeloggt` : ev.lives ? `+${ev.lives} ♥` : ev.lap ? `Durch! Neue Runde ab ${S}`
         : ev.ok ? 'Sauber – weiter!' : ev.lifeLost ? '−1 ♥' : `Zurück auf ${ev.fallback}`;
       if (maxRounds && game.st.attempts >= maxRounds) return finish();
@@ -146,15 +150,15 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
       const st = game.st;
       root.replaceChildren(h('div', { class: 'game fit-screen' },
         h('div', { class: 'stage s121' },
-          h('div', { class: 'info121' },
-            h('div', { class: 'i-item small' }, h('span', {}, 'Variante'), h('b', {}, VARIANTS_121[variant].label, variant === 'grob' ? ` (${grobMax})` : '')),
+          variant === 'classic' ? h('div', { class: 'mini121' }, maxRounds ? `Runde ${Math.min(st.attempts + 1, maxRounds)}/${maxRounds}` : `Bestes ${st.highest || '–'}`) : h('div', { class: 'info121' },
             variant === 'grob' ? h('div', { class: 'i-item main' }, h('span', {}, 'Leben'), h('b', {}, lifeHearts(st.lives), h('em', {}, st.lives)))
               : variant === 'leek' ? h('div', { class: 'i-item main' }, h('span', {}, 'Eingeloggt'), h('b', {}, `🔒 ${st.base}`))
               : null,
             h('div', { class: 'i-item small' }, h('span', {}, maxRounds ? 'Runde' : 'Bestes'), h('b', {}, maxRounds ? `${Math.min(st.attempts + 1, maxRounds)}/${maxRounds}` : st.highest || '–'))),
-          h('div', { class: 'big n121' }, st.n),
-          h('div', { class: 'path' }, checkoutPath(st.n)),
-          h('div', { class: `flash ${flash ? '' : 'empty'}` }, flash ? heartText(flash) : '\u00a0')),
+          isBogey(st.n) ? h('div', { class: 'bogey-tag' }, 'Bogey · nicht mit 3 Darts') : null,
+          h('div', { class: `big n121${isBogey(st.n) ? ' bogey' : ''}` }, st.n),
+          h('div', { class: 'path' }, path121(st.n)),
+          h('div', { class: `flash ${flash ? '' : 'empty'}${flashBad && flash ? ' bad' : ''}` }, flash ? heartText(flash) : '\u00a0')),
         h('div', { class: 'controls' },
           buttons121(variant, act, grobMax),
           h('div', { class: 'btn-row' },

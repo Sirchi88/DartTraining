@@ -22,23 +22,23 @@ export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchG
 
 // Kachel-Grafik + minimale Erklärung
 const META = {
-  warmup: ['🔥', 'Locker einwerfen – nur ein Timer.'],
+  warmup: ['@flame', 'Locker einwerfen – nur ein Timer.'],
   sequence: ['20', 'Je 12 Treffer: 20, 19, 18, 17, Bull.'],
-  atcSingle: ['1→20', '1 bis 20 + Bull, Fehlwürfe zählen.'],
+  atcSingle: ['@clockRun', '1 bis 20 + Bull, Fehlwürfe zählen.'],
   atcDouble: ['D', 'D1 bis D20 + Bull.'],
   atcTriple: ['T', 'T1 bis T20 + Bull.'],
-  switch: ['⇄', '1. Dart 20, Dart 2 + 3 auf 19.'],
-  checkouts: ['✓', 'Zufällige Restzahl, 3 Darts.'],
-  doubles: ['D♥', 'Doppel-Reihen, jeden Treffer zählen.'],
+  switch: ['@swap', '1. Dart 20, Dart 2 + 3 auf 19.'],
+  checkouts: ['@checkTarget', 'Zufällige Restzahl, 3 Darts.'],
+  doubles: ['@heart', 'Doppel-Reihen, jeden Treffer zählen.'],
   l121: ['121', '9 Darts pro Zahl – wie hoch kommst du?'],
-  drill: ['🔧', 'Deine Schwächen gezielt üben.'],
-  survival: ['💚', 'Endlos mit Leben – Rekord jagen.'],
-  hilo: ['↕', '2–8 Spieler: höher oder tiefer – sonst raus.'],
+  drill: ['@wrench', 'Deine Schwächen gezielt üben.'],
+  survival: ['@pulse', 'Endlos mit Leben – Rekord jagen.'],
+  hilo: ['@updown', '2–8 Spieler: höher oder tiefer – sonst raus.'],
   l170: ['170', 'Von 170 abwärts – 9 Darts pro Zahl.'],
   scoring: ['Ø', 'Aufnahmen auf T20/T19 – Average zählt.'],
   d27: ['27', 'D1–D20: Treffer bringen, Nullen kosten.'],
-  setup: ['↘', 'Rest stellen, kein Bogey, dann checken.'],
-  leave: ['🧠', 'Spielwissen: Stellen, Bogeys, Finish-Darts.'],
+  setup: ['@stepDown', 'Rest stellen, kein Bogey, dann checken.'],
+  leave: ['@bulb', 'Spielwissen: Stellen, Bogeys, Finish-Darts.'],
   x01: ['501', '301/501/701 – allein oder gegen den Computer.'],
 };
 for (const g of GAMES) if (META[g.id]) { g.glyph = META[g.id][0]; g.tile = META[g.id][1]; }

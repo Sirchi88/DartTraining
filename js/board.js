@@ -5,6 +5,8 @@ const NS = 'http://www.w3.org/2000/svg';
 export const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 // Radien relativ zu Doppel-außen = 100 (offizielle Maße)
 const STD = { be: 3.7, bull: 9.4, tIn: 58.2, tOut: 62.9, dIn: 95.3, dOut: 100, num: 112 };
+// Spiel-Board: Doppel/Triple leicht breiter, Proportionen bleiben wie echt
+export const MID = { be: 4.2, bull: 10, tIn: 56.8, tOut: 63.4, dIn: 93.4, dOut: 100, num: 112 };
 // Lern-Board: Triple- und Double-Ring deutlich breiter (leichter antippbar)
 export const WIDE = { be: 5.2, bull: 12.5, tIn: 52, tOut: 63.5, dIn: 86, dOut: 100, num: 112 };
 
@@ -16,8 +18,8 @@ function sector(r1, r2, a1, a2) {
   return `M${x1.toFixed(2)},${y1.toFixed(2)} A${r2},${r2} 0 0 1 ${x2.toFixed(2)},${y2.toFixed(2)} L${x3.toFixed(2)},${y3.toFixed(2)} A${r1},${r1} 0 0 0 ${x4.toFixed(2)},${y4.toFixed(2)}Z`;
 }
 
-export function createBoard({ numbers = true, className = '', wide = false } = {}) {
-  const R = wide ? WIDE : STD;
+export function createBoard({ numbers = true, className = '', wide = false, mid = false } = {}) {
+  const R = wide ? WIDE : mid ? MID : STD;
   const svg = el('svg', { viewBox: '-122 -122 244 244', class: `board ${className}`, role: 'img', 'aria-label': 'Dartscheibe' });
   svg.append(el('circle', { r: 121, class: 'b-rim' }));
   const parts = {};
@@ -80,10 +82,10 @@ export function createBoard({ numbers = true, className = '', wide = false } = {
       const n = Number(k.match(/\d+/)?.[0]);
       const idx = ORDER.indexOf(n);
       if (k === '50' || k === 'BULL' || k === 'Bull') r = 1.5;
-      else if (k === '25') r = 6.5;
+      else if (k === '25') r = (R.be + R.bull) / 2;
       else if (idx >= 0) {
         ang = idx * 18 + (Math.random() * 8 - 4);
-        r = k.startsWith('D') ? 97.6 : k.startsWith('T') ? 60.5 : (Math.random() < .5 ? 40 : 80);
+        r = k.startsWith('D') ? (R.dIn + R.dOut) / 2 : k.startsWith('T') ? (R.tIn + R.tOut) / 2 : (Math.random() < .5 ? (R.bull + R.tIn) / 2 : (R.tOut + R.dIn) / 2);
       }
       if (!ok) { r = 108; }
       const [x, y] = pt(r, ang);

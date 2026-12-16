@@ -1,4 +1,4 @@
-import { h, iconBtn, ICONS, confirmDialog, toast, gameTile } from './ui.js';
+import { h, iconBtn, ICONS, confirmDialog, toast, gameTile, glyphNode } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
 import { wakeLock } from './wakelock.js';
@@ -11,7 +11,7 @@ import { renderSummary, readiness } from './screens/summary.js';
 import { versusFlow } from './screens/versus.js';
 import { customFlow, programPreview } from './screens/custom.js';
 import { learnFlow } from './screens/learn.js';
-import { groupedGrid, gameCatOf, summaryOf } from './categories.js';
+import { gameCatOf, sortCats } from './categories.js';
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 
@@ -31,6 +31,7 @@ let session = null;          // laufende Trainings-Session
 
 function show(screenEl, { back = null } = {}) {
   cleanup?.(); cleanup = null; keyHandler = null;
+  document.querySelectorAll('.prog-tl').forEach(e => e.remove());
   backAction = back;
   app.replaceChildren(screenEl);
   app.scrollTop = 0;
@@ -230,8 +231,8 @@ function fitText(el, max) {
 
 // Feste Programme: TheLeek und TheLeek Extreme (Reihenfolge jeweils im Admin änderbar)
 const FIXED = {
-  leek: { name: 'TheLeek Training', key: 'leekOrder', glyph: '🥬', desc: 'Das Standard-Programm zum Einspielen.' },
-  leekX: { name: 'TheLeek Training Extreme', key: 'leekXOrder', glyph: '🔥', desc: 'Mit ATC Doppel, Doppel-Runden und 15 Runden 121.' },
+  leek: { name: 'TheLeek Training', key: 'leekOrder', glyph: '@leaf', desc: 'Das Standard-Programm zum Einspielen.' },
+  leekX: { name: 'TheLeek Training Extreme', key: 'leekXOrder', glyph: '@flame', desc: 'Mit ATC Doppel, Doppel-Runden und 15 Runden 121.' },
 };
 function fixedPreview(kind, back = () => customFlow(appApi()).start()) {
   const F = FIXED[kind];
@@ -287,14 +288,62 @@ function startProgram(kind, queue, params = {}, name = '', meta = {}) {
 }
 
 // ---------------- Einzeltraining ----------------
+// Letztes Ergebnis je Spiel (aus den gespeicherten Sessions)
+function lastResults() {
+  const last = {};
+  for (const ses of store.sessions) for (const r of ses.results || []) if (!last[r.gameId] || r.at > last[r.gameId].at) last[r.gameId] = r;
+  return last;
+}
+const agoTxt = ts => {
+  const d = Math.floor((Date.now() - ts) / 86400000);
+  return d <= 0 ? 'heute' : d === 1 ? 'gestern' : d < 7 ? `vor ${d} Tagen` : new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+};
+let singlesFilter = { cat: 'all', q: '' };
 function goSingles() {
+  const s = store.settings;
+  const catOf = gameCatOf(s);
+  const last = lastResults();
+  const cats = sortCats(s.categories).filter(c => GAMES.some(g => catOf(g) === c.id));
+  const play = g => { newSession('single'); runGame(g.id); };
+  const lastVal = g => {
+    const r = last[g.id];
+    if (!r) return null;
+    try { return g.summary?.(r.data || {}, s)?.value ?? null; } catch { return null; }
+  };
+  const row = g => {
+    const v = lastVal(g);
+    return h('button', { class: 'sg-row', onClick: () => play(g), 'data-name': `${g.name} ${g.tile || ''}`.toLowerCase() },
+      glyphNode(g.glyph, `sg-ic${String(g.glyph).startsWith('@') ? ' ic' : String(g.glyph).length > 2 ? ' mid' : ''}`),
+      h('span', { class: 'sg-txt' }, h('b', {}, g.name), h('small', {}, g.tile || g.short || '')),
+      h('span', { class: 'sg-val' }, v ? [h('b', {}, String(v).replace(/^(Höchste|Weiteste): /, '')), h('small', {}, agoTxt(last[g.id].at))] : h('small', { class: 'new' }, 'neu')),
+      h('span', { class: 'sg-chev', html: ICONS.back }));
+  };
+  const list = h('div', { class: 'sg-list' });
+  const paint = () => {
+    const q = singlesFilter.q.trim().toLowerCase();
+    const groups = (singlesFilter.cat === 'all' ? cats : cats.filter(c => c.id === singlesFilter.cat)).map(c => {
+      const games = GAMES.filter(g => catOf(g) === c.id && (!q || `${g.name} ${g.tile || ''} ${c.name}`.toLowerCase().includes(q)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'de'));
+      return games.length ? h('div', { class: 'sg-group' }, h('div', { class: 'sg-head' }, c.name, h('span', {}, games.length)), games.map(row)) : null;
+    }).filter(Boolean);
+    list.replaceChildren(...(groups.length ? groups : [h('p', { class: 'muted', style: { textAlign: 'center', padding: '20px 0' } }, 'Kein Spiel gefunden.')]));
+    chips.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.cat === singlesFilter.cat));
+  };
+  const chips = h('div', { class: 'sg-chips' },
+    [{ id: 'all', name: 'Alle' }, ...cats].map(c => h('button', { class: 'chip-btn', 'data-cat': c.id, onClick: () => { singlesFilter.cat = c.id; paint(); } }, c.name)));
+  const search = h('input', { class: 'sg-search', type: 'search', placeholder: 'Spiel suchen …', value: singlesFilter.q, 'aria-label': 'Spiel suchen',
+    onInput: e => { singlesFilter.q = e.target.value; paint(); } });
+  const recent = Object.values(last).sort((a, b) => b.at - a.at).map(r => gameById(r.gameId)).filter(Boolean).slice(0, 6);
+  const recentRow = recent.length ? h('div', { class: 'sg-recent-wrap' },
+    h('div', { class: 'label' }, 'Zuletzt gespielt'),
+    h('div', { class: 'sg-recent' }, recent.map(g => h('button', { class: 'sg-rc', onClick: () => play(g) },
+      glyphNode(g.glyph, `sg-ic small${String(g.glyph).startsWith('@') ? ' ic' : String(g.glyph).length > 2 ? ' mid' : ''}`), h('span', {}, g.name))))) : null;
+  paint();
   show(h('section', { class: 'screen' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Einzeltraining', h('span', { class: 'sub' }, 'Wenn’s auch mal nur eins sein darf.'))),
-    h('div', { class: 'scroll' },
-      groupedGrid(GAMES, g => gameTile({
-        glyph: g.glyph, title: g.name, desc: g.tile, info: summaryOf(g),
-        onClick: () => { newSession('single'); runGame(g.id); },
-      }), store.settings.categories, gameCatOf(store.settings)))),
+    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Einzeltraining', h('span', { class: 'sub' }, `${GAMES.length} Spiele · wenn’s auch mal nur eins sein darf.`))),
+    h('div', { class: 'scroll sg-screen' },
+      h('div', { class: 'sg-search-wrap' }, h('span', { class: 'sg-loupe', html: ICONS.search }), search),
+      chips, recentRow, list)),
   { back: goHome });
 }
 
@@ -377,16 +426,46 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
     },
   };
   cleanup = game.mount(root, ctx) || null;
-  if ((session.mode === 'leek' || session.mode === 'custom') && !returnTo) leekIntro(game, session.pos, session.queue.length, session.name || 'Training');
+  if (inProgram) {
+    document.body.append(progTimeline());
+    leekIntro(game, session.pos, session.queue.length, session.name || 'Training');
+  }
+}
+
+// ---------------- Trainings-Timeline (Handy: rechts einklappbar · PC: unten) ----------------
+function progTimeline() {
+  const { queue, pos } = session;
+  const collapsed = !!session.tlCollapsed;
+  const el = h('nav', { class: `prog-tl${collapsed ? ' collapsed' : ''}`, 'aria-label': 'Trainingsablauf' });
+  const toggle = () => { session.tlCollapsed = !el.classList.contains('collapsed'); el.classList.toggle('collapsed', session.tlCollapsed); };
+  el.addEventListener('click', () => { el.dataset.touched = '1'; toggle(); });
+  // Handy: nach dem Intro kurz zeigen, dann von selbst einklappen
+  if (!collapsed && !matchMedia('(min-width: 900px) and (hover: hover)').matches)
+    setTimeout(() => { if (el.isConnected && !el.dataset.touched) el.classList.add('collapsed'); }, 6500);
+  el.append(
+    h('div', { class: 'ptl-head' }, h('span', {}, `${pos + 1}/${queue.length}`)),
+    h('ol', { class: 'ptl-list', style: { '--prog': `${(pos / Math.max(1, queue.length - 1)) * 100}%` } },
+      queue.map((id, i) => {
+        const g = gameById(id);
+        const st = i < pos ? 'done' : i === pos ? 'cur' : 'next';
+        return h('li', { class: `ptl-step ${st}`, style: { '--i': i } },
+          h('span', { class: 'ptl-dot' }, st === 'done' ? h('span', { html: ICONS.check }) : glyphNode(g.glyph, 'ptl-g')),
+          h('span', { class: 'ptl-name' }, g.name));
+      })));
+  return el;
 }
 
 // ---------------- TheLeek: Intro vor jedem Spiel + Finished ----------------
 function leekIntro(game, pos, total, title = 'TheLeek Trainingsprogramm') {
+  const next = session?.queue?.[pos + 1] ? gameById(session.queue[pos + 1]) : null;
   const el = h('div', { class: 'leek-intro', 'aria-live': 'polite' },
-    h('div', { class: 'li-label' }, `${title} · ${pos + 1}/${total}`),
-    h('div', { class: 'li-glyph' }, game.glyph || '🎯'),
+    h('div', { class: 'li-stripe' }),
+    h('div', { class: 'li-count' }, h('b', {}, String(pos + 1).padStart(2, '0')), h('span', {}, `/ ${String(total).padStart(2, '0')}`)),
+    h('div', { class: 'li-label' }, title),
+    glyphNode(game.glyph || '@checkTarget', 'li-glyph'),
     h('div', { class: 'li-name' }, game.name),
-    h('div', { class: 'li-dots' }, Array.from({ length: total }, (_, i) => h('span', { class: i < pos ? 'done' : i === pos ? 'cur' : '' }))));
+    h('div', { class: 'li-bar' }, Array.from({ length: total }, (_, i) => h('span', { class: i < pos ? 'done' : i === pos ? 'cur' : '' }))),
+    next ? h('div', { class: 'li-next' }, 'Danach: ', h('b', {}, next.name)) : h('div', { class: 'li-next' }, h('b', {}, 'Letzte Station')));
   document.body.append(el);
   sound.play('start');
   setTimeout(() => el.classList.add('out'), 2250);

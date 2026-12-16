@@ -39,6 +39,33 @@ export const ICONS = {
   undo: svg('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'),
   target: `<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#D7262B"/><circle cx="50" cy="50" r="36" fill="#F3EEDC"/><circle cx="50" cy="50" r="24" fill="#D7262B"/><circle cx="50" cy="50" r="12" fill="#F3EEDC"/></svg>`,
 };
+// Einheitliche Linien-Icons für Spiele/Programme (Glyph-Schreibweise: '@name')
+Object.assign(ICONS, {
+  flame: svg('<path d="M12 22c4 0 7-2.8 7-6.8 0-3-1.8-5.2-3.6-7-.4 2-1.4 3.2-2.6 3.6.6-3.4-.6-6.6-3.3-8.8 0 3.4-2.2 5.6-3.8 7.6A7.5 7.5 0 0 0 5 15.2C5 19.2 8 22 12 22z"/>'),
+  clockRun: svg('<path d="M12 3a9 9 0 1 1-8.5 6"/><path d="M3 3.5V9h5.5"/><path d="M12 7.5V12l3 2"/>'),
+  swap: svg('<path d="M4 8h15l-4-4"/><path d="M20 16H5l4 4"/>'),
+  checkTarget: svg('<circle cx="11" cy="13" r="8.5"/><circle cx="11" cy="13" r="3.5"/><path d="m14.5 5 2.5 2.5L22 2.5"/>'),
+  wrench: svg('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'),
+  pulse: svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 11.5h4.5l1.5-2.5 3 5 1.5-2.5h6"/>'),
+  updown: svg('<path d="M8 21V3M4 7l4-4 4 4"/><path d="M16 3v18M12 17l4 4 4-4"/>'),
+  stepDown: svg('<path d="M3 5h6a4 4 0 0 1 4 4v1a4 4 0 0 0 4 4h0"/><path d="M17 9v10"/><path d="m13 15 4 4 4-4"/>'),
+  bulb: svg('<path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/>'),
+  mic: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
+  leaf: svg('<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/>'),
+  lock: svg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  list: svg('<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>', 'stroke-width="2.6"'),
+  calendar: svg('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  plus: svg('<path d="M12 5v14M5 12h14"/>'),
+  question: svg('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
+  mix: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
+});
+export const glyphNode = (g, cls = '') => {
+  const str = String(g ?? '');
+  return str.startsWith('@') && ICONS[str.slice(1)]
+    ? h('span', { class: `glyph-ic ${cls}`, html: ICONS[str.slice(1)], 'aria-hidden': 'true' })
+    : h('span', { class: cls, 'aria-hidden': 'true' }, str);
+};
 export const icon = name => h('span', { html: ICONS[name], style: { display: 'contents' } });
 
 export function iconBtn(name, label, onClick) {
@@ -219,8 +246,9 @@ export const shuffle = arr => { const a = [...arr]; for (let i = a.length - 1; i
 // Einheitliche Spiel-Kachel (Einzeltraining, Individuell, Versus)
 export function gameTile({ glyph, title, desc, info = null, selected = false, mark = null, onClick, extraClass = '' }) {
   const g = String(glyph ?? '');
+  const isIc = g.startsWith('@');
   return h('button', { class: `gtile lc-tile${selected ? ' sel' : ''} ${extraClass}`, onClick, 'aria-pressed': selected ? 'true' : null },
-    h('span', { class: `lc-art lc-glyph${g.length > 3 ? ' long' : g.length > 2 ? ' mid' : ''}`, 'aria-hidden': 'true' }, g),
+    glyphNode(g, `lc-art lc-glyph${isIc ? ' ic' : g.length > 3 ? ' long' : g.length > 2 ? ' mid' : ''}`),
     h('span', { class: 'lc-txt' },
       h('b', {}, title),
       desc ? h('span', {}, desc) : null,

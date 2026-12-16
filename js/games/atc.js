@@ -37,7 +37,7 @@ function atcGame({ id, v, limitKey }) {
       const limit = ctx.settings[limitKey];
       let mode = ctx.settings.atcMode;
       let idx, misses, history, attempts = 0, fieldMiss, startedAt;
-      const board = createBoard();
+      const board = createBoard({ mid: true });
 
       function setup() {
         root.replaceChildren(h('div', { class: 'game atc-game' },

@@ -10,9 +10,9 @@ import { loadQuiz } from '../learn/quizdata.js';
 import { checkBadges } from '../badges.js';
 
 export const LEARN_GAMES = {
-  finish: { name: 'Finish-Wege', glyph: '✓', desc: 'Restzahl auschecken – jeder gültige Weg zählt.', run: runFinish, timed: true },
-  caller: { name: 'Ich werde Caller', glyph: '🎙', desc: '3 Darts fliegen ein – Summe ansagen.', run: runCaller, timed: true },
-  quiz: { name: 'Dart-Quiz', glyph: '?', desc: 'Spieler, Turniere, Regeln, Checkouts.', run: runQuiz, timed: false },
+  finish: { name: 'Finish-Wege', glyph: '@checkTarget', desc: 'Restzahl auschecken – jeder gültige Weg zählt.', run: runFinish, timed: true },
+  caller: { name: 'Ich werde Caller', glyph: '@mic', desc: '3 Darts fliegen ein – Summe ansagen.', run: runCaller, timed: true },
+  quiz: { name: 'Dart-Quiz', glyph: '@question', desc: 'Spieler, Turniere, Regeln, Checkouts.', run: runQuiz, timed: false },
 };
 
 // Einstellungen ↔ URL-Parameter

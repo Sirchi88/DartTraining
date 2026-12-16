@@ -1,5 +1,5 @@
 // Statistik-Verlauf: Sessions, Checkout-Quote, Fehlwürfe, schwache Zahlen.
-import { h, iconBtn, fmtDate, fmtDuration, pct } from '../ui.js';
+import { h, iconBtn, fmtDate, fmtDuration, pct, glyphNode } from '../ui.js';
 import { store } from '../store.js';
 import { gameById } from '../games/registry.js';
 import { lineChart } from '../chart.js';
@@ -270,7 +270,7 @@ function weekCard() {
 
 function scoringFocusCard() {
   const rs = byDate('scoringRuns'), seq = byDate('seqRuns');
-  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.scoring.glyph} Scoring`));
+  const card = h('div', { class: 'card' }, h('h3', { class: 'h-ic' }, glyphNode(FOCUS.scoring.glyph, 'h-glyph'), 'Scoring'));
   if (!rs.length && !seq.length) { card.append(h('p', { class: 'empty' }, 'Noch keine Scoring-Runden oder mitgezählten 20/19/18/17/Bull.')); return card; }
   if (rs.length) {
     const visits = rs.reduce((a, r) => a + r.rounds, 0);
@@ -297,7 +297,7 @@ function scoringFocusCard() {
 
 function doublesFocusCard() {
   const d27 = byDate('d27Runs'), dbl = byDate('doublesRuns');
-  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.doubles.glyph} Doppel`));
+  const card = h('div', { class: 'card' }, h('h3', { class: 'h-ic' }, glyphNode(FOCUS.doubles.glyph, 'h-glyph'), 'Doppel'));
   if (!d27.length && !dbl.length) { card.append(h('p', { class: 'empty' }, 'Noch kein Doppel 27 und keine Doppel-Runden.')); return card; }
   if (d27.length) {
     card.append(h('div', { class: 'label', style: { margin: '0 0 6px' } }, 'Doppel 27'),
@@ -320,7 +320,7 @@ function doublesFocusCard() {
 
 function knowledgeFocusCard() {
   const su = byDate('setupRuns'), lv = byDate('leaveRuns');
-  const card = h('div', { class: 'card' }, h('h3', {}, `${FOCUS.knowledge.glyph} Spielwissen`));
+  const card = h('div', { class: 'card' }, h('h3', { class: 'h-ic' }, glyphNode(FOCUS.knowledge.glyph, 'h-glyph'), 'Spielwissen'));
   if (!su.length && !lv.length) { card.append(h('p', { class: 'empty' }, 'Noch kein „Stellen & Checken“ oder „Stell-Wissen“.')); return card; }
   if (su.length) {
     const sumL = k => su.reduce((a, r) => a + (r.leaves[k] || 0), 0);

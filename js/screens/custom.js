@@ -1,5 +1,5 @@
 // Individuelles Trainingsprogramm: gespeicherte Pläne + Plan-Baukasten in 3 Schritten.
-import { h, iconBtn, gameTile, orderEditor, segmented, stepper, toggleSwitch, rangeSlider, confirmDialog, toast } from '../ui.js';
+import { h, iconBtn, gameTile, orderEditor, segmented, stepper, toggleSwitch, rangeSlider, confirmDialog, toast, glyphNode } from '../ui.js';
 import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { PLAN_PARAMS, defaultParams } from '../plans.js';
@@ -30,7 +30,7 @@ export function programPreview(app, { title, sub, games, params, onStart, onEdit
         return h('li', { class: 'tl-item' },
           h('span', { class: 'tl-num' }, i + 1),
           h('span', { class: 'tl-card' },
-            h('span', { class: 'g-glyph' }, g.glyph),
+            glyphNode(g.glyph, 'g-glyph'),
             h('b', {}, g.name),
             h('span', {}, ps || g.tile)));
       })),
@@ -64,7 +64,7 @@ export function customFlow(app) {
         h('div', { class: 'tile-grid' }, (app.fixedPrograms?.() || []).map(fp => gameTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, info: fp.info, onClick: fp.open }))),
         h('div', { class: 'cat-head' }, 'Eigene Pläne'),
         plans.length ? h('div', { class: 'tile-grid' }, plans.map(p => gameTile({
-          glyph: '📋', title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
+          glyph: '@list', title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
           onClick: () => preview(p),
         }))) : h('div', { class: 'empty card' }, 'Noch keine eigenen Pläne. Stell dir jetzt deinen ersten zusammen!'),
         h('button', { class: 'btn huge primary', style: { width: '100%', marginTop: '14px' }, onClick: () => step1({ id: null, name: '', games: [], params: {} }) }, '+ Neuen Plan erstellen'))),
@@ -130,7 +130,7 @@ export function customFlow(app) {
       const withParams = plan.games.filter(id => PLAN_PARAMS[id]);
       body.replaceChildren(...[
         ...withParams.map(id => h('div', { class: 'card' },
-          h('h3', {}, h('span', { class: 'h-glyph' }, gameById(id).glyph), gameById(id).name),
+          h('h3', {}, glyphNode(gameById(id).glyph, 'h-glyph'), gameById(id).name),
           (PLAN_PARAMS[id] || []).filter(f => !f.when || f.when(params)).map(f => paramField(f, params, paint)))),
         withParams.length ? null : h('p', { class: 'muted' }, 'Diese Spiele haben keine Einstellungen – direkt speichern oder starten.'),
         h('div', { class: 'card' }, h('h3', {}, 'Plan speichern'), nameInput)].filter(Boolean));
