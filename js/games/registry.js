@@ -17,8 +17,15 @@ import scoring from './scoring.js';
 import d27 from './d27.js';
 import setup from './setup.js';
 import leave from './leave.js';
+import cricket from './cricket.js';
+import pressure from './pressure.js';
+import catch40 from './catch40.js';
+import hundred from './hundred.js';
+import lucky from './lucky.js';
+import bullhunter from './bullhunter.js';
+import ratingtest from './ratingtest.js';
 
-export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave];
+export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave, cricket, pressure, catch40, hundred, lucky, bullhunter, ratingtest];
 
 // Kachel-Grafik + minimale Erklärung
 const META = {
@@ -36,9 +43,16 @@ const META = {
   hilo: ['@updown', '2–8 Spieler: höher oder tiefer – sonst raus.'],
   l170: ['170', 'Von 170 abwärts – 9 Darts pro Zahl.'],
   scoring: ['Ø', 'Aufnahmen auf T20/T19 – Average zählt.'],
-  d27: ['27', 'D1–D20: Treffer bringen, Nullen kosten.'],
+  d27: ['27', 'Bob’s 27: D1–D20, Treffer bringen, Nullen kosten.'],
   setup: ['@stepDown', 'Rest stellen, kein Bogey, dann checken.'],
   leave: ['@bulb', 'Spielwissen: Stellen, Bogeys, Finish-Darts.'],
+  cricket: ['@cricket', 'Standard, Cut-Throat, Tactics, Random, MPR – solo oder vs. Computer.'],
+  pressure: ['@pressure', 'Simulierte Matchsituationen aus deinen Schwächen.'],
+  catch40: ['C40', 'Finishes 61–100, je 6 Darts – Punkte sammeln.'],
+  hundred: ['100', '100 Darts auf ein Ziel – Dart für Dart.'],
+  lucky: ['@clover', '3 Ziele pro Aufnahme – sinnvolle Muster.'],
+  bullhunter: ['@bullseye', 'Nur Bull & Bullseye – Punkte oder Sudden Death.'],
+  ratingtest: ['@gauge', '6 Stationen → dein Leek-Rating.'],
   x01: ['501', '301/501/701 – allein oder gegen den Computer.'],
 };
 for (const g of GAMES) if (META[g.id]) { g.glyph = META[g.id][0]; g.tile = META[g.id][1]; }

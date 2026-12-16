@@ -1,4 +1,5 @@
 // x01-Statistik: Aufnahmen protokollieren → summierbarer Datensatz → Tabelle „Spiel · Best · Heute · Gesamt“ + Diagramme.
+import { cpuLabel } from './cpu.js';
 import { h, segmented, fmtDuration } from './ui.js';
 import { store } from './store.js';
 
@@ -182,7 +183,7 @@ export function x01StatsView(game = null, { title = 'Statistik' } = {}) {
         const rs = runs.filter(r => r.cpuAvg === a);
         const wins = rs.filter(r => r.won).length;
         const lw = rs.reduce((s, r) => s + (r.legsWon ?? (r.won ? 1 : 0)), 0), lt = rs.reduce((s, r) => s + (r.legsTotal ?? 1), 0);
-        return h('div', { class: 'xs-tr' }, h('span', { class: 'xs-l' }, a >= 95 ? 'TheLeek' : `Ø ${a}`), h('span', {}, rs.length), h('span', {}, wins), h('span', {}, `${Math.round((wins / rs.length) * 100)}%`), h('span', {}, lt ? `${Math.round((lw / lt) * 100)}%` : '–'));
+        return h('div', { class: 'xs-tr' }, h('span', { class: 'xs-l' }, cpuLabel(a)), h('span', {}, rs.length), h('span', {}, wins), h('span', {}, `${Math.round((wins / rs.length) * 100)}%`), h('span', {}, lt ? `${Math.round((lw / lt) * 100)}%` : '–'));
       }));
   }
   function paint() {

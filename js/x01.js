@@ -1,6 +1,7 @@
 // x01 (301/501/701 …): gemeinsamer Spielkern für Versus und Einzeltraining (allein oder gegen Computer).
 // Optionen: Legs/Sets zum Sieg, Single/Double-In, Single/Double-Out, Eingabe per Ziffern, Feldern oder Dartboard,
 // Ausbullen, Sprach-Eingabe (Mikro), Computergegner mit wählbarem Average.
+import { cpuPicker, cpuLabel } from './cpu.js';
 import { h, icon, segmented, stepper, toggleSwitch, confetti, toast, fastTap, pick } from './ui.js';
 import { caller } from './caller.js';
 import { minDarts } from './learn/finishmath.js';
@@ -62,8 +63,8 @@ export function x01OptionsForm(opts, { withOpponent = false, funPlayers = null }
     box.replaceChildren(...[tabs,
       withOpponent ? h('div', { class: 'card' },
         h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Gegner'), segmented([['solo', 'Allein'], ['cpu', 'Computer']], opts.opponent, v => { opts.opponent = v; paint(); })),
-        opts.opponent === 'cpu' ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Average des Computers', h('small', {}, 'Punkte pro Aufnahme (3 Darts)')),
-          segmented(CPU_LEVELS, opts.cpuAvg, v => { opts.cpuAvg = v; })) : null) : null,
+        opts.opponent === 'cpu' ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Stärke des Computers', h('small', {}, 'Stufe wählen oder fein per Regler (3-Dart-Average)')),
+          cpuPicker(opts.cpuAvg, v => { opts.cpuAvg = v; })) : null) : null,
       ...common, ...(fun || []),
       h('div', { class: 'card' },
         h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Eingabe der Punkte'),

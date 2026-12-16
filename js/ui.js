@@ -59,6 +59,16 @@ Object.assign(ICONS, {
   question: svg('<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>'),
   search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>'),
   duel: svg('<path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6M16 16l4 4M19 21l2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4M7 17l-3 3M3 19l2 2"/>'),
+  cricket: svg('<path d="M4 5l5 5M9 5l-5 5"/><path d="M15 5l5 5M20 5l-5 5"/><circle cx="6.5" cy="17" r="3.5"/><path d="M4 17l5 0M17.5 13.5v7M14 17h7"/>'),
+  pressure: svg('<path d="M12 21a9 9 0 1 1 9-9"/><path d="M12 12l5-5"/><path d="M16 21h5M18.5 18.5v5"/><circle cx="12" cy="12" r="1.5"/>'),
+  clover: svg('<path d="M12 12c-3-1-5-3-5-5.5A2.5 2.5 0 0 1 12 5a2.5 2.5 0 0 1 5 1.5C17 9 15 11 12 12z"/><path d="M12 12c1 3 3 5 5.5 5A2.5 2.5 0 0 0 19 12a2.5 2.5 0 0 0-1.5-5"/><path d="M12 12c-1 3-3 5-5.5 5A2.5 2.5 0 0 1 5 12a2.5 2.5 0 0 1 1.5-5"/><path d="M12 12l1 9"/>'),
+  bullseye: svg('<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'),
+  gauge: svg('<path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 13l4.5-5"/><circle cx="12" cy="13.5" r="1.5"/><path d="M6 17h12"/>'),
+  academy: svg('<path d="M12 3 2 8l10 5 10-5-10-5z"/><path d="M6 10.5V16c3.5 2.5 8.5 2.5 12 0v-5.5"/><path d="M12 13v8"/><circle cx="12" cy="21" r=".5"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>'),
+  phone: svg('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'),
+  share: svg('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>'),
+  trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>'),
   mix: svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),
 });
 export const glyphNode = (g, cls = '') => {

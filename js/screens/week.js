@@ -17,6 +17,8 @@ export const FOCUS = {
     ['switch', { switchMin: 3 }],
     ['atcTriple', { atcMode: 'detailed' }],
     ['survival', { svDifficulty: 'normal' }],
+    ['hundred', { hdTarget: 'T20', hdDarts: 60 }],
+    ['cricket', { crVariant: 'mpr', crOpp: 'solo' }],
   ] },
   doubles: { name: 'Doppel', glyph: 'D', desc: 'Doppelquote: Doppel 27, Doppel-Runden, ATC Doppel, kleine Checkouts.', pool: [
     ['d27', { d27Mode: 'play', d27Bull: true }],
@@ -24,6 +26,8 @@ export const FOCUS = {
     ['atcDouble', { atcMode: 'detailed' }],
     ['checkouts', { coMode: 'count', coCount: 10, coMin: 2, coMax: 40, coShowPath: true }],
     ['drill', { drillMin: 5 }],
+    ['catch40', { c40Count: 20, c40Order: 'rand' }],
+    ['bullhunter', { bhMode: 'd30' }],
   ] },
   knowledge: { name: 'Spielwissen', glyph: '@bulb', desc: 'Übergänge in den Finish-Bereich: Stellen, Bogeys vermeiden, Wege kennen.', pool: [
     ['leave', { lvCount: 10 }],
@@ -31,6 +35,8 @@ export const FOCUS = {
     ['checkouts', { coMode: 'count', coCount: 10, coMin: 41, coMax: 110, coShowPath: true }],
     ['l121', { l121Variant: 'classic' }],
     ['l170', {}],
+    ['pressure', { prLevel: 'mid', prCount: 8 }],
+    ['lucky', { lkLevel: 'mid', lkRounds: 10 }],
   ] },
 };
 const MIXED = { name: 'Gemischt', glyph: '@mix', desc: 'Abwechselnd Scoring-, Doppel- und Wissens-Tage.' };

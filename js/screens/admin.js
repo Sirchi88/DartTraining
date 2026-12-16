@@ -6,6 +6,7 @@ import { SETTINGS_SCHEMA, defaultSettings, DEFAULT_SHORTCUTS } from '../settings
 import { caller, englishVoices, CLIP_LIST, clipStore, forgetClip } from '../caller.js';
 import { gameById, GAME_IDS } from '../games/registry.js';
 import { loadQuiz, defaultQuiz } from '../learn/quizdata.js';
+import { profiles } from '../profile.js';
 
 export function renderAdmin({ onBack }) {
   const body = h('div', { class: 'scroll' });
@@ -17,7 +18,7 @@ export function renderAdmin({ onBack }) {
 
     // Schema-basierte Felder, nach Sektion gruppiert
     const sections = new Map();
-    body.append(designCard(), categoriesCard());
+    body.append(profileCard(), installCard(), designCard(), categoriesCard());
     for (const f of SETTINGS_SCHEMA) {
       if (f.custom || f.hidden) continue;
       if (!sections.has(f.section)) sections.set(f.section, []);
@@ -36,6 +37,58 @@ export function renderAdmin({ onBack }) {
         } }, 'Einstellungen auf Standard')),
       h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Alle Daten bleiben lokal auf diesem Gerät.'),
       h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'));
+  }
+
+  // ---- Spieler: Name & Benutzer wechseln ----
+  function profileCard() {
+    const cur = profiles.current;
+    const inp = h('input', { class: 'text-input', value: cur.name, placeholder: 'Dein Name', maxlength: 24, 'aria-label': 'Dein Name' });
+    inp.addEventListener('change', () => {
+      const name = inp.value.trim();
+      if (profiles.isNew) profiles.init(name); else profiles.rename(cur.id, name);
+      update({ vsNames: [name, store.settings.vsNames?.[1] || ''] });
+      toast('Name gespeichert');
+    });
+    const others = profiles.list.filter(p => p.id !== cur.id);
+    const sw = async id => { profiles.switchTo(id); location.reload(); };
+    return h('div', { class: 'card' }, h('h3', {}, 'Spieler'),
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dein Name', h('small', {}, 'Für Begrüßung, x01, Cricket und Statistiken')), inp),
+      others.length ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Benutzer wechseln', h('small', {}, 'Jeder Spieler hat eigene Statistiken und Einstellungen')),
+        h('div', { class: 'prof-list' }, others.map(p => h('div', { class: 'prof' },
+          h('button', { class: 'btn ghost small', onClick: () => sw(p.id) }, `👤 ${p.name || 'Ohne Name'}`),
+          p.id !== 'main' ? h('button', { class: 'icon-btn', 'aria-label': 'Spieler löschen', title: 'Spieler löschen', onClick: async () => { if (await confirmDialog({ title: `${p.name || 'Spieler'} löschen?`, text: 'Alle Daten dieses Spielers werden auf diesem Gerät gelöscht.', ok: 'Löschen', danger: true })) { profiles.remove(p.id); render(); } } }, '✕') : null)))) : null,
+      h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '8px' }, onClick: async () => {
+        const name = prompt('Name des neuen Spielers:');
+        if (!name || !name.trim()) return;
+        if (profiles.isNew) profiles.init(cur.name);
+        profiles.add(name.trim());
+        location.reload();
+      } }, '+ Neuer Spieler auf diesem Gerät'));
+  }
+
+  // ---- Anleitung: App auf den Homescreen ----
+  function installCard() {
+    const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+    const ua = navigator.userAgent;
+    const plat = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'ios' : /Android/.test(ua) ? 'android' : 'pc';
+    let tab = plat;
+    const box = h('div', { class: 'inst-steps' });
+    const STEPS = {
+      ios: ['Öffne die App in <b>Safari</b> (in Chrome auf dem iPhone geht es auch über das Teilen-Symbol).', 'Tippe unten auf das <b>Teilen-Symbol</b> (Quadrat mit Pfeil nach oben).', 'Scrolle runter und wähle <b>„Zum Home-Bildschirm“</b>.', 'Name lassen oder ändern, dann oben rechts <b>„Hinzufügen“</b>.', 'Fertig – die App startet jetzt im Vollbild vom Homescreen und läuft auch offline.'],
+      android: ['Öffne die App in <b>Chrome</b>.', 'Tippe oben rechts auf die <b>drei Punkte ⋮</b>.', 'Wähle <b>„App installieren“</b> bzw. <b>„Zum Startbildschirm hinzufügen“</b>.', 'Mit <b>„Installieren“</b> bestätigen.', 'Fertig – das Icon liegt auf dem Startbildschirm, die App läuft im Vollbild und offline.'],
+      pc: ['Öffne die App in <b>Chrome</b> oder <b>Edge</b>.', 'Klicke rechts in der Adressleiste auf das <b>Installieren-Symbol</b> (Bildschirm mit Pfeil).', 'Alternativ: Menü <b>⋮</b> → <b>„App installieren“</b> (Edge: <b>„Apps“ → „Diese Website als App installieren“</b>).', 'Bestätigen – die App öffnet sich in einem eigenen Fenster und kann ans Startmenü/Dock geheftet werden.'],
+    };
+    const paint = () => {
+      tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+      box.replaceChildren(h('ol', {}, STEPS[tab].map(t => h('li', { html: t }))));
+    };
+    const tabs = h('div', { class: 'seg inst-tabs' }, [['ios', 'iPhone / iPad'], ['android', 'Android'], ['pc', 'PC / Mac']].map(([k, l]) => h('button', { 'data-t': k, onClick: () => { tab = k; paint(); } }, l)));
+    paint();
+    const bip = window.__installPrompt;
+    return h('div', { class: 'card inst-card' }, h('h3', {}, '📲 App auf den Homescreen'),
+      standalone ? h('p', { class: 'ok-line' }, '✓ Läuft bereits als App – alles richtig gemacht.') : h('p', { class: 'muted small-text' }, 'So wird aus der Webseite eine echte App: eigenes Icon, Vollbild, offline nutzbar.'),
+      bip && !standalone ? h('button', { class: 'btn primary', style: { width: '100%', marginBottom: '10px' }, onClick: async () => { bip.prompt(); await bip.userChoice.catch(() => {}); window.__installPrompt = null; render(); } }, 'Jetzt installieren') : null,
+      tabs, box);
   }
 
   function fieldRow(f, value) {

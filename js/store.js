@@ -1,9 +1,10 @@
 // Lokale Datenhaltung (localStorage). Keine Cloud, kein Login.
 import { normalizeSettings } from './settings.js';
+import { profiles } from './profile.js';
 
-const KEY = 'leek-darttraining-v1';
+const KEY = `leek-darttraining-v1${profiles.suffix}`;
 // Weitere Protokolle (einfach erweiterbar)
-const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns', 'x01Runs', 'l170Runs', 'seqRuns', 'scoringRuns', 'd27Runs', 'setupRuns', 'leaveRuns'];
+const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns', 'x01Runs', 'l170Runs', 'seqRuns', 'scoringRuns', 'd27Runs', 'setupRuns', 'leaveRuns', 'cricketRuns', 'pressureRuns', 'catch40Runs', 'hundredRuns', 'luckyRuns', 'bullRuns', 'ratingRuns', 'academy'];
 
 function load() {
   let raw = {};
@@ -88,7 +89,7 @@ export const store = {
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 // Laufendes Spiel sichern (z. B. Versus über Nacht) – eigener Speicherplatz, wird bei jedem Zug überschrieben
-const RESUME_KEY = 'leek-darttraining-resume';
+const RESUME_KEY = `leek-darttraining-resume${profiles.suffix}`;
 export const resume = {
   save(obj) { try { localStorage.setItem(RESUME_KEY, JSON.stringify({ ...obj, savedAt: Date.now() })); } catch { /* voll */ } },
   get() { try { return JSON.parse(localStorage.getItem(RESUME_KEY) || 'null'); } catch { return null; } },

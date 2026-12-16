@@ -6,7 +6,7 @@ import { store, uid } from '../store.js';
 
 export default {
   id: 'd27',
-  name: 'Doppel 27',
+  name: 'Bob’s 27',
   short: 'D1 bis D20 – Treffer bringen Punkte, Nullrunden kosten.',
   tracked: true,
   info: {

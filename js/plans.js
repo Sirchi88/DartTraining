@@ -48,6 +48,28 @@ export const PLAN_PARAMS = {
     { key: 'suRounds', label: 'Runden', type: 'number', min: 3, max: 30 },
   ],
   leave: [{ key: 'lvCount', label: 'Fragen', type: 'number', min: 3, max: 40 }],
+  cricket: [
+    { key: 'crVariant', label: 'Variante', type: 'choice', def: 'standard', options: [['standard', 'Standard'], ['cut', 'Cut-Throat'], ['noscore', 'No Score'], ['tactics', 'Tactics'], ['random', 'Random'], ['mpr', 'MPR']] },
+    { key: 'crOpp', label: 'Gegner', type: 'choice', def: 'cpu', options: [['solo', 'Allein'], ['cpu', 'Computer']] },
+    { key: 'crCpu', label: 'Computer (Ø)', type: 'number', def: 55, min: 20, max: 115 },
+  ],
+  pressure: [
+    { key: 'prLevel', label: 'Druck', type: 'choice', def: 'mid', options: [['easy', 'Leicht'], ['mid', 'Mittel'], ['hard', 'Schwer']] },
+    { key: 'prCount', label: 'Situationen', type: 'choice', def: 12, options: [[8, '8'], [12, '12'], [20, '20']] },
+  ],
+  catch40: [
+    { key: 'c40Count', label: 'Zahlen', type: 'choice', def: 40, options: [[10, '10'], [20, '20'], [40, '40']] },
+    { key: 'c40Order', label: 'Reihenfolge', type: 'choice', def: 'up', options: [['up', '61 → 100'], ['rand', 'Zufall']] },
+  ],
+  hundred: [
+    { key: 'hdTarget', label: 'Ziel', type: 'choice', def: 'T20', options: [['T20', 'T20'], ['T19', 'T19'], ['S20', 'S20'], ['D16', 'D16'], ['D20', 'D20'], ['Bull', 'Bull']] },
+    { key: 'hdDarts', label: 'Darts', type: 'choice', def: 100, options: [[30, '30'], [60, '60'], [100, '100']] },
+  ],
+  lucky: [
+    { key: 'lkLevel', label: 'Stufe', type: 'choice', def: 'mid', options: [['easy', 'Leicht'], ['mid', 'Mittel'], ['hard', 'Schwer'], ['pro', 'Profi']] },
+    { key: 'lkRounds', label: 'Aufnahmen', type: 'choice', def: 10, options: [[10, '10'], [15, '15'], [20, '20']] },
+  ],
+  bullhunter: [{ key: 'bhMode', label: 'Modus', type: 'choice', def: 'd30', options: [['d30', '30 Darts'], ['d60', '60 Darts'], ['sd', 'Sudden Death']] }],
   survival: [{ key: 'svDifficulty', label: 'Stufe', type: 'choice', options: [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard'], ['insane', 'Insane']] }],
 };
 
@@ -56,7 +78,7 @@ export function defaultParams(settings, gameIds) {
   const p = {};
   for (const id of gameIds) for (const f of PLAN_PARAMS[id] || []) {
     if (f.key === 'coRange') { p.coMin = settings.coMin; p.coMax = settings.coMax; }
-    else p[f.key] = Array.isArray(settings[f.key]) ? [...settings[f.key]] : settings[f.key];
+    else p[f.key] = Array.isArray(settings[f.key]) ? [...settings[f.key]] : (settings[f.key] ?? f.def);
   }
   return p;
 }

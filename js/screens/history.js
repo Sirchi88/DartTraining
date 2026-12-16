@@ -9,6 +9,7 @@ import { heatmap, streak, bestStreak } from '../calendar.js';
 import { badgeGrid, BADGES } from '../badges.js';
 import { weekStart, kw, plannedDays, WD_SHORT, FOCUS } from './week.js';
 import { SU_RANGES } from '../games/setup.js';
+import { dashboardTab } from './dashboard.js';
 
 const shortDate = ts => new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
 
@@ -108,6 +109,7 @@ export function renderHistory({ onBack }) {
   } else sessCard.append(h('p', { class: 'empty' }, 'Noch keine Sessions gespeichert.'));
 
   const tabs = {
+    dash: ['Dashboard', dashboardTab],
     focus: ['Fokus', focusTab],
     training: ['Training', () => [calCard(), coCard, weakCard, atcCard, svCard, misc, badgeCard(), sessCard]],
     learn: ['Lernen', learnTab],
@@ -127,7 +129,7 @@ export function renderHistory({ onBack }) {
     h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', onBack), h('h2', {}, 'Statistik')),
     h('div', { class: 'scroll' }, bar, body));
 }
-let current = 'training';
+let current = 'dash';
 
 // ---------- Darts lernen ----------
 const LEARN_NAMES = { finish: 'Finish-Wege', caller: 'Ich werde Caller' };

@@ -2,6 +2,8 @@
 import { h } from '../ui.js';
 import { store, uid } from '../store.js';
 import { pathKeys } from '../board.js';
+import { cpuLabel } from '../cpu.js';
+import { profiles } from '../profile.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, CPU_LEVELS } from '../x01.js';
 import { recordFromLog, quickStats, x01StatsView } from '../x01stats.js';
 
@@ -34,9 +36,9 @@ export default {
     function play() {
       saveX01Opts(opts);
       store.saveSettings({ ...store.settings, x01Single: { opponent: opts.opponent, cpuAvg: opts.cpuAvg } });
-      const me = store.settings.vsNames?.[0] || 'Ich';
-      const lvl = CPU_LEVELS.find(([v]) => v === opts.cpuAvg)?.[1] ?? opts.cpuAvg;
-      const players = opts.opponent === 'cpu' ? [{ name: me }, { name: `Computer ${lvl}`, cpu: opts.cpuAvg }] : [{ name: me }];
+      const me = profiles.current.name || store.settings.vsNames?.[0] || 'Ich';
+      const lvl = cpuLabel(opts.cpuAvg);
+      const players = opts.opponent === 'cpu' ? [{ name: me }, { name: lvl, cpu: opts.cpuAvg }] : [{ name: me }];
       const startedAt = Date.now();
       const r = mountX01(root, {
         players, opts: { ...opts, fun: { on: false }, bullOff: opts.opponent === 'cpu' && opts.bullOff },
@@ -70,6 +72,6 @@ export default {
     return () => stop();
   },
   summary(data) {
-    return { value: `Ø ${data.avg || '–'}`, note: data.opponent === 'cpu' ? `gegen Computer ${data.cpuAvg} · ${data.won ? 'gewonnen' : 'verloren'}` : 'allein', bad: null };
+    return { value: `Ø ${data.avg || '–'}`, note: data.opponent === 'cpu' ? `gegen ${cpuLabel(data.cpuAvg)} · ${data.won ? 'gewonnen' : 'verloren'}` : 'allein', bad: null };
   },
 };

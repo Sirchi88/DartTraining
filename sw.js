@@ -1,5 +1,5 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v25';
+const CACHE = 'leek-darttraining-v26';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js',
@@ -7,6 +7,7 @@ const ASSETS = [
   'js/games/registry.js', 'js/games/timed.js', 'js/games/warmup.js', 'js/games/sequence.js', 'js/games/atc.js', 'js/games/switch.js',
   'js/games/checkouts.js', 'js/games/doubles.js', 'js/games/l121.js', 'js/games/drill.js', 'js/games/survival.js', 'js/games/hilo.js',
   'js/screens/summary.js', 'js/screens/history.js', 'js/screens/admin.js', 'js/screens/versus.js', 'js/screens/custom.js', 'js/screens/learn.js', 'js/screens/week.js', 'js/leave.js', 'js/games/scoring.js', 'js/games/d27.js', 'js/games/setup.js', 'js/games/leave.js', 'js/x01.js', 'js/games/x01game.js',
+  'js/dash.js', 'js/cpu.js', 'js/profile.js', 'js/screens/dashboard.js', 'js/screens/academy.js', 'js/games/cricket.js', 'js/games/pressure.js', 'js/games/catch40.js', 'js/games/hundred.js', 'js/games/lucky.js', 'js/games/bullhunter.js', 'js/games/ratingtest.js',
   'fonts/bebas-neue.woff2', 'fonts/rajdhani-600.woff2', 'fonts/rajdhani-700.woff2', 'fonts/sora-600.woff2', 'fonts/inter-400.woff2', 'fonts/inter-600.woff2',
   'media/awake.mp4', 'icons/logo.webp', 'icons/logo-wink.webp', 'icons/mascot.webp', 'icons/duel.webp', 'icons/thrower.webp', 'icons/tsv.webp', 'icons/heart.webp', 'icons/mascot-learn.webp', 'icons/mascot-board.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',

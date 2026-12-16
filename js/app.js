@@ -11,9 +11,11 @@ import { renderSummary, readiness } from './screens/summary.js';
 import { versusFlow } from './screens/versus.js';
 import { customFlow, programPreview } from './screens/custom.js';
 import { learnFlow } from './screens/learn.js';
+import { academyFlow } from './screens/academy.js';
 import { gameCatOf, sortCats } from './categories.js';
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
+import { profiles } from './profile.js';
 
 store.init(GAME_IDS);
 applyTheme(store.settings.theme);
@@ -28,6 +30,7 @@ let cleanup = null;          // Aufräumfunktion des aktuellen Screens
 let keyHandler = null;       // Tastatur-Handler des aktiven Spiels
 let backAction = null;       // Was „Zurück“ (Android/Browser) tun soll
 let session = null;          // laufende Trainings-Session
+let singleReturn = null;     // Rücksprung nach Einzelspiel (z. B. Academy)
 
 function show(screenEl, { back = null } = {}) {
   cleanup?.(); cleanup = null; keyHandler = null;
@@ -72,7 +75,7 @@ document.addEventListener('keydown', e => {
   keyHandler?.(e);
 });
 
-const appApi = () => { const api = { show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram, fixedPrograms }; api.preview = o => programPreview(api, o); return api; };
+const appApi = () => { const api = { show, setKey: fn => { keyHandler = fn; }, home: goHome, startProgram, fixedPrograms, playGame: (id, after = null) => { singleReturn = after; newSession('single'); runGame(id); }, learn: () => learnFlow(appApi()).start(), academy: () => academyFlow(appApi()).start() }; api.preview = o => programPreview(api, o); return api; };
 
 // ---------------- Home ----------------
 export function goHome() {
@@ -90,12 +93,14 @@ export function goHome() {
       h('h1', {}, 'Darttraining', h('small', {}, 'mit The Leek')),
       h('div', { class: 'home-actions' },
         iconBtn('gear', 'Auswertung & Einstellungen', () => goHub('stats')))),
+    profiles.current.name ? h('button', { class: 'who-chip', onClick: () => goHub('settings') }, h('span', { html: ICONS.user }), `Servus ${profiles.current.name}`) : null,
     s.streakHome && st.days ? h('button', { class: 'streak-chip', onClick: () => goHub('stats') }, `🔥 ${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? '' : ' – heute noch trainieren!'}`) : null,
     resumeCard(),
     h('div', { class: 'mode-cards' },
       tile('', h('img', { class: `tile-art${isTsv() ? ' tsv' : ''}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/mascot.webp', alt: '' }), 'Trainingsprogramm', `TheLeek, TheLeek Extreme${s.plans.length ? ` + ${s.plans.length} eigene${s.plans.length === 1 ? 'r Plan' : ' Pläne'}` : ' und eigene Pläne'}.`, () => customFlow(appApi()).start()),
       tile('', h('img', { class: `tile-art ${isTsv() ? 'tsv' : 'thrower'}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/thrower.webp', alt: '' }), 'Einzeltraining', 'Wenn’s auch mal nur eins sein darf.', () => goSingles()),
       s.versus ? tile('versus', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), 'Versus', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null,
+      tile('', h('span', { class: 'tile-art svg', html: ICONS.academy }), 'Leek Academy', 'Vom Anfänger zum Profi: Lektionen, Mental-Tipps, Level-Challenges.', () => academyFlow(appApi()).start()),
       tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start())),
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
@@ -105,7 +110,8 @@ const HOME_ITEMS = s => [
   { k: 'prog', ic: 'list', short: 'Programme', title: 'Trainingsprogramm', sub: `TheLeek, Extreme${s.plans.length ? ` · ${s.plans.length} eigene` : ' & eigene Pläne'}`, go: () => customFlow(appApi()).start() },
   { k: 'single', ic: 'dart', title: 'Einzeltraining', sub: `${GAMES.length} Spiele – such dir eins aus`, go: () => goSingles() },
   s.versus ? { k: 'vs', ic: 'duel', title: 'Versus', sub: 'Duell auf einem Gerät', go: () => versusFlow(appApi()).start() } : null,
-  { k: 'learn', ic: 'learn', title: 'Darts lernen', sub: 'Rechnen, Finish-Wege, Caller, Quiz', go: () => learnFlow(appApi()).start() },
+  { k: 'academy', ic: 'academy', short: 'Academy', title: 'Leek Academy', sub: 'Lektionen, Mental-Tipps, Level-Challenges', go: () => academyFlow(appApi()).start() },
+  { k: 'learn', ic: 'learn', short: 'Lernen', title: 'Darts lernen', sub: 'Rechnen, Finish-Wege, Caller, Quiz', go: () => learnFlow(appApi()).start() },
 ].filter(Boolean);
 const lastSession = () => [...store.sessions].sort((a, b) => (b.end || b.start) - (a.end || a.start))[0] || null;
 const weekCount = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return store.sessions.filter(x => x.start >= d.getTime()).length; };
@@ -140,7 +146,7 @@ function templateHome(s, st) {
         h('span', {}, h('b', {}, last ? agoTxt(last.end || last.start) : '–'), 'zuletzt')),
       h('button', { class: 'btn huge primary hxt-go', 'data-snd': 'start', onClick: () => fixedPreview('leek', goHome) }, st.today ? 'Nochmal starten' : 'Training starten'));
     return show(h('section', { class: 'screen hx hx-todayh' },
-      h('header', { class: 'hx-top' }, h('div', { class: 'hx-greet' }, h('small', {}, greet()), h('b', {}, s.vsNames?.[0] || 'Leek-Fan')),
+      h('header', { class: 'hx-top' }, h('div', { class: 'hx-greet' }, h('small', {}, greet()), h('b', {}, profiles.current.name || s.vsNames?.[0] || 'Leek-Fan')),
         h('div', { class: 'hx-acts' }, iconBtn('stats', 'Auswertung', () => goHub('stats')), iconBtn('gear', 'Einstellungen', () => goHub('settings')))),
       resumeCard(), today,
       h('div', { class: 'hx-grid' }, items.map(it => h('button', { class: 'hx-tile', onClick: it.go }, hIc(it.ic), h('b', {}, it.short || it.title))))));
@@ -175,7 +181,7 @@ function diagonalHome(s, st) {
   const ic = name => h('span', { class: 'dz-ic', html: ICONS[name] });
   const board = h('div', { class: 'dz-board' },
     area('z-top', () => customFlow(appApi()).start(), label('t-top', ic('list'), h('b', {}, 'Trainings-\nprogramm'))),
-    area('z-left', () => learnFlow(appApi()).start(), label('t-left', ic('learn'), h('b', {}, 'Darts\nlernen'))),
+    area('z-left', () => academyFlow(appApi()).start(), label('t-left', ic('academy'), h('b', {}, 'Leek\nAcademy'))),
     area('z-right', () => goSingles(), label('t-right', ic('dart'), h('b', {}, 'Einzel-\ntraining'))),
     area('z-stats', () => goHub('stats'), label('t-band', ic('chart'), h('b', {}, 'Auswertung'))),
     area('z-set', () => goHub('settings'), label('t-band', ic('gear'), h('b', {}, 'Einstellungen'))),
@@ -443,7 +449,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
     if (!ok) return;
     resume.clear();
     if (returnTo === 'summary') goSummary();
-    else if (session.mode === 'single') { endSession(); goSingles(); }
+    else if (session.mode === 'single') { endSession(); const r = singleReturn; singleReturn = null; r ? r() : goSingles(); }
     else if (session.results.length) goSummary();
     else goHome();
   };
@@ -471,7 +477,8 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
         endSession();
         toast(`${game.name}: gespeichert ✓`);
         setTimeout(checkBadges, 900);
-        return goSingles();
+        const r = singleReturn; singleReturn = null;
+        return r ? r() : goSingles();
       }
       session.pos++;
       if (session.pos < session.queue.length) runGame(session.queue[session.pos]);
@@ -563,8 +570,36 @@ function goHub(tab = 'stats') {
     body), { back });
 }
 
+// ---------------- Erster Start: Name ----------------
+function goWelcome() {
+  const inp = h('input', { class: 'text-input wl-input', placeholder: 'Dein Name', value: store.settings.vsNames?.[0] || '', maxlength: 24, autocomplete: 'given-name', 'aria-label': 'Dein Name' });
+  const done = (skip = false) => {
+    const name = skip ? '' : inp.value.trim();
+    profiles.init(name);
+    if (name && !store.settings.vsNames?.[0]) store.saveSettings({ ...store.settings, vsNames: [name, store.settings.vsNames?.[1] || ''] });
+    goHome();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
+  show(h('section', { class: 'screen welcome' },
+    h('div', { class: 'wl-top' },
+      h('img', { src: brandLogo(), alt: '', width: 96, height: 96 }),
+      h('h1', {}, 'Servus!'),
+      h('p', {}, 'Schön, dass du da bist. Wie dürfen wir dich nennen?')),
+    h('div', { class: 'wl-form' }, inp,
+      h('button', { class: 'btn huge primary', 'data-snd': 'start', onClick: () => done() }, 'Los geht’s'),
+      h('button', { class: 'btn ghost small', onClick: () => done(true) }, 'Überspringen')),
+    h('ul', { class: 'wl-list' },
+      h('li', {}, h('span', { html: ICONS.list }), 'Trainingsprogramme & eigene Wochenpläne'),
+      h('li', {}, h('span', { html: ICONS.academy }), 'Leek Academy: vom Anfänger zum Profi'),
+      h('li', {}, h('span', { html: ICONS.chart }), 'Dashboards mit Rating, Trefferbild & Trends'),
+      h('li', {}, h('span', { html: ICONS.lock }), 'Alles bleibt auf deinem Gerät – kein Konto nötig')),
+    h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Tipp: Unter Einstellungen → „App auf den Homescreen“ wird daraus eine echte App.')));
+  setTimeout(() => inp.focus(), 1900);
+}
+
 // ---------------- Start ----------------
-goHome();
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__installPrompt = e; });
+if (profiles.isNew) goWelcome(); else goHome();
 // Einladungs- oder Ergebnislink für ein „Darts lernen“-Duell?
 {
   const params = new URLSearchParams(location.search);
