@@ -1,5 +1,5 @@
 // Random Checkouts – Double-Out, 3 Darts pro Zahl, Check/Fail.
-import { h, icon, Countdown, fmtClock, segmented, stepper, toggleSwitch, rangeSlider, pct } from '../ui.js';
+import { h, icon, Countdown, fmtClock, segmented, stepper, toggleSwitch, rangeSlider, pct, glyphNode } from '../ui.js';
 import { sound } from '../sound.js';
 import { checkoutPath, checkablePool } from '../checkouts.js';
 import { store, uid } from '../store.js';
@@ -44,6 +44,8 @@ export default {
       const slider = rangeSlider({ min: 2, max: 170, from: rMin, to: rMax, onChange: (a, b) => { rMin = a; rMax = b; } });
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
+          h('div', { class: 'co-hero' }, glyphNode('@checkTarget', 'co-hero-ic'),
+            h('div', {}, h('b', {}, 'Check oder Fail'), h('span', {}, 'Zufällige Restzahl · 3 Darts · Double-Out'))),
           h('div', { class: 'card' },
             h('h3', {}, 'Zahlenbereich'),
             slider,

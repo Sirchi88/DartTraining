@@ -83,6 +83,7 @@ export function goHome() {
   const tile = (cls, art, title, desc, onClick, snd) => h('button', { class: `mode-card ${cls}`, onClick, 'data-snd': snd || null },
     art, h('span', { class: 'title' }, title), h('span', { class: 'desc' }, desc));
   if (s.theme === 'diagonal') return diagonalHome(s, st);
+  if (['clean', 'today', 'dash'].includes(s.theme)) return templateHome(s, st);
   show(h('section', { class: 'screen' },
     h('header', { class: 'home-head' },
       h('img', { src: brandLogo(), alt: isTsv() ? 'TSV 1913 Ettringen' : 'DartsOfALeek Logo', width: 72, height: 72 }),
@@ -99,6 +100,73 @@ export function goHome() {
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
 
+// ---------- Startseiten-Vorlagen: Clean List · Heute-Karte · Dashboard mit Tab-Leiste ----------
+const HOME_ITEMS = s => [
+  { k: 'prog', ic: 'list', short: 'Programme', title: 'Trainingsprogramm', sub: `TheLeek, Extreme${s.plans.length ? ` · ${s.plans.length} eigene` : ' & eigene Pläne'}`, go: () => customFlow(appApi()).start() },
+  { k: 'single', ic: 'dart', title: 'Einzeltraining', sub: `${GAMES.length} Spiele – such dir eins aus`, go: () => goSingles() },
+  s.versus ? { k: 'vs', ic: 'duel', title: 'Versus', sub: 'Duell auf einem Gerät', go: () => versusFlow(appApi()).start() } : null,
+  { k: 'learn', ic: 'learn', title: 'Darts lernen', sub: 'Rechnen, Finish-Wege, Caller, Quiz', go: () => learnFlow(appApi()).start() },
+].filter(Boolean);
+const lastSession = () => [...store.sessions].sort((a, b) => (b.end || b.start) - (a.end || a.start))[0] || null;
+const weekCount = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return store.sessions.filter(x => x.start >= d.getTime()).length; };
+const sessName = x => x?.name || ({ leek: 'TheLeek Training', custom: 'Eigener Plan', single: gameById(x?.results?.[0]?.gameId)?.name || 'Einzeltraining' })[x?.mode] || 'Training';
+const greet = () => { const hr = new Date().getHours(); return hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Servus' : 'Guten Abend'; };
+const hIc = (name, cls = 'hx-ic') => h('span', { class: cls, html: ICONS[name] });
+
+function templateHome(s, st) {
+  const t = s.theme;
+  const items = HOME_ITEMS(s);
+  const brand = h('div', { class: 'hx-brand' }, h('img', { src: 'icons/logo.webp', alt: '', width: 40, height: 40 }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek')));
+  const streakEl = s.streakHome && st.days ? h('span', { class: 'hx-streak' }, hIc('flame', 'hx-mini'), `${st.days} Tag${st.days === 1 ? '' : 'e'}`) : null;
+  const row = it => h('button', { class: 'hx-row', onClick: it.go }, hIc(it.ic), h('span', { class: 'hx-txt' }, h('b', {}, it.title), h('small', {}, it.sub)), h('span', { class: 'hx-chev', html: ICONS.back }));
+  const last = lastSession();
+  if (t === 'clean') {
+    return show(h('section', { class: 'screen hx hx-clean' },
+      h('header', { class: 'hx-top' }, brand, streakEl),
+      resumeCard(),
+      h('div', { class: 'hx-list' }, items.map(row)),
+      h('div', { class: 'hx-foot' },
+        h('button', { class: 'hx-link', onClick: () => goHub('stats') }, hIc('chart', 'hx-mini'), 'Auswertung'),
+        h('button', { class: 'hx-link', onClick: () => goHub('settings') }, hIc('gear', 'hx-mini'), 'Einstellungen'))));
+  }
+  if (t === 'today') {
+    const today = h('div', { class: 'hx-today' },
+      h('div', { class: 'hxt-label' }, new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })),
+      h('div', { class: 'hxt-title' }, st.today ? 'Heute schon trainiert ✓' : 'Heute: TheLeek Training'),
+      h('div', { class: 'hxt-sub' }, st.today ? 'Noch eine Runde? Dein Standard-Programm wartet.' : 'Warm-up, 20–17 & Bull, ATC, 20 Switch, Doppel, Checkouts.'),
+      h('div', { class: 'hxt-kpis' },
+        h('span', {}, h('b', {}, st.days || 0), 'Tage Serie'),
+        h('span', {}, h('b', {}, weekCount()), 'diese Woche'),
+        h('span', {}, h('b', {}, last ? agoTxt(last.end || last.start) : '–'), 'zuletzt')),
+      h('button', { class: 'btn huge primary hxt-go', 'data-snd': 'start', onClick: () => fixedPreview('leek', goHome) }, st.today ? 'Nochmal starten' : 'Training starten'));
+    return show(h('section', { class: 'screen hx hx-todayh' },
+      h('header', { class: 'hx-top' }, h('div', { class: 'hx-greet' }, h('small', {}, greet()), h('b', {}, s.vsNames?.[0] || 'Leek-Fan')),
+        h('div', { class: 'hx-acts' }, iconBtn('stats', 'Auswertung', () => goHub('stats')), iconBtn('gear', 'Einstellungen', () => goHub('settings')))),
+      resumeCard(), today,
+      h('div', { class: 'hx-grid' }, items.map(it => h('button', { class: 'hx-tile', onClick: it.go }, hIc(it.ic), h('b', {}, it.short || it.title))))));
+  }
+  // Dashboard mit Tab-Leiste
+  const kpi = (label, value, ic) => h('div', { class: 'hx-kpi' }, hIc(ic, 'hx-mini'), h('b', {}, value), h('small', {}, label));
+  const x01 = store.list('x01Runs').slice(-10);
+  const x01Avg = x01.length ? (x01.reduce((a, r) => a + (r.avg || 0), 0) / x01.length).toFixed(1).replace('.', ',') : '–';
+  const co = store.checkoutRuns.slice(-10);
+  const coQ = co.length ? `${Math.round(co.reduce((a, r) => a + r.checks, 0) / Math.max(1, co.reduce((a, r) => a + r.attempts, 0)) * 100)}%` : '–';
+  const tab = (ic, label, go, on = false) => h('button', { class: `hx-tab${on ? ' on' : ''}`, onClick: go }, hIc(ic, 'hx-tabic'), h('span', {}, label));
+  return show(h('section', { class: 'screen hx hx-dash' },
+    h('header', { class: 'hx-top' }, brand, streakEl),
+    resumeCard(),
+    h('div', { class: 'hx-kpis' }, kpi('Serie', st.days || 0, 'flame'), kpi('Diese Woche', weekCount(), 'calendar'), kpi('x01 Ø', x01Avg, 'chart'), kpi('Checkout', coQ, 'checkTarget')),
+    h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => fixedPreview('leek', goHome) },
+      h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, 'TheLeek Training'), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : 'Dein Standard-Programm')),
+      hIc('play', 'hx-play')),
+    h('div', { class: 'hx-list' }, items.filter(it => it.k !== 'prog').map(row)),
+    h('nav', { class: 'hx-tabbar' },
+      tab('dart', 'Start', goHome, true),
+      tab('list', 'Training', () => customFlow(appApi()).start()),
+      tab('chart', 'Auswertung', () => goHub('stats')),
+      tab('gear', 'Mehr', () => goHub('settings')))));
+}
+
 // Design „TheLeek Diagonal“: der ganze Bildschirm wird durch schräge Lime-Linien in Flächen geteilt.
 // Jede Fläche ist ein Button mit clip-path (= Tap-Bereich), Linien als SVG darüber, Maskottchen ragen über die Linien.
 function diagonalHome(s, st) {
@@ -106,15 +174,13 @@ function diagonalHome(s, st) {
   const label = (cls, ...kids) => h('span', { class: `dz-txt ${cls}` }, ...kids);
   const ic = name => h('span', { class: 'dz-ic', html: ICONS[name] });
   const board = h('div', { class: 'dz-board' },
-    area('z-top', () => customFlow(appApi()).start(), label('t-top', h('b', {}, 'Trainings-\nprogramm'))),
+    area('z-top', () => customFlow(appApi()).start(), label('t-top', ic('list'), h('b', {}, 'Trainings-\nprogramm'))),
     area('z-left', () => learnFlow(appApi()).start(), label('t-left', ic('learn'), h('b', {}, 'Darts\nlernen'))),
-    area('z-right', () => goSingles(), label('t-right', ic('sliders'), h('b', {}, 'Einzel-\ntraining'))),
+    area('z-right', () => goSingles(), label('t-right', ic('dart'), h('b', {}, 'Einzel-\ntraining'))),
     area('z-stats', () => goHub('stats'), label('t-band', ic('chart'), h('b', {}, 'Auswertung'))),
     area('z-set', () => goHub('settings'), label('t-band', ic('gear'), h('b', {}, 'Einstellungen'))),
-    s.versus ? area('z-bottom', () => versusFlow(appApi()).start(), label('t-bottom', h('b', {}, 'Versus'))) : null,
+    s.versus ? area('z-bottom', () => versusFlow(appApi()).start(), label('t-bottom', ic('duel'), h('b', {}, 'Versus'))) : null,
     h('div', { class: 'dz-lines' }),
-    h('img', { class: 'dz-mascot m-top', src: 'icons/mascot.webp', alt: '' }),
-    s.versus ? h('img', { class: 'dz-mascot m-bottom', src: 'icons/thrower.webp', alt: '' }) : null,
     s.streakHome && st.days ? h('span', { class: 'dz-streak' }, `🔥 ${st.days}`) : null);
   show(h('section', { class: 'screen home3' }, resumeCard(), board));
   layoutDiagonal(board);
@@ -159,39 +225,30 @@ function layoutDiagonal(board) {
     ln(xs, y(m2, xs), xs, hasVs ? y(m3, xs) : H + 10)].join('');
   board.querySelector('.dz-lines').innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><g class="glow">${lines}</g><g class="core">${lines}</g></svg>`;
 
-  // Maskottchen: oben rechts, ragt über Linie 1 / unten rechts, ragt über Linie 3
-  const pad = Math.max(12, W * 0.045);
-  const mt = board.querySelector('.m-top');
-  const mtH = Math.min(y(m1, W * 0.8) + H * 0.04, W * 0.42 * 320 / 274);
-  Object.assign(mt.style, { height: `${mtH}px`, top: `${Math.max(4, H * 0.01)}px`, right: `${W * 0.02}px` });
-  const mtW = mtH * 274 / 320;
-  const mb = board.querySelector('.m-bottom');
-  let mbW = 0;
-  if (mb) {
-    const top = y(m3, W * 0.62) - H * 0.035;
-    const mbH = Math.min(H - top - 2, W * 0.55 * 274 / 360);
-    mbW = mbH * 360 / 274;
-    Object.assign(mb.style, { height: `${mbH}px`, bottom: '2px', right: `${W * 0.01}px` });
-  }
-
+  const pad = Math.max(14, W * 0.055);
+  const mtW = 0, mb = null, mbW = 0;
   // Texte in sichere Rechtecke der Flächen setzen und Schrift passend skalieren
   const g = 10;
   const streak = board.querySelector('.dz-streak');
   const sTop = streak ? streak.offsetHeight + 16 : pad;
-  const topRight = W - mtW - W * 0.03;
+  const topRight = W - pad;
   const boxes = [
     ['.t-top', { x: pad, top: sTop, w: topRight - pad, bottom: y(m1, topRight) - g }, 'left', 'end'],
     ['.t-left', { x: pad, top: y(m1, 0) + g, w: Math.min(xa, xb) - pad - g, bottom: y(m2, Math.min(xa, xb) - g) - g }, 'left', 'center'],
     ['.t-right', { x: Math.max(xa, xb) + g, top: y(m1, Math.max(xa, xb) + g) + g, w: W - pad - Math.max(xa, xb) - g, bottom: y(m2, W - pad) - g }, 'right', 'center'],
   ];
-  if (mb) { const r = W - mbW - W * 0.03; boxes.push(['.t-bottom', { x: pad, top: y(m3, pad) + g, w: Math.max(80, r - pad), bottom: H - pad * 0.8 }, 'left', 'end']); }
+  if (hasVs) boxes.push(['.t-bottom', { x: pad, top: y(m3, W - pad) + g, w: W - 2 * pad, bottom: H - pad * 0.8 }, 'right', 'end']);
   for (const [sel, b, align, valign] of boxes) {
     const el = board.querySelector(sel);
     if (!el) continue;
     const hgt = Math.max(30, b.bottom - b.top);
     Object.assign(el.style, { left: `${b.x}px`, top: `${b.top}px`, width: `${b.w}px`, height: `${hgt}px`, textAlign: align, alignItems: align === 'right' ? 'flex-end' : 'flex-start', justifyContent: valign === 'end' ? 'flex-end' : 'center', transform: '' });
-    fitText(el, sel === '.t-bottom' ? 120 : 64);
+    fitText(el, 64);
   }
+  // Harmonie: alle vier Haupt-Titel in exakt derselben Größe
+  const mains = ['.t-top', '.t-left', '.t-right', '.t-bottom'].map(q => board.querySelector(q)).filter(Boolean);
+  const mainMin = Math.min(...mains.map(el => parseFloat(el.style.fontSize)));
+  mains.forEach(el => { el.style.fontSize = `${mainMin}px`; });
   // Band: Text parallel zur Linie, mittig in jeder Hälfte
   const bandH = hasVs ? band : H - y(m2, W / 2);
   const ang = -Math.atan(SLOPE) * 180 / Math.PI;
@@ -206,10 +263,6 @@ function layoutDiagonal(board) {
   // beide Band-Texte gleich groß
   const bs = [...board.querySelectorAll('.t-band')].map(el => parseFloat(el.style.fontSize));
   board.querySelectorAll('.t-band').forEach(el => { el.style.fontSize = `${Math.min(...bs)}px`; });
-  // Mittelband: beide Titel gleich groß
-  const ms = ['.t-left', '.t-right'].map(q => board.querySelector(q)).filter(Boolean);
-  const mMin = Math.min(...ms.map(el => parseFloat(el.style.fontSize)));
-  ms.forEach(el => { el.style.fontSize = `${mMin}px`; });
 }
 // Größte Schrift, bei der der Inhalt komplett in das Element passt (in alle Richtungen geprüft)
 function fitsBox(el) {
