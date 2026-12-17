@@ -2099,3 +2099,43 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .lk-why { font-size: 1rem; }
 .lk-board { width: min(58vw, 34dvh, 300px); }
 .lk-board > * { width: 100%; height: auto; }
+
+/* Vollbild-Spiele (x01, 121 …): Kopfzeile nicht sticky (sonst rutscht sie um das Padding nach unten), Platz bis unten nutzen */
+.app:has(.fit-screen) { height: 100dvh; padding-bottom: calc(var(--safe-bottom) + 6px); }
+.app:has(.fit-screen) .screen > .topbar:first-child { position: relative; top: auto; margin: 0; padding: 0 0 4px; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; min-height: 50px; }
+.x01-inputbox .keypad { flex: 1; min-height: 0; grid-auto-rows: minmax(44px, 1fr); }
+.x01-inputbox .keypad button { min-height: 0; height: 100%; font-size: clamp(1.6rem, 4.2dvh, 2.4rem); }
+.x01-inputbox .keypad button.ok { font-size: clamp(1rem, 2.6dvh, 1.4rem); }
+.x01-inputbox .shortcuts button { min-height: max(40px, 5.4dvh); font-size: clamp(1.1rem, 2.8dvh, 1.5rem); }
+.x01-game .x01-actions .btn { min-height: max(48px, 6.4dvh); }
+/* x01: Spielstände skalieren mit der Höhe, Ziffernblock behält mindestens 44 px pro Taste */
+.x01-card .rem { font-size: clamp(2.6rem, min(22vw, 9.5dvh), 7rem); }
+.x01-scores.n1 .x01-card .rem { font-size: clamp(3rem, min(34vw, 12dvh), 9rem); }
+.x01-inputbox .keypad { grid-auto-rows: minmax(40px, 1fr); }
+@media (max-height: 760px) {
+  .x01-card { padding: 4px 8px; }
+  .x01-card .rem { font-size: clamp(2.4rem, min(18vw, 8dvh), 4.6rem); }
+  .x01-card .co { font-size: 1rem; min-height: 1.1em; }
+  .x01-card .head { font-size: .85rem; }
+  .x01-input { height: 38px; }
+  .x01-input .val { font-size: 1.6rem; }
+  .x01-mode .seg button { min-height: 30px; padding-top: 0; padding-bottom: 0; }
+  .x01-inputbox .shortcuts button { min-height: 36px; }
+  .x01-game .x01-actions .btn { min-height: 44px; }
+  .x01-game > .controls { gap: 5px; padding-top: 4px; }
+  .x01-inputbox { gap: 5px; }
+  .app:has(.fit-screen) .screen > .topbar:first-child { min-height: 44px; }
+  .app:has(.fit-screen) .screen > .topbar:first-child .icon-btn { width: 40px; height: 40px; }
+}
+/* x01 Felder-Eingabe füllt den freien Platz */
+.x01-inputbox .field-pad { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.x01-inputbox .field-pad .fp-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(38px, 1fr); }
+.x01-inputbox .field-pad .fp-grid button { min-height: 0; height: 100%; font-size: clamp(1.2rem, 3.2dvh, 1.8rem); }
+.x01-inputbox .field-pad .fp-mult button { min-height: max(40px, 5.4dvh); font-size: 1rem; }
+.x01-inputbox .field-pad .fp-extra button { min-height: max(40px, 5.4dvh); }
+@media (max-height: 760px) {
+  .x01-inputbox .field-pad { gap: 4px; }
+  .x01-inputbox .field-pad .fp-grid { grid-auto-rows: minmax(28px, 1fr); gap: 4px; }
+  .x01-inputbox .field-pad .fp-mult button, .x01-inputbox .field-pad .fp-extra button { min-height: 34px; }
+  .x01-game[data-mode="fields"] .dart-slots, .x01-game[data-mode="board"] .dart-slots { margin: -2px 0; }
+}
