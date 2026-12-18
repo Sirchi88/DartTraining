@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vorschläge – Icon & Kacheln</title>
+<style>
+:root{--bg:#121612;--bg2:#1A1F1A;--leek:#5FA82A;--ll:#7CC242;--cream:#F3EEDC;--dim:#A8AD9C}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--cream);font-family:Inter,system-ui,sans-serif;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.2rem;margin:34px 0 4px;color:var(--ll)}p{color:var(--dim);margin:0 0 14px;font-size:.92rem}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.ic{display:grid;gap:8px;justify-items:center;text-align:center}
+.ic svg{width:120px;height:120px;border-radius:27px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.ic b{font-size:1rem}.ic small{color:var(--dim);font-size:.78rem;line-height:1.3}
+.home{display:flex;gap:14px;margin-top:6px;padding:14px;border-radius:18px;background:linear-gradient(160deg,#3a4a6a,#6a4a5a);flex-wrap:wrap}
+.home div{display:grid;justify-items:center;gap:4px;font-size:.66rem;color:#fff}.home svg{width:58px;height:58px;border-radius:13px}
+.phones{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.phone{background:#0E120D;border:2px solid #2a302a;border-radius:30px;padding:14px 12px;}
+.phone h3{margin:0 0 2px;font-size:1rem}.phone>small{color:var(--dim);font-size:.75rem;display:block;margin-bottom:10px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cat{grid-column:1/-1;font-size:.62rem;letter-spacing:.12em;color:var(--ll);font-weight:700;margin:6px 0 0}
+/* Variante A */
+.a{border-radius:16px;background:rgba(243,238,220,.05);border:1px solid rgba(243,238,220,.08);padding:10px;min-height:104px;display:grid;align-content:start;gap:3px}
+.a i{width:34px;height:34px;border-radius:11px;background:rgba(95,168,42,.18);color:var(--ll);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:.85rem}
+.a b{font-size:.86rem;margin-top:4px}.a span{font-size:.66rem;color:var(--dim);line-height:1.25}
+/* Variante B */
+.b{border-radius:16px;overflow:hidden;background:var(--bg2);border:1px solid rgba(243,238,220,.08);display:grid}
+.b .art{height:62px;display:grid;place-items:center;font-weight:800;font-size:1.5rem;color:#0E120D}
+.b .t{padding:7px 9px 9px}.b b{font-size:.84rem;display:block}.b span{font-size:.64rem;color:var(--dim)}
+/* Variante C */
+.c{aspect-ratio:1;border-radius:18px;background:radial-gradient(circle at 30% 20%,rgba(124,194,66,.22),rgba(243,238,220,.03) 70%);border:1px solid rgba(243,238,220,.09);display:grid;place-items:center;align-content:center;gap:6px;text-align:center;padding:8px}
+.c i{font-style:normal;font-weight:800;font-size:1.9rem;color:var(--ll);line-height:1}.c b{font-size:.84rem}
+.saved{font-size:.55rem;background:#FFC56E;color:#111;border-radius:6px;padding:1px 5px;justify-self:start;font-weight:700}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--leek);color:#0E120D;font-weight:800;font-size:.75rem;margin-right:6px}
+</style></head><body>
+<h1>Vorschläge für dich</h1>
+<p>Schau dir alles an und wähle danach im Pop-up aus. Die Nummern stehen auch dort.</p>
+
+<h2>1 · App-Icon</h2>
+<p>Alle Vorschläge sind minimalistisch, eindeutig Darts und zeigen das Training. Unten siehst du sie klein, wie auf dem Homescreen.</p>
+<div class="icons">
+ <div class="ic"><svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#121612"/><circle cx="60" cy="60" r="38" fill="none" stroke="#F3EEDC" stroke-width="5"/><circle cx="60" cy="60" r="22" fill="none" stroke="#5FA82A" stroke-width="5"/><circle cx="60" cy="60" r="7" fill="#7CC242"/><path d="M60 60 L96 24" stroke="#F3EEDC" stroke-width="4" stroke-linecap="round"/><path d="M92 20 l10 -2 -2 10 z M88 24 l12 -8" fill="#7CC242" stroke="#7CC242" stroke-width="3" stroke-linejoin="round"/></svg><b><span class="num">A</span>Volltreffer</b><small>Scheibe mit Dart im Bull – klassisch, sofort erkennbar</small></div>
+ <div class="ic"><svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#121612"/><path d="M22 88 L46 66 L62 76 L92 40" fill="none" stroke="#5FA82A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="94" cy="38" r="10" fill="none" stroke="#F3EEDC" stroke-width="4"/><circle cx="94" cy="38" r="3.5" fill="#F3EEDC"/></svg><b><span class="num">B</span>Formkurve</b><small>Eine steigende Linie endet im Bull – Training zahlt sich aus</small></div>
+ <div class="ic"><svg viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7CC242"/><stop offset="1" stop-color="#3E7A1A"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><g transform="rotate(-45 60 60)"><rect x="56" y="22" width="8" height="40" rx="3" fill="#121612"/><path d="M60 12 l4 10 h-8z" fill="#121612"/><rect x="57.5" y="62" width="5" height="16" fill="#121612"/><path d="M60 76 l-14 22 h28z" fill="#121612"/></g></svg><b><span class="num">C</span>Pfeil pur</b><small>Nur ein Dartpfeil auf Lauchgrün – modern, App-Store-Stil</small></div>
+ <div class="ic"><svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#121612"/><path d="M60 60 L60 18 A42 42 0 0 1 89.7 30.3 Z" fill="#5FA82A"/><path d="M60 60 L89.7 30.3 A42 42 0 0 1 102 60 Z" fill="#F3EEDC"/><path d="M60 60 L102 60 A42 42 0 0 1 89.7 89.7 Z" fill="#5FA82A"/><path d="M60 60 L89.7 89.7 A42 42 0 0 1 60 102 Z" fill="#F3EEDC"/><path d="M60 60 L60 102 A42 42 0 0 1 30.3 89.7 Z" fill="#5FA82A"/><path d="M60 60 L30.3 89.7 A42 42 0 0 1 18 60 Z" fill="#F3EEDC"/><path d="M60 60 L18 60 A42 42 0 0 1 30.3 30.3 Z" fill="#5FA82A"/><path d="M60 60 L30.3 30.3 A42 42 0 0 1 60 18 Z" fill="#F3EEDC"/><circle cx="60" cy="60" r="30" fill="#121612"/><circle cx="60" cy="60" r="20" fill="none" stroke="#7CC242" stroke-width="5"/><circle cx="60" cy="60" r="6" fill="#F3EEDC"/></svg><b><span class="num">D</span>Segmentring</b><small>Grafisch reduzierte Scheibe – wirkt wie ein Pro-Logo</small></div>
+ <div class="ic"><svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#121612"/><circle cx="60" cy="60" r="40" fill="none" stroke="#2C3A27" stroke-width="8"/><path d="M60 20 A40 40 0 1 1 25.4 80" fill="none" stroke="#7CC242" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="60" r="18" fill="none" stroke="#F3EEDC" stroke-width="4"/><circle cx="60" cy="60" r="5" fill="#F3EEDC"/></svg><b><span class="num">E</span>Fortschrittsring</b><small>Scheibe als Trainings-Ring wie bei Fitness-Apps</small></div>
+ <div class="ic"><svg viewBox="0 0 120 120"><rect width="120" height="120" fill="#121612"/><circle cx="60" cy="60" r="34" fill="none" stroke="#F3EEDC" stroke-width="4" opacity=".35"/><circle cx="60" cy="60" r="18" fill="none" stroke="#F3EEDC" stroke-width="4" opacity=".6"/><circle cx="60" cy="60" r="5" fill="#F3EEDC"/><g transform="rotate(-40 60 60)"><rect x="57" y="8" width="6" height="52" rx="3" fill="#F3EEDC"/><path d="M60 6 C46 14 46 30 60 38 C74 30 74 14 60 6Z" fill="#5FA82A"/><path d="M60 8 V36" stroke="#121612" stroke-width="2"/></g></svg><b><span class="num">F</span>Lauch-Flight</b><small>Dart mit Lauchblatt als Flight – Bezug zu „The Leek“</small></div>
+</div>
+<div class="home" id="home"></div>
+
+<h2>2 · Spiele & Trainingspläne als Kacheln</h2>
+<p>Zwei große Kacheln nebeneinander. Kategorien bleiben als Überschrift, lange drücken zeigt weiter die Erklärung.</p>
+<div class="phones">
+ <div class="phone"><h3><span class="num">1</span>Kachel mit Icon & Text</h3><small>Ruhig, viel Info, passt zum Home-Design</small>
+  <div class="g"><div class="cat">WARM-UP</div>
+   <div class="a"><i>🔥</i><b>Warm-up</b><span>Locker einwerfen – nur ein Timer</span></div>
+   <div class="a"><i>20</i><b>20/19/18/17/Bull</b><span>Je 12 Treffer pro Ziel</span></div>
+   <div class="cat">FINISHEN</div>
+   <div class="a"><i>121</i><span class="saved">Gespeichert</span><b>121 Checkout</b><span>Rest 121 in 9 Darts</span></div>
+   <div class="a"><i>C40</i><b>Catch 40</b><span>61–100 checken, Punkte sammeln</span></div></div></div>
+ <div class="phone"><h3><span class="num">2</span>Kachel mit Farbfläche</h3><small>Jede Kategorie hat eine Farbe, große Zahl oben</small>
+  <div class="g"><div class="cat">WARM-UP</div>
+   <div class="b"><div class="art" style="background:#FFC56E">🔥</div><div class="t"><b>Warm-up</b><span>Locker einwerfen</span></div></div>
+   <div class="b"><div class="art" style="background:#FFC56E">20</div><div class="t"><b>20/19/18/17/Bull</b><span>12 Treffer pro Ziel</span></div></div>
+   <div class="cat">FINISHEN</div>
+   <div class="b"><div class="art" style="background:#7CC242">121</div><div class="t"><b>121 Checkout</b><span>Rest 121 in 9 Darts</span></div></div>
+   <div class="b"><div class="art" style="background:#7CC242">C40</div><div class="t"><b>Catch 40</b><span>61–100 checken</span></div></div></div></div>
+ <div class="phone"><h3><span class="num">3</span>Quadratisch & groß</h3><small>Wie App-Icons, nur Symbol und Name, liest sich von Weitem</small>
+  <div class="g"><div class="cat">WARM-UP</div>
+   <div class="c"><i>🔥</i><b>Warm-up</b></div><div class="c"><i>20</i><b>20 … Bull</b></div>
+   <div class="cat">FINISHEN</div>
+   <div class="c"><i>121</i><b>121 Checkout</b></div><div class="c"><i>C40</i><b>Catch 40</b></div></div></div>
+</div>
+<script>
+const h=document.getElementById('home');document.querySelectorAll('.ic').forEach((d,i)=>{const s=d.querySelector('svg').cloneNode(true);const w=document.createElement('div');w.append(s,'abcdef'[i].toUpperCase()+' · Darttraining');h.append(w);});
+</script>
+</body></html>
