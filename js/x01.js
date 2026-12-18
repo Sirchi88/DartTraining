@@ -70,6 +70,8 @@ export function x01OptionsForm(opts, { withOpponent = false, funPlayers = null }
       h('div', { class: 'card' },
         h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Eingabe der Punkte'),
           segmented([['sum', 'Ziffern'], ['fields', 'Felder'], ['board', 'Dartscheibe']], opts.input, v => { opts.input = v; })),
+        h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Darts aufs Doppel abfragen', h('small', {}, 'Für deine Doppelquote – nach Aufnahmen mit Finish-Chance')),
+          toggleSwitch(store.settings.x01AskDoubles !== false, v => store.saveSettings({ ...store.settings, x01AskDoubles: v }), 'Darts aufs Doppel abfragen')),
         h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Ausbullen', h('small', {}, 'Wer näher am Bull ist, beginnt')), segmented([[false, 'Nein'], [true, 'Ja']], opts.bullOff, v => { opts.bullOff = v; })))].filter(Boolean));
   };
   function funCard() {
@@ -243,26 +245,27 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
 
   // --- feste Bausteine (werden nur aktualisiert → nichts verspringt) ---
   const cards = players.map(() => {
-    const c = { rem: h('div', { class: 'rem' }), co: h('div', { class: 'co' }), meta: h('div', { class: 'meta' }), head: h('div', { class: 'meta head' }), fx: h('div', { class: 'x01-fx' }) };
+    const c = { rem: h('div', { class: 'rem' }), co: h('div', { class: 'co' }), meta: h('button', { class: 'meta x01-stat', 'data-snd': 'tap', 'aria-label': 'Statistik' }), head: h('div', { class: 'meta head' }), fx: h('div', { class: 'x01-fx' }) };
     c.el = h('div', { class: 'x01-card' }, c.head, c.rem, c.co, c.fx, c.meta);
     return c;
   });
+  cards.forEach((c, i) => c.meta.addEventListener('click', () => statsPopup(i)));
   const legsLine = h('div', { class: 'x01-legs' });
   const inVal = h('span', { class: 'val' });
   const inLbl = h('span', { class: 'lbl' }, 'Aufnahme');
   const diBtn = h('button', { class: 'chip-btn di-btn', onClick: () => { diHit = !diHit; paint(); } }, 'Double-In getroffen');
-  const inputRow = h('div', { class: 'x01-input' }, inLbl, diBtn, inVal);
+  const okBtn = fastTap(h('button', { class: 'x01-ok', 'data-snd': 'none', 'data-key': 'Enter' }, 'OK'), () => submit(Number(input || 0)));
+  const inputRow = h('div', { class: 'x01-input big' }, h('div', { class: 'x01-in-main' }, inLbl, inVal), diBtn, okBtn);
   const slots = h('div', { class: 'dart-slots' });
   const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon', 'data-snd': 'none' }, '🎤');
   const undoBtn = h('button', { class: 'btn ghost small', onClick: () => undo() }, icon('undo'), 'Undo');
   const checkBtn = h('button', { 'data-key': 'c', class: 'btn check', 'data-snd': 'none', onClick: () => check() });
   const doneBtn = h('button', { class: 'btn primary', 'data-snd': 'none', onClick: () => submitDarts() }, 'Aufnahme fertig');
   const inputBox = h('div', { class: 'x01-inputbox' });
-  const modeSeg = h('div', { class: 'x01-mode' });
   const key = (label, fn, cls = '', k = null) => fastTap(h('button', { class: cls, 'data-snd': 'none', 'data-key': k ?? (/^\d$/.test(String(label)) ? String(label) : null) }, label), fn);
   const sumPad = h('div', { class: 'keypad' },
     [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(n, () => type(String(n)))),
-    key('⌫', () => (input ? back() : undo()), 'del', 'Backspace'), key('0', () => type('0')), key('OK', () => submit(Number(input || 0)), 'ok', 'Enter'));
+    key('⌫', () => (input ? back() : undo()), 'del', 'Backspace'), key('0', () => type('0'), 'zero'));
   const shortRow = h('div', { class: 'shortcuts' });
   const fPad = fieldPad({ miss: true, onDart: k => addDart(k) });
   const board = interactiveBoard({ onPick: k => addDart(k) });
@@ -281,7 +284,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
       legsLine,
       inputRow, slots),
     h('div', { class: 'controls x01-controls' },
-      modeSeg, inputBox,
+      inputBox,
       h('div', { class: 'btn-row x01-actions' }, undoBtn, micBtn, checkBtn, doneBtn)));
   root.replaceChildren(gameEl);
 
@@ -316,23 +319,82 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   }
 
   function paintMode() {
-    modeSeg.replaceChildren(segmented([['sum', 'Ziffern'], ['fields', 'Felder'], ['board', 'Scheibe']], inputMode, v => { inputMode = v; darts = []; input = ''; paintMode(); paint(); }));
     inputBox.replaceChildren(...(inputMode === 'sum' ? [shortRow, sumPad] : inputMode === 'fields' ? [fPad] : [h('div', { class: 'x01-board' }, board.el)]));
     gameEl.dataset.mode = inputMode;
   }
 
+  // Statistik-Popup (Tipp auf Ø/Letzte): aktuelle & letzte Aufnahme, Match gesamt, jedes Leg einzeln
+  function statsPopup(focus) {
+    const root = document.getElementById('modal-root');
+    const L = st.log;
+    const fmtAvg = es => { const d = es.reduce((a, v) => a + (v.d || 3), 0); return d ? ((es.reduce((a, v) => a + (v.b ? 0 : v.s || 0), 0) / d) * 3).toFixed(1) : '–'; };
+    const dq = es => { const dd = es.reduce((a, v) => a + (v.dd || 0), 0); const hit = es.filter(v => v.co).length; return dd ? `${Math.round((hit / dd) * 100)} % (${hit}/${dd})` : '–'; };
+    const visitTxt = v => (v ? (v.b ? 'Bust' : v.co ? `${v.s} ✓ Check` : String(v.s ?? 0)) : '–');
+    const cols = players.map((_, i) => i);
+    const row = (label, fn, cls = '') => h('div', { class: `xs-row ${cls}` }, h('span', { class: 'xs-l' }, label), ...cols.map(i => h('b', { class: i === focus ? 'me' : '' }, fn(i))));
+    const legNos = [...new Set(L.flat().map(v => v.g ?? 0))].sort((a, b) => a - b);
+    if (!legNos.includes(st.legNo)) legNos.push(st.legNo);
+    const legBlock = g => {
+      const es = i => L[i].filter(v => (v.g ?? 0) === g);
+      const won = cols.find(i => es(i).some(v => v.co));
+      return h('div', { class: 'xs-leg' },
+        h('div', { class: 'xs-leg-h' }, `Leg ${g + 1}`, h('small', {}, won != null ? `an ${players[won].name}` : g === st.legNo ? 'läuft' : '')),
+        row('Ø', i => fmtAvg(es(i))),
+        row('Darts', i => String(es(i).reduce((a, v) => a + (v.d || 3), 0))),
+        row('Höchste', i => String(Math.max(0, ...es(i).map(v => (v.b ? 0 : v.s || 0))))),
+        row('Checkout', i => { const c = es(i).find(v => v.co); return c ? String(c.s) : g === st.legNo ? `Rest ${st.rem[i]}` : '–'; }));
+    };
+    const all = i => L[i];
+    const typedNow = i => (i === st.cur ? (inputMode === 'sum' ? (input || '–') : darts.length ? String(darts.reduce((a, k) => a + dartValue(k), 0)) : '–') : '–');
+    const close = () => back.remove();
+    const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) close(); } },
+      h('div', { class: 'modal x01-stats', role: 'dialog', 'aria-modal': 'true', style: { '--n': N } },
+        h('div', { class: 'xs-top' }, h('h3', {}, 'Statistik'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', 'data-key': 'Escape', html: icon('close').innerHTML, onClick: close })),
+        N > 1 ? h('div', { class: 'xs-row xs-names' }, h('span', { class: 'xs-l' }, ''), ...cols.map(i => h('b', { class: i === focus ? 'me' : '' }, players[i].name))) : null,
+        h('div', { class: 'xs-sec' }, 'Aufnahmen'),
+        row('Aktuell', typedNow, 'big'),
+        row('Letzte', i => visitTxt(L[i][L[i].length - 1]), 'big'),
+        row('Vorletzte', i => visitTxt(L[i][L[i].length - 2])),
+        h('div', { class: 'xs-sec' }, 'Match'),
+        row('Ø 3 Darts', i => avg(i), 'big'),
+        row('Höchste', i => String(st.max[i] || '–')),
+        row('100+ / 140+ / 180', i => `${all(i).filter(v => !v.b && v.s >= 100).length} / ${all(i).filter(v => !v.b && v.s >= 140).length} / ${all(i).filter(v => !v.b && v.s === 180).length}`),
+        outOf(focus) === 'double' && ask ? row('Doppelquote', i => dq(all(i))) : null,
+        row('Legs', i => String(st.legsWon?.[i] ?? 0)),
+        h('div', { class: 'xs-sec' }, 'Legs'),
+        h('div', { class: 'xs-legs' }, legNos.slice().reverse().map(legBlock))));
+    root.append(back);
+  }
   const avg = i => { const d = st.log[i].reduce((a, v) => a + (v.d || 3), 0); return d ? ((st.scored[i] / d) * 3).toFixed(1) : '–'; };
+  // Live-Abzug: was gerade eingetippt wird, ist schon vom Rest abgezogen (bestätigt wird mit OK)
+  function livePreview(i) {
+    if (i !== st.cur || players[i].cpu || busy) return null;
+    const typed = inputMode === 'sum' ? (input ? Number(input) : null) : (darts.length ? darts.reduce((a, k) => a + dartValue(k), 0) : null);
+    if (typed == null) return null;
+    if (inputMode === 'sum' && !st.isIn[i] && !diHit) return null;
+    if (inputMode !== 'sum') { const r = evalDarts(i, darts); return r.kind === 'bust' ? { bust: true, v: typed } : { left: st.rem[i] - (r.kind === 'open' || r.kind === 'out' ? r.sum : 0), v: typed }; }
+    const left = st.rem[i] - typed;
+    if (left < 0 || (outOf(i) === 'double' && left === 1)) return { bust: true, v: typed };
+    return { left, v: typed };
+  }
   function paint() {
     const p = st.cur;
     cards.forEach((c, i) => {
       c.el.classList.toggle('active', i === p);
       c.head.textContent = `${players[i].cpu ? '🤖 ' : players[i].ch ? `${players[i].ch.emoji} ` : ''}${players[i].name}`;
-      c.rem.textContent = st.rem[i];
-      c.co.textContent = (st.isIn[i] && checkOutOk(st.rem[i], i) && outOf(i) === 'double') ? checkoutPath(st.rem[i]) || ' ' : (outOf(i) === 'single' && st.rem[i] <= 60 ? 'Single-Out' : ' ');
+      const lp = livePreview(i);
+      const shown = lp && !lp.bust ? lp.left : st.rem[i];
+      c.rem.textContent = lp?.bust ? 'BUST' : shown;
+      c.rem.classList.toggle('live', !!lp && !lp.bust);
+      c.rem.classList.toggle('bust', !!lp?.bust);
+      c.rem.classList.toggle('out', !!lp && !lp.bust && lp.left === 0);
+      c.co.textContent = lp ? `${st.rem[i]} − ${lp.v}${lp.bust ? '' : lp.left === 0 ? ' · Checkout!' : (st.isIn[i] || diHit) && outOf(i) === 'double' && checkOutOk(lp.left, i) ? ` · ${checkoutPath(lp.left) || ''}` : ''}`
+        : (st.isIn[i] && checkOutOk(st.rem[i], i) && outOf(i) === 'double') ? checkoutPath(st.rem[i]) || ' ' : (outOf(i) === 'single' && st.rem[i] <= 60 ? 'Single-Out' : ' ');
       const fx = st.fx[i];
       c.fx.replaceChildren(...[fx.task ? h('span', { class: 'bad' }, `⚠ ${fx.task.label}`) : null, fx.bonusOut ? h('span', { class: 'good' }, '★ Single-Out') : null, fx.shield ? h('span', { class: 'good' }, '🛡 Joker') : null].filter(Boolean));
       c.fx.hidden = !c.fx.childElementCount;
-      c.meta.textContent = `Ø ${avg(i)} · Letzte ${st.last[i] ?? '–'}${!st.isIn[i] ? ' · noch nicht eröffnet' : ''}${funOn && P[i].start !== opts.start ? ` · Start ${P[i].start}` : ''}`;
+      c.meta.replaceChildren(...[h('span', {}, 'Ø ', h('b', {}, avg(i))), h('span', {}, 'Letzte ', h('b', {}, String(st.last[i] ?? '–'))),
+        !st.isIn[i] ? h('small', {}, 'noch nicht eröffnet') : null, funOn && P[i].start !== opts.start ? h('small', {}, `Start ${P[i].start}`) : null].filter(Boolean));
     });
     legsLine.textContent = setsToWin
       ? `First to ${setsToWin} Sets · Sets ${st.sets.join(' : ')} · Legs ${st.legs.join(' : ')}`
@@ -341,6 +403,8 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     const cpuTurn = !!players[p].cpu;
     inLbl.textContent = cpuTurn ? `${players[p].name} wirft …` : 'Aufnahme';
     inVal.textContent = inputMode === 'sum' ? (input || '0') : String(sum);
+    okBtn.hidden = inputMode !== 'sum';
+    okBtn.disabled = busy || cpuTurn;
     inVal.classList.toggle('empty', inputMode === 'sum' ? !input : !darts.length);
     diBtn.hidden = !(inputMode === 'sum' && !st.isIn[p] && !cpuTurn);
     diBtn.classList.toggle('on', diHit);

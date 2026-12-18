@@ -83,7 +83,7 @@ export const glyphNode = (g, cls = '') => {
 export const icon = name => h('span', { html: ICONS[name], style: { display: 'contents' } });
 
 export function iconBtn(name, label, onClick) {
-  return h('button', { class: 'icon-btn', 'aria-label': label, title: label, onClick, html: ICONS[name], 'data-key': name === 'back' || name === 'close' ? 'Escape' : null });
+  return h('button', { class: `icon-btn ib-${name}`, 'aria-label': label, title: label, onClick, html: ICONS[name], 'data-key': name === 'back' || name === 'close' ? 'Escape' : null });
 }
 
 export function fmtClock(ms) {

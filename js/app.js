@@ -31,17 +31,39 @@ sound.setEnabled(store.settings.sound);
 const syncAwake = () => (store.settings.keepAwake || session) ? wakeLock.on() : wakeLock.off();
 
 const app = document.getElementById('app');
+
+// Echte Displayhöhe messen: iOS-Homescreen-Apps (Statusleiste transparent) melden für 100 %/100dvh
+// zu wenig Höhe → unten blieb ein leerer Streifen. Im Vollbild ist die App so hoch wie der Bildschirm.
+function fitViewport() {
+  let hgt = window.innerHeight;
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (standalone && ios) {
+    const portrait = matchMedia('(orientation: portrait)').matches;
+    const sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+    if (sh > hgt && sh - hgt < 160) hgt = sh;
+  }
+  document.documentElement.style.setProperty('--app-h', `${hgt}px`);
+}
+fitViewport();
+['resize', 'orientationchange', 'pageshow'].forEach(ev => window.addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); }));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fitViewport(); });
 let cleanup = null;          // Aufräumfunktion des aktuellen Screens
 let keyHandler = null;       // Tastatur-Handler des aktiven Spiels
 let backAction = null;       // Was „Zurück“ (Android/Browser) tun soll
 let session = null;          // laufende Trainings-Session
-let singleReturn = null;     // Rücksprung nach Einzelspiel (z. B. Academy)
+let singleReturn = null;
+let curTab = 'home';          // aktiver Reiter der Tab-Leiste     // Rücksprung nach Einzelspiel (z. B. Academy)
 
 function show(screenEl, { back = null } = {}) {
   cleanup?.(); cleanup = null; keyHandler = null;
   document.querySelectorAll('.prog-tl').forEach(e => e.remove());
   backAction = back;
-  app.replaceChildren(screenEl);
+  // Tab-Leiste bleibt in allen Menüs stehen – nur in Spielen, Quiz und laufenden Trainings nicht
+  const noTab = store.settings.theme !== 'pro' || session || screenEl.classList.contains('no-tab')
+    || screenEl.querySelector('.game, .ib-close, .pro-tabbar');
+  app.replaceChildren(screenEl, ...(noTab ? [] : [tabbar(curTab)]));
+  app.classList.toggle('with-tabbar', !noTab);
   app.scrollTop = 0;
   if (back && !history.state?.inner) history.pushState({ inner: true }, '');
 }
@@ -116,7 +138,7 @@ const FOCUS_GAME = { scoring: 'hundred', triple: 'atcTriple', double: 'd27', che
 const initials = n => String(n || '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 function tabbar(active) {
   const s = store.settings;
-  const tab = (k, ic, label, go) => h('button', { class: `pt-tab${active === k ? ' on' : ''}`, onClick: go, 'aria-current': active === k ? 'page' : null }, hIc(ic, 'pt-ic'), h('span', {}, label));
+  const tab = (k, ic, label, go) => h('button', { class: `pt-tab${active === k ? ' on' : ''}`, onClick: () => { curTab = k; go(); }, 'aria-current': active === k ? 'page' : null }, hIc(ic, 'pt-ic'), h('span', {}, label));
   return h('nav', { class: 'pro-tabbar' },
     tab('home', 'home', 'Home', goHome),
     tab('train', 'list', 'Training', () => customFlow(appApi()).start()),
@@ -125,6 +147,7 @@ function tabbar(active) {
     tab('more', 'more', 'Mehr', goMore));
 }
 function proHome(s, st) {
+  curTab = 'home';
   const name = profiles.current.name || s.vsNames?.[0] || '';
   const kpiBox = h('div', { class: 'pro-kpis' });
   const paintKpis = () => kpiBox.replaceChildren(...store.settings.homeKpis.map((k, i) => kpiTile(k, i, paintKpis)));
@@ -155,20 +178,21 @@ function proHome(s, st) {
         tile('dart', 'Einzeltraining', `${GAMES.length} Spiele`, () => goSingles()),
         s.versus ? tile('duel', 'Versus', 'Duell auf einem Gerät', () => versusFlow(appApi()).start()) : null,
         tile('academy', 'Leek Academy', 'Lektionen, Theorie, Level', () => academyFlow(appApi()).start()),
-        tile('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Quiz', () => learnFlow(appApi()).start()))),
-    tabbar('home')));
+        tile('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Quiz', () => learnFlow(appApi()).start())))));
 }
 // Stats als eigener Reiter (Pro-Design)
 function goStats() {
   if (store.settings.theme !== 'pro') return goHub('stats');
+  curTab = 'stats';
   const body = renderHistory({ onBack: goHome });
   body.classList.add('hub-body');
   show(h('section', { class: 'screen hub pro-sub' },
     h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Statistik')),
-    body, tabbar('stats')), { back: goHome });
+    body), { back: goHome });
 }
 // „Mehr“: Profil, Spielerkarte, Einstellungen, Academy, Lernen, App installieren
 function goMore() {
+  curTab = 'more';
   const s = store.settings;
   const name = profiles.current.name || s.vsNames?.[0] || '';
   const row = (ic, title, sub, go) => h('button', { class: 'hx-row', onClick: go }, hIc(ic), h('span', { class: 'hx-txt' }, h('b', {}, title), h('small', {}, sub)), h('span', { class: 'hx-chev', html: ICONS.back }));
@@ -185,8 +209,7 @@ function goMore() {
         row('academy', 'Leek Academy', 'Einstufung, Lektionen, Theorie', () => academyFlow(appApi()).start()),
         row('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz', () => learnFlow(appApi()).start()),
         row('phone', 'App auf den Homescreen', 'Vollbild & offline', () => subPage('App installieren', () => installCard(goMore)))),
-      h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung')),
-    store.settings.theme === 'pro' ? tabbar('more') : null), { back });
+      h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'))), { back });
 }
 function subPage(title, build, flush = false) {
   const back = () => { sound.setEnabled(store.settings.sound); syncAwake(); goMore(); };

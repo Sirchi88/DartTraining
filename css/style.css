@@ -2137,3 +2137,72 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
   .x01-inputbox .field-pad .fp-mult button, .x01-inputbox .field-pad .fp-extra button { min-height: 34px; }
   .x01-game[data-mode="fields"] .dart-slots, .x01-game[data-mode="board"] .dart-slots { margin: -2px 0; }
 }
+
+/* =================== Runde 4: echte Displayhöhe (iOS-Homescreen-App), Tab-Leiste überall =================== */
+/* --app-h wird per JS gemessen (iOS meldet im Vollbild mit transparenter Statusleiste ~Statusleisten-Höhe zu wenig) */
+html, body { height: var(--app-h, 100%); }
+body { bottom: auto; height: var(--app-h, 100%); }
+.app { height: var(--app-h, 100%); }
+.app:has(.fit-screen) { height: var(--app-h, 100dvh); }
+.pro-tabbar { bottom: auto; top: var(--app-h, 100dvh); transform: translate(-50%, -100%); }
+.app.with-tabbar { padding-bottom: 0; }
+.app.with-tabbar > .screen, .app.with-tabbar > .screen.pro, .app.with-tabbar > .screen.pro-sub { padding-bottom: calc(88px + var(--safe-bottom)); }
+
+/* ---- x01 neu: große zentrierte Eingabe mit OK daneben, Live-Abzug, größere Spielstände ---- */
+.x01-game .x01-input.big { height: auto; min-height: max(64px, 9dvh); padding: 4px 4px 4px 14px; display: grid; grid-template-columns: 1fr auto auto; align-items: stretch; gap: 8px; border-color: rgba(124,194,66,.45); }
+.x01-in-main { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.x01-game .x01-input.big .lbl { font-size: .68rem; line-height: 1; }
+.x01-game .x01-input.big .val { font-size: clamp(2.6rem, 7dvh, 4.2rem); line-height: .95; text-align: center; min-width: 0; color: var(--cream); }
+.x01-game .x01-input.big .val.empty { color: rgba(243,238,220,.3); }
+.x01-game .x01-input.big .di-btn { align-self: center; }
+.x01-ok { min-width: 34%; border: 0; border-radius: 12px; background: var(--leek); color: var(--bg); font-family: var(--head); font-weight: 700; font-size: clamp(1.6rem, 4.4dvh, 2.4rem); letter-spacing: .04em; }
+.x01-ok:active { transform: scale(.97); filter: brightness(1.1); }
+.x01-ok:disabled { opacity: .4; }
+.x01-game[data-mode="sum"] .x01-input.big { grid-template-columns: 1fr auto 40%; }
+.x01-game:not([data-mode="sum"]) .x01-input.big { grid-template-columns: 1fr; padding: 4px 14px; }
+.x01-inputbox .keypad button.zero { grid-column: span 2; }
+.x01-game .x01-card .rem { font-size: clamp(3.4rem, min(26vw, 13dvh), 8.5rem); line-height: .92; transition: color .12s; }
+.x01-game .x01-scores.n1 .x01-card .rem { font-size: clamp(4.4rem, min(40vw, 16dvh), 11rem); }
+.x01-game .x01-scores.n3 .x01-card .rem, .x01-game .x01-scores.n4 .x01-card .rem { font-size: clamp(2.6rem, min(18vw, 9dvh), 5rem); }
+.x01-card .rem.live { color: var(--leek-light) !important; }
+.x01-card .rem.out { color: #FFC56E !important; }
+.x01-card .rem.bust { color: var(--red) !important; letter-spacing: .02em; }
+.x01-game .x01-card .co { font-size: clamp(1.05rem, 2.6dvh, 1.45rem); }
+.x01-card .meta.x01-stat { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; width: 100%; margin-top: 2px; padding: 4px 6px; border: 1px solid rgba(243,238,220,.1); border-radius: 10px; background: rgba(243,238,220,.04); color: var(--cream-dim); font-size: clamp(.95rem, 2.3dvh, 1.2rem); white-space: normal; overflow: visible; min-height: 0; }
+.x01-card .meta.x01-stat b { font-family: var(--head); font-size: 1.3em; color: var(--cream); font-weight: 700; }
+.x01-card .meta.x01-stat small { width: 100%; font-size: .72em; }
+.x01-card .meta.x01-stat:active { background: rgba(124,194,66,.15); }
+.x01-game[data-mode="fields"] .x01-card .meta.x01-stat, .x01-game[data-mode="board"] .x01-card .meta.x01-stat { display: flex; font-size: .9rem; }
+.x01-game .x01-legs { font-size: clamp(.9rem, 2.1dvh, 1.1rem); }
+@media (max-height: 760px) {
+  .x01-game .x01-card .rem { font-size: clamp(3rem, min(22vw, 11dvh), 6rem); }
+  .x01-game .x01-input.big { min-height: 58px; }
+  .x01-card .meta.x01-stat { padding: 2px 6px; }
+}
+@media (max-height: 640px) {
+  .x01-game .x01-card .rem { font-size: clamp(2.6rem, min(18vw, 9.5dvh), 4.6rem); }
+  .x01-game .x01-input.big { min-height: 50px; }
+  .x01-game .x01-input.big .val { font-size: 2.2rem; }
+}
+/* Statistik-Popup */
+.modal.x01-stats { max-width: 520px; padding: 16px 18px 20px; }
+.xs-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.xs-top h3 { margin: 0; font-family: var(--head); font-size: 1.6rem; }
+.xs-row { display: grid; grid-template-columns: minmax(96px, 1.2fr) repeat(var(--n, 1), minmax(0, 1fr)); align-items: baseline; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(243,238,220,.06); }
+.xs-row > b { font-family: var(--head); font-size: 1.25rem; text-align: right; color: var(--cream-dim); font-variant-numeric: tabular-nums; }
+.xs-row > b.me { color: var(--cream); }
+.xs-row.big > b { font-size: 1.7rem; }
+.xs-row.big > b.me { color: var(--leek-light); }
+.xs-l { color: var(--cream-dim); font-size: .85rem; font-weight: 600; }
+.xs-names > b { font-family: var(--text); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.xs-sec { margin: 14px 0 2px; font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--leek-light); font-weight: 700; }
+.xs-legs { display: grid; gap: 10px; }
+.xs-leg { border: 1px solid rgba(243,238,220,.08); border-radius: 14px; padding: 6px 12px; background: rgba(243,238,220,.03); }
+.xs-leg-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--head); font-weight: 700; font-size: 1.15rem; }
+.xs-leg-h small { font-family: var(--text); font-weight: 500; font-size: .78rem; color: var(--cream-dim); }
+.xs-leg .xs-row:last-child { border-bottom: 0; }
+.x01-game .x01-input.big { display: flex; }
+.x01-game .x01-input.big .x01-in-main { flex: 1; }
+.x01-game .x01-input.big .x01-ok { flex: 0 0 40%; }
+.xs-l { font-family: var(--text); font-size: .85rem !important; white-space: nowrap; align-self: center; }
+.xs-row > b { align-self: center; }
