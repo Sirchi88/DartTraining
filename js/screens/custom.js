@@ -4,7 +4,7 @@ import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { PLAN_PARAMS, defaultParams } from '../plans.js';
 import { DOUBLE_PRESETS } from '../games/doubles.js';
-import { groupedGrid, gameCatOf, summaryOf, gameList } from '../categories.js';
+import { groupedGrid, gameCatOf, summaryOf, gameList, bigTile } from '../categories.js';
 import { weekTab } from './week.js';
 import { showInfo } from '../info.js';
 
@@ -62,9 +62,9 @@ export function customFlow(app) {
       tabs,
       h('div', { class: 'scroll' },
         h('div', { class: 'cat-head' }, 'Feste Trainings'),
-        h('div', { class: 'tile-grid' }, (app.fixedPrograms?.() || []).map(fp => gameTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, info: fp.info, onClick: fp.open }))),
+        h('div', { class: 'bt-grid' }, (app.fixedPrograms?.() || []).map(fp => bigTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, onClick: fp.open, cls: 'accent' }))),
         h('div', { class: 'cat-head' }, 'Eigene Pläne'),
-        plans.length ? h('div', { class: 'tile-grid' }, plans.map(p => gameTile({
+        plans.length ? h('div', { class: 'bt-grid' }, plans.map(p => bigTile({
           glyph: '@list', title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
           onClick: () => preview(p),
         }))) : h('div', { class: 'empty card' }, 'Noch keine eigenen Pläne. Stell dir jetzt deinen ersten zusammen!'),

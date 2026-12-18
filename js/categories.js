@@ -49,9 +49,23 @@ export function gameList({ items, cats, catOf, onPick, mark = null, onInfo = nul
     if (!list.length) continue;
     wrap.append(h('div', { class: 'sg-group' },
       h('div', { class: 'sg-head' }, c.name, h('span', {}, list.length)),
-      list.map(it => gameRow(it, { onPick, mark, onInfo }))));
+      h('div', { class: 'bt-grid' }, list.map(it => bigTile({ glyph: it.glyph, title: it.name, desc: it.tile || it.desc || it.short || '', badge: it.saved ? 'Spielstand' : null,
+        mark: mark ? mark(it) : null, onClick: () => onPick(it), onInfo: onInfo ? () => onInfo(it) : null })))));
   }
   return wrap;
+}
+// Große Kachel (2 nebeneinander): Name groß, Spiel-Logo transparent dahinter
+export function bigTile({ glyph, title, desc = '', badge = null, mark = null, onClick, onInfo = null, cls = '' }) {
+  const g = String(glyph ?? '');
+  const sel = mark != null && mark !== false;
+  const el = h('button', { class: `bt${mark != null ? ' pickable' : ''}${sel ? ' on' : ''} ${cls}`, onClick, 'aria-pressed': mark != null ? String(sel) : null },
+    glyphNode(g, `bt-wm${g.startsWith('@') ? ' ic' : g.length > 2 ? ' long' : ''}`),
+    badge ? h('em', { class: 'bt-badge' }, badge) : null,
+    h('b', { class: 'bt-name' }, title),
+    desc ? h('small', { class: 'bt-desc' }, desc) : null,
+    mark != null ? h('span', { class: 'bt-check' }, sel ? (typeof mark === 'string' ? h('b', {}, mark) : h('span', { html: ICONS.check })) : null) : null);
+  if (onInfo) onLongPress(el, onInfo);
+  return el;
 }
 export function gameRow(it, { onPick, mark = null, onInfo = null }) {
   const m = mark ? mark(it) : null;

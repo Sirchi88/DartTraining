@@ -164,7 +164,7 @@ function proHome(s, st) {
   show(h('section', { class: 'screen pro' },
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
-        h('div', { class: 'pro-brand' }, h('img', { src: brandLogo(), alt: '', width: 42, height: 42 }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
+        h('div', { class: 'pro-brand' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
         h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, name ? initials(name) : hIc('user', 'pa-ic'))),
       h('div', { class: 'pro-hello' },
         h('h1', {}, `${greet()}${name ? `, ${name.split(' ')[0]}` : ''}`),

@@ -36,7 +36,7 @@ const META = {
   atcTriple: ['T', 'T1 bis T20 + Bull.'],
   switch: ['@swap', '1. Dart 20, Dart 2 + 3 auf 19.'],
   checkouts: ['@checkTarget', 'Zufällige Restzahl, 3 Darts.'],
-  doubles: ['@heart', 'Doppel-Reihen, jeden Treffer zählen.'],
+  doubles: ['@dblRing', 'Doppel-Reihen, jeden Treffer zählen.'],
   l121: ['121', '9 Darts pro Zahl – wie hoch kommst du?'],
   drill: ['@wrench', 'Deine Schwächen gezielt üben.'],
   survival: ['@pulse', 'Endlos mit Leben – Rekord jagen.'],
