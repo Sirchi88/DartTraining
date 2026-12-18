@@ -2230,3 +2230,4 @@ body { bottom: auto; height: var(--app-h, 100%); }
 .bt.on .bt-wm { opacity: .26; }
 @media (min-width: 640px) { .bt-grid { grid-template-columns: repeat(3, 1fr); } }
 .pro-brand img.pb-icon { border-radius: 11px; }
+.hx-brand img.pb-icon { border-radius: 10px; }

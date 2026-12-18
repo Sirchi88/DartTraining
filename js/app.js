@@ -25,7 +25,7 @@ import { profiles } from './profile.js';
 store.init(GAME_IDS);
 applyTheme(store.settings.theme);
 const isTsv = () => store.settings.theme === 'tsv';
-export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/logo.webp');
+export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/app-icon.svg');
 sound.setEnabled(store.settings.sound);
 // Display immer an (Einstellung) – sonst nur während eines Trainings
 const syncAwake = () => (store.settings.keepAwake || session) ? wakeLock.on() : wakeLock.off();
@@ -60,7 +60,7 @@ function show(screenEl, { back = null } = {}) {
   document.querySelectorAll('.prog-tl').forEach(e => e.remove());
   backAction = back;
   // Tab-Leiste bleibt in allen Menüs stehen – nur in Spielen, Quiz und laufenden Trainings nicht
-  const noTab = store.settings.theme !== 'pro' || session || screenEl.classList.contains('no-tab')
+  const noTab = session || screenEl.classList.contains('no-tab') || screenEl.classList.contains('home3')
     || screenEl.querySelector('.game, .ib-close, .pro-tabbar');
   app.replaceChildren(screenEl, ...(noTab ? [] : [tabbar(curTab)]));
   app.classList.toggle('with-tabbar', !noTab);
@@ -107,6 +107,7 @@ const appApi = () => { const api = { show, setKey: fn => { keyHandler = fn; }, h
 
 // ---------------- Home ----------------
 export function goHome() {
+  curTab = 'home';
   if (session) endSession();
   setTimeout(checkBadges, 500);
   const s = store.settings;
@@ -236,7 +237,7 @@ const hIc = (name, cls = 'hx-ic') => h('span', { class: cls, html: ICONS[name] }
 function templateHome(s, st) {
   const t = s.theme;
   const items = HOME_ITEMS(s);
-  const brand = h('div', { class: 'hx-brand' }, h('img', { src: 'icons/logo.webp', alt: '', width: 40, height: 40 }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek')));
+  const brand = h('div', { class: 'hx-brand' }, h('img', { src: brandLogo(), class: 'pb-icon', alt: '', width: 40, height: 40 }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek')));
   const streakEl = s.streakHome && st.days ? h('span', { class: 'hx-streak' }, hIc('flame', 'hx-mini'), `${st.days} Tag${st.days === 1 ? '' : 'e'}`) : null;
   const row = it => h('button', { class: 'hx-row', onClick: it.go }, hIc(it.ic), h('span', { class: 'hx-txt' }, h('b', {}, it.title), h('small', {}, it.sub)), h('span', { class: 'hx-chev', html: ICONS.back }));
   const last = lastSession();
@@ -277,12 +278,7 @@ function templateHome(s, st) {
     h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => fixedPreview('leek', goHome) },
       h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, 'TheLeek WarmUp'), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : 'Dein Standard-Programm')),
       hIc('play', 'hx-play')),
-    h('div', { class: 'hx-list' }, items.filter(it => it.k !== 'prog').map(row)),
-    h('nav', { class: 'hx-tabbar' },
-      tab('dart', 'Start', goHome, true),
-      tab('list', 'Training', () => customFlow(appApi()).start()),
-      tab('chart', 'Auswertung', () => goHub('stats')),
-      tab('gear', 'Mehr', () => goHub('settings')))));
+    h('div', { class: 'hx-list' }, items.filter(it => it.k !== 'prog').map(row))));
 }
 
 // Design „TheLeek Diagonal“: der ganze Bildschirm wird durch schräge Lime-Linien in Flächen geteilt.
