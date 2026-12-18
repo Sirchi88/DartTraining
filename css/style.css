@@ -1827,9 +1827,7 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 
 /* =================== Runde 3: Pro-Startseite, Mehr, Spielerkarte, Archiv, Liste, Einstellungen =================== */
 /* Kopfzeile mit Zurück bleibt beim Scrollen stehen */
-.screen > .topbar:first-child { position: sticky; top: 0; z-index: 30; margin: calc(-12px - var(--safe-top)) -16px 0; padding: calc(var(--safe-top) + 12px) 16px 6px;
-  background: linear-gradient(to bottom, rgba(18,22,18,.97) 75%, rgba(18,22,18,.86)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-[data-theme="tsv"] .screen > .topbar:first-child { background: rgba(15,17,19,.95); }
+/* (mitlaufende Kopfzeile entfernt) */
 
 /* Pro-Startseite */
 .pro { padding-bottom: calc(86px + var(--safe-bottom)); }
@@ -1905,7 +1903,7 @@ select.text-input { appearance: auto; font-family: var(--text); font-weight: 600
 .np-key.ghost { background: transparent; }
 
 /* Einstellungen mit Reitern */
-.adm-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px; position: sticky; top: calc(var(--safe-top) + 74px); z-index: 25; background: rgba(18,22,18,.96); margin: 0 -16px; padding-left: 16px; padding-right: 16px; }
+.adm-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 10px;  }
 .adm-tabs::-webkit-scrollbar { display: none; }
 .adm-tabs button { flex-shrink: 0; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: transparent; font-weight: 600; font-size: .88rem; white-space: nowrap; }
 .adm-tabs button.on { background: var(--leek); border-color: var(--leek); color: var(--bg); }
