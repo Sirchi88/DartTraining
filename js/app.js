@@ -1,4 +1,4 @@
-import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode } from './ui.js';
+import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode, Countdown, fmtClock } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
 import { wakeLock } from './wakelock.js';
@@ -572,10 +572,29 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
     else goHome();
   };
 
+  // Uhren im Trainingsplan: Gesamtzeit (dezent) + Spieluhr für Spiele ohne Countdown
+  Countdown.live.clear();
+  const totalEl = h('span', { class: 'sess-total', title: 'Gesamtzeit des Trainings' });
+  const gameClock = h('span', { class: 'game-clock', title: 'Dauer dieses Spiels', hidden: true }, h('span', { class: 'gc-ic', html: ICONS.clockRun }), h('b', {}, '0:00'));
+  let playMs = 0, lastT = Date.now();
+  const paintClocks = () => {
+    const now = Date.now(), dt = now - lastT; lastT = now;
+    const total = fmtClock(now - session.start);
+    totalEl.textContent = `Gesamt ${total}`;
+    document.querySelectorAll('.ptl-total').forEach(e => { e.textContent = total; });
+    const inSetup = !!root.querySelector('.setup-card');
+    const timed = Countdown.live.size > 0 || root.querySelector('.is-timed');
+    if (!inSetup && !root.querySelector('.result-screen, .res-hero')) playMs += dt;
+    gameClock.hidden = inSetup || !!timed || playMs < 1000;
+    gameClock.lastChild.textContent = fmtClock(playMs);
+  };
+  const clockIv = inProgram ? setInterval(() => root.isConnected ? paintClocks() : clearInterval(clockIv), 1000) : null;
+
   show(h('section', { class: 'screen' },
     h('div', { class: 'topbar' },
       h('button', { class: 'icon-btn info-btn', 'aria-label': 'Spielerklärung', title: 'So geht’s', html: ICONS.info, onClick: () => showInfo(game) }),
-      h('h2', {}, game.name, h('span', { class: 'sub' }, sub)),
+      h('h2', {}, game.name, h('span', { class: 'sub' }, sub, inProgram ? totalEl : null)),
+      inProgram ? gameClock : null,
       iconBtn('close', 'Spiel verlassen', exit)),
     root),
   { back: exit });
@@ -605,7 +624,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   };
   const c0 = game.mount(root, ctx) || null;
   const unSetup = enhanceSetups(root, game);
-  cleanup = () => { c0?.(); unSetup(); };
+  cleanup = () => { c0?.(); unSetup(); if (clockIv) clearInterval(clockIv); };
   if (!inProgram && !returnTo && !resumeData) gameIntro(game);
   const markDirty = e => { if (!e.target.closest?.('.info-btn')) dirty = true; };
   root.addEventListener('click', markDirty);
@@ -613,6 +632,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
 
   if (inProgram) {
     document.body.append(progTimeline());
+    paintClocks();
     leekIntro(game, session.pos, session.queue.length, session.name || 'Training');
   }
 }
@@ -627,7 +647,7 @@ function progTimeline() {
   const toggle = () => { session.tlCollapsed = !el.classList.contains('collapsed'); el.classList.toggle('collapsed', session.tlCollapsed); };
   el.addEventListener('click', () => { el.dataset.touched = '1'; toggle(); });
   el.append(
-    h('div', { class: 'ptl-head' }, h('span', {}, `${pos + 1}/${queue.length}`)),
+    h('div', { class: 'ptl-head' }, h('span', {}, `${pos + 1}/${queue.length}`), h('span', { class: 'ptl-total', title: 'Gesamtzeit' })),
     h('ol', { class: 'ptl-list', style: { '--prog': `${(pos / Math.max(1, queue.length - 1)) * 100}%` } },
       queue.map((id, i) => {
         const g = gameById(id);

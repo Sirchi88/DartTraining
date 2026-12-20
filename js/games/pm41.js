@@ -60,6 +60,7 @@ export default {
       if (!ctx.leek) store.saveSettings({ ...store.settings, pmMode: mode, pmMin: minutes, pmTarget: target });
       phase = 'play'; n = START; log = []; startedAt = Date.now(); endAt = startedAt + minutes * 60000;
       clearInterval(tick);
+      if (mode === 'time') root.classList.add('is-timed');
       if (mode === 'time') tick = setInterval(() => { if (!root.isConnected) return clearInterval(tick); if (Date.now() >= endAt) finish(); else paintClock(); }, 250);
       render();
     }

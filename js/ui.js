@@ -140,6 +140,7 @@ export function toast(msg) {
 
 // Präziser Countdown mit Pause. Spielt leisen Ton zu Beginn der letzten Minute und am Ende.
 export class Countdown {
+  static live = new Set(); // laufende/pausierte Countdowns → Spiel ist "auf Zeit"
   constructor(ms, { onTick, onEnd, sounds = true, warnAt = 30000 } = {}) {
     this.total = ms; this.left = ms; this.running = false;
     this.onTick = onTick; this.onEnd = onEnd; this.iv = null;
@@ -147,13 +148,13 @@ export class Countdown {
   }
   start() {
     if (this.running || this.left <= 0) return;
-    this.running = true; this.last = performance.now();
+    this.running = true; this.last = performance.now(); Countdown.live.add(this);
     this.iv = setInterval(() => this._tick(), 200);
     this.onTick?.(this.left);
   }
   pause() { if (!this.running) return; this._tick(); this.running = false; clearInterval(this.iv); this.onTick?.(this.left); }
   toggle() { this.running ? this.pause() : this.start(); }
-  stop() { this.running = false; clearInterval(this.iv); }
+  stop() { this.running = false; clearInterval(this.iv); Countdown.live.delete(this); }
   _tick() {
     const now = performance.now();
     this.left -= now - this.last; this.last = now;

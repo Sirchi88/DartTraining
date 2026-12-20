@@ -2349,3 +2349,40 @@ body { bottom: auto; height: var(--app-h, 100%); }
 @keyframes lpRing { 0%, 20% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
 .lp-x { width: 30px; height: 30px; padding: 0; border: 0; background: none; color: var(--cream-dim); display: grid; place-items: center; }
 .lp-x svg { width: 16px; height: 16px; }
+/* Fehlwürfe pro Feld */
+.miss-box { width: 100%; max-width: 460px; display: grid; gap: 6px; margin-top: 10px; text-align: left; }
+.miss-rows { display: grid; gap: 5px; }
+.miss-row { display: grid; grid-template-columns: 52px 1fr 40px; align-items: center; gap: 10px; }
+.miss-row b { font-family: var(--head); font-size: 1.15rem; }
+.mr-bar { height: 10px; border-radius: 6px; background: rgba(243,238,220,.08); overflow: hidden; }
+.mr-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #D7262B, #FF7A6E); }
+.mr-n { font-family: var(--head); font-weight: 700; text-align: right; color: var(--cream-dim); }
+/* Ich liebe meine Doppel: Dart für Dart */
+.dbl-count { display: flex; align-items: baseline; gap: 10px; justify-content: center; }
+.dbl-count .big { font-size: clamp(4rem, min(24vw, 12dvh), 7rem); line-height: .95; }
+.dbl-count span { color: var(--cream-dim); font-weight: 600; }
+.dbl-quote { font-family: var(--head); font-weight: 700; font-size: 1.15rem; color: var(--leek-light); }
+.dbl-visit { display: flex; gap: 8px; justify-content: center; }
+.dbl-visit .dv { width: 74px; padding: 6px 4px; border-radius: 14px; border: 1.5px solid var(--line); background: rgba(243,238,220,.03); display: grid; justify-items: center; }
+.dbl-visit .dv small { font-size: .62rem; text-transform: uppercase; letter-spacing: .08em; color: var(--cream-dim); }
+.dbl-visit .dv b { font-family: var(--head); font-size: 1.3rem; }
+.dbl-visit .dv.cur { border-color: var(--leek-light); box-shadow: 0 0 0 3px rgba(124,194,66,.15); }
+.dbl-visit .dv.hit { background: rgba(95,168,42,.25); border-color: var(--leek); }
+.dbl-visit .dv.miss { background: rgba(215,38,43,.18); border-color: rgba(215,38,43,.5); }
+.miss-row.good .mr-bar i { background: linear-gradient(90deg, var(--leek), var(--leek-light)); }
+/* Trainingsplan-Uhren: Gesamtzeit dezent im Kopf, Spieluhr als eigene Pille */
+.topbar .sub .sess-total { display: block; font-variant-numeric: tabular-nums; opacity: .75; font-size: .92em; }
+.game-clock { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; padding: 5px 10px 5px 8px; border-radius: 99px;
+  background: rgba(124,194,66,.12); border: 1px solid rgba(124,194,66,.45); color: var(--leek-light); font-family: var(--head); font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; }
+.game-clock[hidden] { display: none; }
+.game-clock .gc-ic svg { width: 15px; height: 15px; display: block; }
+.ptl-total { display: none; }
+/* PC: Ablauf ohne Rahmen – nur Punkte + Namen, Gesamtzeit darüber */
+@media (min-width: 900px) and (hover: hover) {
+  .topbar .sub .sess-total { display: none; }
+  .prog-tl, .prog-tl:not(.collapsed), .prog-tl.collapsed { background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; border-radius: 0; flex-direction: column; gap: 8px; padding: 0; }
+  .prog-tl .ptl-head { display: flex; gap: 10px; align-items: baseline; justify-content: center; font-size: .85rem; color: var(--cream-dim); }
+  .prog-tl .ptl-total { display: inline; font-size: 1.25rem; letter-spacing: .04em; color: var(--cream); font-variant-numeric: tabular-nums; }
+  .prog-tl:not(.collapsed) .ptl-name { text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  body:has(.prog-tl:not(.collapsed)) .screen { padding-bottom: 150px; }
+}

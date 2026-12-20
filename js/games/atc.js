@@ -1,5 +1,5 @@
 // Around the Clock (Single/Doppel/Triple) – Modus „Aus dem Kopf“ (selbst zählen) oder „Zum Mitklicken“ (jeden Dart quittieren).
-import { h, icon, segmented } from '../ui.js';
+import { h, icon, segmented, fmtDuration } from '../ui.js';
 import { optionCards } from '../setupui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
@@ -10,6 +10,16 @@ export const ATC_VARIANTS = {
   D: { label: 'Doppel', prefix: 'D', show: n => `D${n}` },
   T: { label: 'Triple', prefix: 'T', show: n => `T${n}` },
 };
+// Fehlwürfe pro Feld als Balken (schwierigste zuerst)
+export function missBreakdown(targets, fieldMiss, title = 'Fehlwürfe pro Feld') {
+  const rows = targets.map(t => ({ t, m: fieldMiss[t.key] || 0 })).filter(x => x.m).sort((a, b) => b.m - a.m);
+  if (!rows.length) return h('div', { class: 'ok-badge' }, 'Kein einziger Fehlwurf – jedes Feld im ersten Versuch!');
+  const max = rows[0].m;
+  return h('div', { class: 'miss-box' }, h('div', { class: 'label' }, title),
+    h('div', { class: 'miss-rows' }, rows.slice(0, 8).map(({ t, m }) => h('div', { class: 'miss-row' },
+      h('b', {}, t.label), h('span', { class: 'mr-bar' }, h('i', { style: { width: `${(m / max) * 100}%` } })), h('span', { class: 'mr-n' }, `${m}×`)))),
+    rows.length > 8 ? h('small', { class: 'muted' }, `+ ${rows.length - 8} weitere Felder mit Fehlwürfen`) : null);
+}
 const NUMS = Array.from({ length: 20 }, (_, k) => k + 1);
 // Reihenfolge auf der Scheibe im Uhrzeigersinn, Start bei der 1
 export const BOARD_CLOCKWISE = [1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20];
@@ -96,7 +106,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
       const result = () => ({ misses, limit, over: misses > limit, attempts, mode });
       const leave = () => {
         // Statistik sichern
-        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, durationMs: Date.now() - startedAt });
+        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, durationMs: Date.now() - startedAt, ...(mode === 'detailed' ? { fieldMiss: { ...fieldMiss } } : {}) });
         if (mode === 'detailed') for (const t of targets) store.addFieldStat(t.key, 1 + (fieldMiss[t.key] || 0), 1);
         ctx.finish(result());
       };
@@ -111,7 +121,12 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
               h('div', { class: `big${over ? '' : ' leek'}` }, misses),
               h('p', { class: 'hint' }, misses === 1 ? 'Fehlwurf' : 'Fehlwürfe', h('br'), h('span', { class: 'small-text' }, `Grenzwert: ${limit}`)),
               over ? h('div', { class: 'recommend' }, 'Empfehlung: Nochmal machen')
-                   : h('div', { class: 'ok-badge' }, 'Im grünen Bereich ✓')),
+                   : h('div', { class: 'ok-badge' }, 'Im grünen Bereich ✓'),
+              h('div', { class: 'statline' },
+                h('div', { class: 'stat' }, h('b', {}, fmtDuration(Date.now() - startedAt)), h('span', {}, 'Zeit')),
+                h('div', { class: 'stat green' }, h('b', {}, `${Math.round((targets.length / (targets.length + misses)) * 100)}%`), h('span', {}, 'Trefferquote')),
+                h('div', { class: 'stat' }, h('b', {}, (Math.round(((targets.length + misses) / targets.length) * 10) / 10).toLocaleString('de-DE')), h('span', {}, 'Darts/Feld'))),
+              mode === 'detailed' ? missBreakdown(targets, fieldMiss) : null),
             h('div', { class: 'controls' },
               h('div', { class: 'btn-row' },
                 h('button', { class: `btn huge ${over ? 'fail' : 'ghost'}`, 'data-snd': 'start', onClick: () => { store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, repeated: true }); start(); } }, 'Nochmal'),

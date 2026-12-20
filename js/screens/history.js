@@ -49,7 +49,7 @@ export function renderHistory({ onBack }) {
 
   // ---- Around the Clock ----
   const atcRuns = [...store.list('atcRuns')].sort((a, b) => a.date - b.date);
-  const series = [['atcSingle', 'Single', '#F3EEDC', 'atcSingleLimit'], ['atcDouble', 'Doppel', '#D7262B', 'atcDoubleLimit'], ['atcTriple', 'Triple', '#7CC242', 'atcTripleLimit']].map(([id, label, color, lim]) => ({
+  const series = [['atcSingle', 'Single', '#F3EEDC', 'atcSingleLimit'], ['atcDouble', 'Doppel', '#D7262B', 'atcDoubleLimit'], ['atcTriple', 'Triple', '#7CC242', 'atcTripleLimit'], ['atcBoard', 'Uhrzeigersinn', '#FFC56E', 'atcBoardLimit']].map(([id, label, color, lim]) => ({
     label, color, lim,
     points: atcRuns.map((r, i) => ({ r, i })).filter(p => p.r.game === id)
       .map(p => ({ i: p.i, y: p.r.misses, tip: `${fmtDate(p.r.date)}: ${label} ${p.r.misses} Fehlwürfe` })),
@@ -59,6 +59,15 @@ export function renderHistory({ onBack }) {
     atcCard.append(lineChart(series, { xLabels: atcRuns.map(r => shortDate(r.date)) }),
       h('div', { class: 'legend' }, series.map(x => h('span', {}, h('i', { style: { background: x.color } }), `${x.label} (Grenze ${settings[x.lim]})`))));
   } else atcCard.append(h('p', { class: 'empty' }, 'Noch keine Around-the-Clock-Runden.'));
+  // Felder mit den meisten Fehlwürfen (aus „Zum Mitklicken“-Runden)
+  const fm = {}, fr = {};
+  for (const r of atcRuns) if (r.fieldMiss) { fr[r.game] = (fr[r.game] || 0) + 1; for (const [k, n] of Object.entries(r.fieldMiss)) fm[k] = (fm[k] || 0) + n; }
+  const worst = Object.entries(fm).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  if (worst.length) {
+    const mx = worst[0][1];
+    atcCard.append(h('div', { class: 'miss-box' }, h('div', { class: 'label' }, `Schwierigste Felder · aus ${Object.values(fr).reduce((a, b) => a + b, 0)} Runden zum Mitklicken`),
+      h('div', { class: 'miss-rows' }, worst.map(([k, n]) => h('div', { class: 'miss-row' }, h('b', {}, k === 'BULL' ? 'Bull' : k.replace(/^S/, '')), h('span', { class: 'mr-bar' }, h('i', { style: { width: `${(n / mx) * 100}%` } })), h('span', { class: 'mr-n' }, `${n}×`))))));
+  }
 
   // ---- Leek Survival ----
   const sv = store.list('survivalRuns');
@@ -316,7 +325,15 @@ function doublesFocusCard() {
     if (weak.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Schwächste Doppel'),
       h('div', { class: 'weak-list' }, weak.map(([k, [a, c]]) => h('div', { class: 'weak' }, h('b', {}, k), h('div', { class: 'q' }, `${pct(c, a)}%`), h('span', {}, `${c}/${a}`)))));
   }
-  if (dbl.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Treffer pro Minute'), trend(dbl, 'perMin', { label: 'Treffer/Min' }));
+  const dq = dbl.filter(r => r.darts);
+  if (dq.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Doppelquote'),
+    h('div', { class: 'stat-grid' },
+      h('div', { class: 'sg' }, h('b', {}, `${pct(dq.reduce((a, r) => a + r.hits, 0), dq.reduce((a, r) => a + r.darts, 0))}%`), h('span', {}, 'Quote gesamt')),
+      h('div', { class: 'sg' }, h('b', {}, `${Math.max(...dq.map(r => r.quote))}%`), h('span', {}, 'Beste Runde')),
+      h('div', { class: 'sg' }, h('b', {}, `${pct(dq.reduce((a, r) => a + (r.checked || 0), 0), dq.reduce((a, r) => a + (r.visits || 0), 0))}%`), h('span', {}, 'Aufnahmen mit Treffer')),
+      h('div', { class: 'sg' }, h('b', {}, dq.reduce((a, r) => a + r.darts, 0)), h('span', {}, 'Darts'))),
+    trend(dq, 'quote', { yMax: 100, suffix: '%', label: 'Quote' }));
+  else if (dbl.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Treffer pro Minute'), trend(dbl, 'perMin', { label: 'Treffer/Min' }));
   return card;
 }
 

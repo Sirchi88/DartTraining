@@ -16,13 +16,14 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 export default {
   id: 'doubles',
   name: 'Ich liebe meine Doppel',
-  short: 'Doppel-Reihenfolge werfen, jeden Treffer mit Check zählen.',
+  short: 'Doppel-Reihenfolge werfen, jeden Dart Treffer/Fehlwurf – Doppelquote.',
   tracked: true,
   info: {
     lines: [
       'Wähle eine Doppel-Reihenfolge (z. B. D20 · D10 · D5) oder stell dir eine eigene zusammen.',
       'Wirf die Doppel der Reihe nach – Dart 1 auf das erste, Dart 2 aufs zweite …',
-      'Für jeden Treffer einmal „Check“ drücken. Welches Doppel du getroffen hast, ist egal.',
+      'Jeden Dart quittieren: Treffer (Enter) oder Fehlwurf (Leertaste). Welches Doppel du getroffen hast, ist egal.',
+      'Daraus kommt deine Doppelquote – pro Dart und pro Aufnahme.',
       'Auf Zeit (3/5/7 Min) oder bis zur Treffer-Anzahl.',
     ],
     steps: [
@@ -72,47 +73,57 @@ export default {
       paintSeq();
     }
 
+    // Jeder Dart wird quittiert: Treffer (Enter) oder Fehlwurf (Leertaste). 3 Darts = 1 Aufnahme.
+    let log = [];
+    const darts = () => log.length;
+    const hitsOf = () => log.filter(Boolean).length;
     function start() {
       if (!seq.length) seq = [...DOUBLE_PRESETS[0]];
       const isPreset = DOUBLE_PRESETS.some(p => same(p, seq));
       const dblHistory = isPreset ? store.settings.dblHistory : [seq, ...store.settings.dblHistory.filter(p => !same(p, seq))].slice(0, 6);
       store.saveSettings({ ...store.settings, dblCustom: seq, dblHistory });
       sound.play('start');
-      phase = 'play'; hits = 0; round = 0; startedAt = Date.now();
+      phase = 'play'; log = []; hits = 0; round = 0; startedAt = Date.now();
       const count = h('div', { class: 'big' }, '0');
+      const quote = h('div', { class: 'dbl-quote' });
       const status = h('div', { class: 'label' });
       const bar = h('i');
+      const visit = h('div', { class: 'dbl-visit' });
       board.highlight(seq.map(keyOf), 'blink');
       const paint = () => {
+        hits = hitsOf(); round = Math.floor(darts() / 3);
         count.textContent = hits;
-        if (mode === 'time') { status.textContent = `${fmtClock(timer.left)} · Treffer`; bar.style.width = `${100 - (timer.left / timer.total) * 100}%`; }
-        else if (mode === 'rounds') { status.textContent = `Runde ${Math.min(round + 1, rounds)} / ${rounds} · Treffer`; bar.style.width = `${(round / rounds) * 100}%`; }
+        quote.textContent = darts() ? `${Math.round((hits / darts()) * 100)} % Quote · ${hits}/${darts()} Darts` : 'Quote kommt mit dem ersten Dart';
+        const inVisit = darts() % 3, from = darts() - inVisit;
+        visit.replaceChildren(...[0, 1, 2].map(k => {
+          const v = log[from + k];
+          return h('span', { class: `dv${k === inVisit ? ' cur' : ''}${v === true ? ' hit' : v === false ? ' miss' : ''}` }, h('small', {}, `Dart ${k + 1}`), h('b', {}, v === true ? '✓' : v === false ? '✕' : seq[(from + k) % seq.length] || ''));
+        }));
+        if (mode === 'time') { status.textContent = `${fmtClock(timer.left)} · Aufnahme ${round + 1}`; bar.style.width = `${100 - (timer.left / timer.total) * 100}%`; }
+        else if (mode === 'rounds') { status.textContent = `Aufnahme ${Math.min(round + 1, rounds)} / ${rounds}`; bar.style.width = `${(round / rounds) * 100}%`; }
         else { status.textContent = `Treffer ${hits} / ${target} · ${fmtClock(Date.now() - startedAt + 999)}`; bar.style.width = `${(hits / target) * 100}%`; }
       };
-      const undoBtn = h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: () => { if (hits > 0) { hits--; paint(); } } }, icon('undo'), 'Undo');
+      const undoBtn = h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: () => { if (log.length) { log.pop(); paint(); } } }, icon('undo'), 'Undo');
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           status, h('div', { class: 'progress', style: { maxWidth: '420px' } }, bar),
           h('div', { class: 'seq-pills big-pills' }, seq.map(d => h('span', { class: 'pill' }, d))),
           h('div', { class: 'board-wrap small' }, board.el),
-          count),
+          h('div', { class: 'dbl-count' }, count, h('span', {}, 'Treffer')), quote, visit),
         h('div', { class: 'controls' },
-          h('button', { 'data-key': 'Enter', class: 'btn huge check xl stacked', 'data-snd': 'none', onClick: check }, 'Check', h('small', { class: 'btn-sub' }, 'jeder Treffer auf ein Doppel')),
-          mode === 'rounds' ? h('button', { 'data-key': 'Space', class: 'btn primary', 'data-snd': 'none', onClick: () => nextRound() }, 'Runde fertig →') : null,
+          h('div', { class: 'btn-row' },
+            h('button', { 'data-key': 'Space', class: 'btn huge fail stacked', 'data-snd': 'none', onClick: () => dart(false) }, 'Fehlwurf', h('small', { class: 'btn-sub' }, 'Leertaste')),
+            h('button', { 'data-key': 'Enter', class: 'btn huge check stacked', 'data-snd': 'none', onClick: () => dart(true) }, 'Treffer', h('small', { class: 'btn-sub' }, 'ein Doppel getroffen'))),
           h('div', { class: 'btn-row' }, undoBtn, h('button', { class: 'btn ghost small', onClick: () => finish() }, 'Beenden')))));
-      function nextRound() {
+      function dart(hit) {
         if (phase !== 'play') return;
-        round++;
-        if (round >= rounds) { sound.play('finish'); return finish(); }
-        sound.play('tap'); paint();
+        log.push(hit);
+        const n = hitsOf();
+        if (mode === 'hits' && n >= target) { sound.play('finish'); return finish(); }
+        if (mode === 'rounds' && darts() >= rounds * 3) { sound.play('finish'); return finish(); }
+        sound.play(hit ? 'hit' : 'miss'); paint();
       }
-      function check() {
-        if (phase !== 'play') return;
-        hits++;
-        if (mode === 'hits' && hits >= target) { sound.play('finish'); return finish(); }
-        sound.play('hit'); paint();
-      }
-      el.check = check; el.undo = () => undoBtn.click();
+      el.hit = () => dart(true); el.miss = () => dart(false); el.undo = () => undoBtn.click();
       if (mode === 'time') { timer = new Countdown(minutes * 60000, { onTick: paint, onEnd: () => finish() }); timer.start(); }
       else elapsedIv = setInterval(paint, 500);
       paint();
@@ -123,35 +134,48 @@ export default {
       if (phase !== 'play') return;
       phase = 'result';
       timer?.stop(); clearInterval(elapsedIv);
+      hits = hitsOf();
+      const n = darts(), q = n ? Math.round((hits / n) * 100) : 0;
+      const visits = []; for (let k = 0; k < n; k += 3) visits.push(log.slice(k, k + 3));
+      const checked = visits.filter(v => v.some(Boolean)).length;
       const durationMs = Date.now() - startedAt;
       const perMin = durationMs ? Math.round((hits / (durationMs / 60000)) * 10) / 10 : 0;
-      const run = { id: uid(), date: Date.now(), seq, mode, setting: mode === 'time' ? minutes : mode === 'rounds' ? rounds : target, hits, durationMs, perMin };
-      if (hits) store.log('doublesRuns', run);
-      const best = Math.max(0, ...store.list('doublesRuns').filter(r => r.mode === mode && r.setting === run.setting).map(r => r.perMin));
+      // Position im Ablauf (Dart 1/2/3 → 1./2./3. Doppel) als Feldstatistik
+      const per = seq.map(() => [0, 0]);
+      log.forEach((v, k) => { const x = per[k % seq.length]; if (x) { x[0]++; if (v) x[1]++; } });
+      if (n) seq.forEach((d, k) => per[k][0] && store.addFieldStat(keyOf(d), per[k][0], per[k][1]));
+      const run = { id: uid(), date: Date.now(), seq, mode, setting: mode === 'time' ? minutes : mode === 'rounds' ? rounds : target, hits, darts: n, quote: q, visits: visits.length, checked, durationMs, perMin };
+      const prevQ = store.list('doublesRuns').filter(r => r.darts >= 9).map(r => r.quote);
+      if (n) store.log('doublesRuns', run);
+      const best = prevQ.length ? Math.max(...prevQ) : null;
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           h('div', { class: 'label' }, seq.join(' · ')),
-          h('div', { class: 'big leek' }, hits),
-          h('div', { class: 'label' }, 'Doppel-Treffer'),
+          h('div', { class: 'big leek' }, `${q}%`),
+          h('div', { class: 'label' }, `Doppelquote · ${hits} von ${n} Darts`),
           h('div', { class: 'statline', style: { marginTop: '12px' } },
+            h('div', { class: 'stat green' }, h('b', {}, `${checked}/${visits.length}`), h('span', {}, 'Aufnahmen mit Treffer')),
             h('div', { class: 'stat' }, h('b', {}, fmtDuration(durationMs)), h('span', {}, 'Zeit')),
-            h('div', { class: 'stat green' }, h('b', {}, perMin), h('span', {}, 'Treffer/Min')),
-            h('div', { class: 'stat' }, h('b', {}, best), h('span', {}, 'Bestwert/Min')))),
+            h('div', { class: 'stat' }, h('b', {}, perMin), h('span', {}, 'Treffer/Min'))),
+          h('div', { class: 'miss-box' }, h('div', { class: 'label' }, 'Quote pro Doppel'),
+            h('div', { class: 'miss-rows' }, seq.map((d, k) => h('div', { class: 'miss-row good' }, h('b', {}, d), h('span', { class: 'mr-bar' }, h('i', { style: { width: `${per[k][0] ? (per[k][1] / per[k][0]) * 100 : 0}%` } })), h('span', { class: 'mr-n' }, per[k][0] ? `${Math.round((per[k][1] / per[k][0]) * 100)}%` : '–'))))),
+          best != null ? h('div', { class: 'res-best' }, q > best ? '★ Neue Bestquote' : `Bestquote ${best}%`) : null),
         h('div', { class: 'controls' },
           h('div', { class: 'btn-row' },
             h('button', { class: 'btn huge ghost', onClick: setup }, 'Nochmal'),
-            h('button', { 'data-key': 'Enter', class: 'btn huge primary', onClick: () => ctx.finish({ hits, perMin, durationMs, seq }) }, 'Weiter')))));
+            h('button', { 'data-key': 'Enter', class: 'btn huge primary', onClick: () => ctx.finish({ hits, darts: n, quote: q, checked, visits: visits.length, perMin, durationMs, seq }) }, 'Weiter')))));
     }
 
     ctx.onKey(e => {
       if (phase === 'setup' && e.key === 'Enter') { e.preventDefault(); start(); }
-      else if (phase === 'play' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); el.check(); }
+      else if (phase === 'play' && e.key === 'Enter') { e.preventDefault(); el.hit(); }
+      else if (phase === 'play' && e.key === ' ') { e.preventDefault(); el.miss(); }
       else if (phase === 'play' && e.key === 'Backspace') { e.preventDefault(); el.undo(); }
     });
     ctx.leek ? start() : setup();
     return () => { timer?.stop(); clearInterval(elapsedIv); };
   },
   summary(data) {
-    return { value: `${data.hits} Treffer`, note: `${data.perMin} pro Minute`, bad: null };
+    return data.darts != null ? { value: `${data.quote}% Doppelquote`, note: `${data.hits}/${data.darts} Darts · ${data.checked}/${data.visits} Aufnahmen` , bad: null } : { value: `${data.hits} Treffer`, note: `${data.perMin} pro Minute`, bad: null };
   },
 };
