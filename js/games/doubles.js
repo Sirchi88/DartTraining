@@ -60,7 +60,7 @@ export default {
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
           h('div', { class: 'board-wrap small' }, board.el),
-          h('div', { class: 'card' }, h('h3', {}, 'Reihenfolge'), seqView, presetRow, customGrid,
+          h('div', { class: 'card setup-card' }, h('h3', {}, 'Reihenfolge'), seqView, presetRow, customGrid,
             hist.length ? h('div', { class: 'label', style: { margin: '14px 0 6px' } }, 'Bereits gespielt') : null, historyRow),
           h('div', { class: 'card' }, h('h3', {}, 'Spielen nach'),
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'), segmented([['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], mode, v => { mode = v; setup(); })),
@@ -89,7 +89,7 @@ export default {
         else if (mode === 'rounds') { status.textContent = `Runde ${Math.min(round + 1, rounds)} / ${rounds} · Treffer`; bar.style.width = `${(round / rounds) * 100}%`; }
         else { status.textContent = `Treffer ${hits} / ${target} · ${fmtClock(Date.now() - startedAt + 999)}`; bar.style.width = `${(hits / target) * 100}%`; }
       };
-      const undoBtn = h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: () => { if (hits > 0) { hits--; paint(); } } }, icon('undo'), 'Undo');
+      const undoBtn = h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: () => { if (hits > 0) { hits--; paint(); } } }, icon('undo'), 'Undo');
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           status, h('div', { class: 'progress', style: { maxWidth: '420px' } }, bar),

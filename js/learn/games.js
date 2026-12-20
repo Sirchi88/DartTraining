@@ -23,7 +23,7 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
   const el = {
     head: h('div', { class: 'lg-head' }), rest: h('div', { class: 'big lg-rest' }),
     chips: h('div', { class: 'lg-chips' }), fb: h('div', { class: 'lg-feedback' }),
-    undo: h('button', { class: 'btn ghost small', 'data-key': 'Backspace', onClick: () => { if (!done && keys.length) { keys.pop(); ib.clearDarts(); keys.forEach(k => ib.throwDart(k)); paint(); } } }, icon('undo'), 'Undo'),
+    undo: h('button', { class: 'btn ghost undo-btn small', 'data-key': 'Backspace', onClick: () => { if (!done && keys.length) { keys.pop(); ib.clearDarts(); keys.forEach(k => ib.throwDart(k)); paint(); } } }, icon('undo'), 'Undo'),
     next: h('button', { class: 'btn primary small', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
   };
   root.replaceChildren(h('div', { class: 'game learn-game finish-game fit-screen' },

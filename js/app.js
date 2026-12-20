@@ -1,4 +1,4 @@
-import { h, iconBtn, ICONS, confirmDialog, toast, gameTile, glyphNode } from './ui.js';
+import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
 import { wakeLock } from './wakelock.js';
@@ -17,7 +17,7 @@ import { versusFlow } from './screens/versus.js';
 import { customFlow, programPreview } from './screens/custom.js';
 import { learnFlow } from './screens/learn.js';
 import { academyFlow } from './screens/academy.js';
-import { gameCatOf, sortCats, gameList, catChips } from './categories.js';
+import { gameCatOf, sortCats, gameList, catChips, favBar, lpHint } from './categories.js';
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 import { profiles } from './profile.js';
@@ -142,7 +142,6 @@ function tabbar(active) {
   const tab = (k, ic, label, go) => h('button', { class: `pt-tab${active === k ? ' on' : ''}`, onClick: () => { curTab = k; go(); }, 'aria-current': active === k ? 'page' : null }, hIc(ic, 'pt-ic'), h('span', {}, label));
   return h('nav', { class: 'pro-tabbar' },
     tab('home', 'home', 'Home', goHome),
-    tab('train', 'list', 'Training', () => customFlow(appApi()).start()),
     tab('stats', 'chart', 'Stats', goStats),
     s.versus ? tab('vs', 'duel', 'Versus', () => versusFlow(appApi()).start()) : null,
     tab('more', 'more', 'Mehr', goMore));
@@ -162,6 +161,7 @@ function proHome(s, st) {
     h('span', { class: 'pf-txt' }, h('small', {}, weak ? `Fokus heute · ${weak.label}` : 'Erst mal einstufen'), h('b', {}, fg.name), h('span', {}, weak ? `Deine schwächste Disziplin (${weak.raw}).` : 'Leistungstest: 10 Minuten, danach kennt die App deine Stärken.')),
     hIc('play', 'pf-go')) : null;
   const tile = (ic, title, sub, go, cls = '') => h('button', { class: `pro-tile ${cls}`, onClick: go }, hIc(ic, 'pt-tile-ic'), h('b', {}, title), h('small', {}, sub));
+  const qsP = quickStart();
   show(h('section', { class: 'screen pro' },
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
@@ -174,7 +174,8 @@ function proHome(s, st) {
       h('p', { class: 'pro-hint' }, 'Kennzahl antippen → Wert & Ziel selbst wählen'),
       focus,
       h('div', { class: 'pro-grid' },
-        tile('leaf', 'TheLeek WarmUp', 'Dein Standard zum Einspielen', () => fixedPreview('leek', goHome), 'accent'),
+        h('div', { class: 'qs-wrap' }, tile(String(qsP.glyph).startsWith('@') ? qsP.glyph.slice(1) : 'play', qsP.name, `Schnellstart · ${qsP.sub}`, () => qsP.go(), 'accent'),
+          h('button', { class: 'qs-edit small', onClick: editQuickStart, 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }))),
         tile('list', 'Trainingspläne', s.plans.length ? `${s.plans.length} eigene · Wochenplan` : 'Eigene Tages- & Wochenpläne', () => customFlow(appApi()).start()),
         tile('dart', 'Einzeltraining', `${GAMES.length} Spiele`, () => goSingles()),
         s.versus ? tile('duel', 'Versus', 'Duell auf einem Gerät', () => versusFlow(appApi()).start()) : null,
@@ -234,6 +235,28 @@ const sessName = x => x?.name || ({ leek: 'TheLeek WarmUp', custom: 'Eigener Pla
 const greet = () => { const hr = new Date().getHours(); return hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Servus' : 'Guten Abend'; };
 const hIc = (name, cls = 'hx-ic') => h('span', { class: cls, html: ICONS[name] });
 
+// Schnellstart auf der Startseite: frei wählbar (TheLeek WarmUp, eigener Plan oder ein Einzelspiel)
+function quickStart() {
+  const q = store.settings.quickStart || { t: 'leek' };
+  if (q.t === 'game' && gameById(q.id)) { const g = gameById(q.id); return { name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) }; }
+  if (q.t === 'plan') { const p = store.settings.plans.find(x => x.id === q.id); if (p) return { name: p.name, sub: `Eigener Plan · ${p.games.length} Spiele`, glyph: '@list', go: () => startProgram('custom', p.games, p.params, p.name) }; }
+  return { name: 'TheLeek WarmUp', sub: 'Dein Standard-Programm', glyph: '@leaf', go: () => fixedPreview('leek', goHome) };
+}
+function editQuickStart() {
+  const root = document.getElementById('modal-root');
+  const set = q => { back.remove(); store.saveSettings({ ...store.settings, quickStart: q }); toast(`Schnellstart: ${quickStart().name}`); goHome(); };
+  const cur = store.settings.quickStart || { t: 'leek' };
+  const isCur = (t, id) => cur.t === t && (t === 'leek' || cur.id === id);
+  const progs = [{ id: '__leek', glyph: '@leaf', name: 'TheLeek WarmUp', tile: 'Dein Standard-Programm' }, ...store.settings.plans.map(p => ({ id: p.id, glyph: '@list', name: p.name, tile: `${p.games.length} Spiele` }))];
+  const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
+    h('div', { class: 'modal fav-modal', role: 'dialog', 'aria-modal': 'true' },
+      h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart wählen'), h('button', { class: 'btn ghost small', 'data-key': 'Escape', onClick: () => back.remove() }, 'Schließen')),
+      h('p', { class: 'muted small-text' }, 'Was soll mit einem Tipp auf der Startseite losgehen?'),
+      gameList({ items: progs, cats: [{ id: 'prog', name: 'Programme' }], catOf: () => 'prog', mark: it => (it.id === '__leek' ? isCur('leek') : isCur('plan', it.id)),
+        onPick: it => set(it.id === '__leek' ? { t: 'leek' } : { t: 'plan', id: it.id }) }),
+      gameList({ items: GAMES, cats: sortCats(store.settings.categories), catOf: gameCatOf(store.settings), mark: g => isCur('game', g.id), onPick: g => set({ t: 'game', id: g.id }) })));
+  root.append(back);
+}
 function templateHome(s, st) {
   const t = s.theme;
   const items = HOME_ITEMS(s);
@@ -271,14 +294,16 @@ function templateHome(s, st) {
   const x01Avg = x01.length ? (x01.reduce((a, r) => a + (r.avg || 0), 0) / x01.length).toFixed(1).replace('.', ',') : '–';
   const co = store.checkoutRuns.slice(-10);
   const coQ = co.length ? `${Math.round(co.reduce((a, r) => a + r.checks, 0) / Math.max(1, co.reduce((a, r) => a + r.attempts, 0)) * 100)}%` : '–';
-  const tab = (ic, label, go, on = false) => h('button', { class: `hx-tab${on ? ' on' : ''}`, onClick: go }, hIc(ic, 'hx-tabic'), h('span', {}, label));
+  const qs = quickStart();
   return show(h('section', { class: 'screen hx hx-dash' },
     h('header', { class: 'hx-top' }, brand, streakEl),
     h('div', { class: 'hx-kpis' }, kpi('Serie', st.days || 0, 'flame'), kpi('Diese Woche', weekCount(), 'calendar'), kpi('x01 Ø', x01Avg, 'chart'), kpi('Checkout', coQ, 'checkTarget')),
-    h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => fixedPreview('leek', goHome) },
-      h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, 'TheLeek WarmUp'), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : 'Dein Standard-Programm')),
-      hIc('play', 'hx-play')),
-    h('div', { class: 'hx-list' }, items.filter(it => it.k !== 'prog').map(row))));
+    h('div', { class: 'qs-wrap' },
+      h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => qs.go() },
+        h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, qs.name), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : qs.sub)),
+        hIc('play', 'hx-play')),
+      h('button', { class: 'qs-edit', onClick: editQuickStart, 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }), 'Ändern')),
+    h('div', { class: 'hx-list' }, items.map(row))));
 }
 
 // Design „TheLeek Diagonal“: der ganze Bildschirm wird durch schräge Lime-Linien in Flächen geteilt.
@@ -476,16 +501,12 @@ function goSingles() {
     chipsBox.replaceChildren(catChips(cats, singlesCat, c => { singlesCat = c; paint(); }));
     listBox.replaceChildren(gameList({ items: GAMES.map(g => ({ ...g, saved: !!resume.get(g.id) })), cats, catOf, onPick: play, onInfo: g => showInfo(g), filter: singlesCat }));
   };
-  const last = lastPlayed();
-  const recent = Object.entries(last).sort((a, b) => b[1] - a[1]).map(([id]) => gameById(id)).filter(Boolean).slice(0, 6);
-  const recentRow = recent.length ? h('div', { class: 'sg-recent-wrap' },
-    h('div', { class: 'label' }, 'Zuletzt gespielt'),
-    h('div', { class: 'sg-recent' }, recent.map(g => h('button', { class: 'sg-rc', onClick: () => play(g) },
-      glyphNode(g.glyph, `sg-ic small${String(g.glyph).startsWith('@') ? ' ic' : String(g.glyph).length > 2 ? ' mid' : ''}`), h('span', {}, g.name))))) : null;
+  const favs = Array.isArray(s.singleFavs) ? s.singleFavs : [];
+  const recentRow = favBar({ favs, items: GAMES, cats, catOf, onPick: play, onChange: f => { store.saveSettings({ ...store.settings, singleFavs: f }); goSingles(); } });
   paint();
   show(h('section', { class: 'screen' },
-    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Einzeltraining', h('span', { class: 'sub' }, `${GAMES.length} Spiele · lange drücken = Erklärung`))),
-    h('div', { class: 'scroll sg-screen' }, chipsBox, recentRow, listBox)),
+    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', goHome), h('h2', {}, 'Einzeltraining', h('span', { class: 'sub' }, `${GAMES.length} Spiele`))),
+    h('div', { class: 'scroll sg-screen' }, lpHint(), chipsBox, recentRow, listBox)),
   { back: goHome });
 }
 
@@ -531,12 +552,19 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   const exit = async () => {
     const saved = !inProgram && resume.get(gameId)?.savedAt > startedAt;
     if (dirty || inProgram && session.results.length) {
-      const ok = await confirmDialog({
-        title: saved ? 'Spiel unterbrechen?' : 'Spiel abbrechen?',
-        text: inProgram ? 'Das Training wird beendet, bisherige Ergebnisse werden ausgewertet.' : saved ? 'Der Spielstand bleibt im Archiv – beim nächsten Start kannst du weitermachen.' : 'Dieses Spiel wird nicht gewertet.',
-        ok: inProgram ? 'Training beenden' : saved ? 'Unterbrechen' : 'Abbrechen', cancel: 'Weiterspielen', danger: !saved,
-      });
-      if (!ok) return;
+      if (saved) {
+        const v = await choiceDialog({ title: 'Spiel verlassen?', text: 'Unterbrechen: Spielstand bleibt im Archiv. Abbrechen: Spielstand wird gelöscht und nicht gewertet.',
+          options: [[null, 'Weiterspielen', 'primary'], ['pause', 'Unterbrechen'], ['quit', 'Abbrechen & löschen', 'fail']] });
+        if (!v) return;
+        if (v === 'quit') resume.clear(gameId);
+      } else {
+        const ok = await confirmDialog({
+          title: inProgram ? 'Training beenden?' : 'Spiel abbrechen?',
+          text: inProgram ? 'Das Training wird beendet, bisherige Ergebnisse werden ausgewertet.' : 'Dieses Spiel wird nicht gewertet.',
+          ok: inProgram ? 'Training beenden' : 'Abbrechen', cancel: 'Weiterspielen', danger: true,
+        });
+        if (!ok) return;
+      }
     }
     if (returnTo === 'summary') goSummary();
     else if (session.mode === 'single') { endSession(); const r = singleReturn; singleReturn = null; r ? r() : goSingles(); }
@@ -592,13 +620,12 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
 // ---------------- Trainings-Timeline (Handy: rechts einklappbar · PC: unten) ----------------
 function progTimeline() {
   const { queue, pos } = session;
-  const collapsed = !!session.tlCollapsed;
+  // Handy: standardmäßig eingeklappt (antippen öffnet), PC: offen
+  const wide = matchMedia('(min-width: 900px) and (hover: hover)').matches;
+  const collapsed = session.tlCollapsed ?? !wide;
   const el = h('nav', { class: `prog-tl${collapsed ? ' collapsed' : ''}`, 'aria-label': 'Trainingsablauf' });
   const toggle = () => { session.tlCollapsed = !el.classList.contains('collapsed'); el.classList.toggle('collapsed', session.tlCollapsed); };
   el.addEventListener('click', () => { el.dataset.touched = '1'; toggle(); });
-  // Handy: nach dem Intro kurz zeigen, dann von selbst einklappen
-  if (!collapsed && !matchMedia('(min-width: 900px) and (hover: hover)').matches)
-    setTimeout(() => { if (el.isConnected && !el.dataset.touched) el.classList.add('collapsed'); }, 6500);
   el.append(
     h('div', { class: 'ptl-head' }, h('span', {}, `${pos + 1}/${queue.length}`)),
     h('ol', { class: 'ptl-list', style: { '--prog': `${(pos / Math.max(1, queue.length - 1)) * 100}%` } },
@@ -707,11 +734,11 @@ if (profiles.isNew) goWelcome(); else goHome();
 }
 syncAwake();
 const splash = document.getElementById('splash');
-// Ablauf: Logo erscheint → Lauch zwinkert → sanft ausblenden → App
-if (!isTsv()) setTimeout(() => splash.classList.add('wink'), 400);
-setTimeout(() => splash.classList.remove('wink'), 850);
+// Splash: höchstens 1,5 s – Ladebalken als Dartpfeil, danach ausblenden
+if (!isTsv()) setTimeout(() => splash.classList.add('wink'), 450);
+setTimeout(() => splash.classList.remove('wink'), 800);
 setTimeout(() => splash.classList.add('hide'), 1150);
-setTimeout(() => splash.remove(), 1800);
+setTimeout(() => splash.remove(), 1500);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));

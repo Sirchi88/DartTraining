@@ -127,7 +127,7 @@ export default {
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
           cards,
-          h('div', { class: 'card' }, h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Leben für diese Runde', h('small', {}, 'individuell anpassbar')),
+          h('div', { class: 'card setup-card' }, h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Leben für diese Runde', h('small', {}, 'individuell anpassbar')),
             stepper(lives0[diff], { min: 1, max: 30 }, v => { lives0[diff] = v; paint(); })))),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'none', onClick: start }, 'Challenge starten'))));
     }
@@ -198,7 +198,7 @@ export default {
             h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => answer(false) }, 'Verfehlt'),
             h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => answer(true) }, 'Geschafft')),
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !snapshot, onClick: undo }, icon('undo'), 'Undo'),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !snapshot, onClick: undo }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: gameOver }, 'Aufgeben')))));
       resume.save({ type: 'game', gameId: 'survival', label: `Leek Survival ${DIFFICULTIES[diff].label} – Runde ${st.round}`, data: { st, diff, startedAt } });
     }

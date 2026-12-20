@@ -192,7 +192,7 @@ export default {
           p.cpu ? h('p', { class: 'muted small-text' }, 'Der Computer wirft …') : null),
         h('div', { class: 'controls' }, pad,
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length || busy, onClick: undo }, icon('undo'), 'Undo'),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length || busy, onClick: undo }, icon('undo'), 'Undo'),
             h('button', { 'data-key': 'Enter', class: 'btn ghost small', disabled: busy || !!p.cpu || !darts.length, onClick: () => { while (darts.length < 3) { P[cur].darts++; darts.push({ n: null, m: 0, got: 0 }); } endVisit(); } }, 'Aufnahme fertig')))));
     }
 

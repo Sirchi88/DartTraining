@@ -42,7 +42,7 @@ export default {
       paintNames();
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '6px' } },
-          h('div', { class: 'card' },
+          h('div', { class: 'card setup-card' },
             h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Spieler', h('small', {}, '2 bis 8')), stepper(count, { min: 2, max: 8 }, v => { count = v; paintNames(); })),
             h('div', { class: 'field col' }, nameBox)),
           h('div', { class: 'card' },
@@ -116,7 +116,7 @@ export default {
               h('b', { class: 'slot-sum' }, `= ${sum}`)),
             fieldPad({ miss: true, onDart: k => { if (darts.length < 3) { darts.push(k); render(); } } }),
             h('div', { class: 'btn-row' },
-              h('button', { class: 'btn ghost small', 'data-key': 'Backspace', onClick: back }, icon('undo'), 'Undo'),
+              h('button', { class: 'btn ghost undo-btn small', 'data-key': 'Backspace', onClick: back }, icon('undo'), 'Undo'),
               h('button', { class: 'btn primary', 'data-key': 'Enter', 'data-snd': 'none', disabled: darts.length < 3, onClick: () => submit(sum, [...darts]) }, `Bestätigen (${sum})`)))
         : h('div', { class: 'stack', style: { gap: '8px' } },
             h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Summe'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0')),

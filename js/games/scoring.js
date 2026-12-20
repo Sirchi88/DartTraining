@@ -78,7 +78,7 @@ export default {
           h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Punkte'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0'))),
         h('div', { class: 'controls' },
           numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: back, onOk: submit }),
-          h('button', { class: 'btn ghost small', disabled: !visits.length && !digits, onClick: back }, icon('undo'), 'Undo'))));
+          h('button', { class: 'btn ghost undo-btn small', disabled: !visits.length && !digits, onClick: back }, icon('undo'), 'Undo'))));
     }
 
     function finish() {

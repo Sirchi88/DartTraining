@@ -72,7 +72,7 @@ export default {
           h('div', { class: 'c40-btns' },
             [2, 3, 4, 5, 6].map(d => h('button', { class: `btn huge check p${pointsFor(d)}`, 'data-key': String(d), 'data-snd': 'none', onClick: () => enter(d) }, h('b', {}, d), h('small', {}, `+${pointsFor(d)}`))),
             h('button', { class: 'btn huge fail', 'data-key': '0 Space', 'data-snd': 'none', onClick: () => enter(0) }, h('b', {}, '✕'), h('small', {}, 'nicht'))),
-          h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !res.length, onClick: () => { res.pop(); i--; render(); } }, icon('undo'), 'Undo'))));
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !res.length, onClick: () => { res.pop(); i--; render(); } }, icon('undo'), 'Undo'))));
     }
     function finish() {
       phase = 'result'; sound.play('finish');

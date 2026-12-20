@@ -86,7 +86,7 @@ export default {
           h('p', { class: 'hint' }, 'Wie viele Darts im Doppel?')),
         h('div', { class: 'controls' },
           h('div', { class: 'd27-hits' }, [0, 1, 2, 3].map(n => h('button', { class: `btn huge ${n ? 'check' : 'fail'}`, 'data-key': String(n), 'data-snd': 'none', onClick: () => enter(n) }, n === 0 ? '0' : `${n}`))),
-          h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))));
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))));
     }
 
     function finish() {

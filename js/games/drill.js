@@ -34,7 +34,7 @@ export default {
       phase = 'setup';
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
-          h('div', { class: 'card' },
+          h('div', { class: 'card setup-card' },
             h('h3', {}, 'Deine Baustellen'),
             h('p', { class: 'muted small-text' }, fromData ? 'Aus deiner Statistik ermittelt (niedrigste Quote zuerst).' : 'Noch zu wenig Daten – wir starten mit typischen Problemzonen. Spiel Around the Clock (ausführlich), Random Checkouts oder Leek Survival, dann wird es persönlich.'),
             h('div', { class: 'weak-list' }, list.map(w => h('div', { class: 'weak' },
@@ -61,7 +61,7 @@ export default {
       el.title = h('div', { class: 'label', style: { marginTop: '8px' } });
       el.target = h('div', { class: 'big medium' }); el.path = h('div', { class: 'path' });
       el.score = h('div', { class: 'attempt-counter' });
-      el.undo = h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: undo }, icon('undo'), 'Undo');
+      el.undo = h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: undo }, icon('undo'), 'Undo');
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           el.clock, h('div', { class: 'progress', style: { maxWidth: '420px' } }, el.bar),

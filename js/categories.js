@@ -9,7 +9,7 @@ export const DEFAULT_CATS = [
   { id: 'match', name: 'Match & Druck' },
 ];
 export const DEFAULT_GAME_CATS = {
-  warmup: 'warm', atcSingle: 'warm', sequence: 'warm',
+  warmup: 'warm', atcSingle: 'warm', sequence: 'warm', atcBoard: 'warm', pm41: 'finish',
   scoring: 'score', hundred: 'score', switch: 'score', atcTriple: 'score', lucky: 'score',
   d27: 'dbl', doubles: 'dbl', atcDouble: 'dbl', bullhunter: 'dbl',
   checkouts: 'finish', catch40: 'finish', l121: 'finish', l170: 'finish', setup: 'finish', drill: 'finish', leave: 'finish',
@@ -64,7 +64,28 @@ export function bigTile({ glyph, title, desc = '', badge = null, mark = null, on
     h('b', { class: 'bt-name' }, title),
     desc ? h('small', { class: 'bt-desc' }, desc) : null,
     mark != null ? h('span', { class: 'bt-check' }, sel ? (typeof mark === 'string' ? h('b', {}, mark) : h('span', { html: ICONS.check })) : null) : null);
-  if (onInfo) onLongPress(el, onInfo);
+  if (onInfo) onLongPress(el, () => { lpLearned(true); onInfo(); });
+  return el;
+}
+// Hinweis „lange drücken = Erklärung“: nur bis man es einmal benutzt hat (höchstens 10× gezeigt)
+const LP_KEY = 'leek-lp-hint';
+export function lpLearned(set = false) {
+  try {
+    if (set) localStorage.setItem(LP_KEY, 'done');
+    return localStorage.getItem(LP_KEY) === 'done';
+  } catch { return true; }
+}
+export function lpHint() {
+  try {
+    if (lpLearned()) return null;
+    const n = Number(localStorage.getItem(`${LP_KEY}-n`) || 0) + 1;
+    localStorage.setItem(`${LP_KEY}-n`, String(n));
+    if (n > 10) { lpLearned(true); return null; }
+  } catch { return null; }
+  const el = h('div', { class: 'lp-hint' },
+    h('span', { class: 'lp-finger', 'aria-hidden': 'true' }, h('i')),
+    h('span', {}, h('b', {}, 'Tipp: '), 'Kachel ', h('b', {}, 'lange drücken'), ' – dann siehst du, wie das Spiel geht.'),
+    h('button', { class: 'lp-x', 'aria-label': 'Hinweis ausblenden', html: ICONS.close, onClick: () => { lpLearned(true); el.remove(); } }));
   return el;
 }
 export function gameRow(it, { onPick, mark = null, onInfo = null }) {
@@ -84,4 +105,28 @@ export function gameRow(it, { onPick, mark = null, onInfo = null }) {
 export function catChips(cats, value, onChange) {
   return h('div', { class: 'sg-chips' },
     [{ id: 'all', name: 'Alle' }, ...cats].map(c => h('button', { class: `chip-btn${value === c.id ? ' on' : ''}`, onClick: () => onChange(c.id) }, c.name)));
+}
+
+// Favoriten-Leiste oben: eigene Lieblingsspiele, „+“ öffnet die Auswahl
+export function favBar({ favs, items, cats, catOf, onPick, onChange, label = 'Favoriten' }) {
+  const byId = id => items.find(it => it.id === id);
+  const list = favs.map(byId).filter(Boolean);
+  const edit = () => {
+    const sel = new Set(favs);
+    const root = document.getElementById('modal-root');
+    const box = h('div', {});
+    const paint = () => box.replaceChildren(gameList({ items, cats, catOf, mark: it => sel.has(it.id), onPick: it => { sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); paint(); } }));
+    const done = () => { back.remove(); onChange(items.map(it => it.id).filter(id => sel.has(id)).sort((a, b) => (favs.indexOf(a) + 1 || 999) - (favs.indexOf(b) + 1 || 999))); };
+    const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) done(); } },
+      h('div', { class: 'modal fav-modal', role: 'dialog', 'aria-modal': 'true' },
+        h('div', { class: 'xs-top' }, h('h3', {}, 'Favoriten wählen'), h('button', { class: 'btn primary small', 'data-key': 'Enter Escape', onClick: done }, 'Fertig')),
+        h('p', { class: 'muted small-text' }, 'Antippen zum Hinzufügen oder Entfernen.'), box));
+    paint();
+    root.append(back);
+  };
+  return h('div', { class: 'fav-wrap' },
+    h('div', { class: 'label' }, label),
+    h('div', { class: 'fav-row' },
+      list.map(it => h('button', { class: 'fav-chip', onClick: () => onPick(it) }, glyphNode(it.glyph, `fav-ic${String(it.glyph).startsWith('@') ? ' ic' : String(it.glyph).length > 2 ? ' mid' : ''}`), h('span', {}, it.name))),
+      h('button', { class: 'fav-chip add', onClick: edit, 'aria-label': 'Favoriten bearbeiten' }, h('span', { class: 'fav-ic plus', html: ICONS.plus }), h('span', {}, list.length ? 'Bearbeiten' : 'Favorit hinzufügen'))));
 }

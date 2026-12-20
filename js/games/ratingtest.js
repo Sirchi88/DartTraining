@@ -96,7 +96,7 @@ export default {
       } else {
         ctrl = h('div', { class: 'controls' },
           h('div', { class: 'd27-hits' }, Array.from({ length: x.max + 1 }, (_, n) => h('button', { class: `btn huge ${n ? 'check' : 'fail'}`, 'data-key': x.max === 1 ? (n ? 'Enter' : 'Space') : String(n), 'data-snd': 'none', onClick: () => addHits(n) }, x.max === 1 ? (n ? 'Geschafft' : 'Nicht') : String(n)))),
-          h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: () => { ({ step, hits } = hist.pop()); render(); } }, icon('undo'), 'Undo'));
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: () => { ({ step, hits } = hist.pop()); render(); } }, icon('undo'), 'Undo'));
       }
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage', style: { gap: '8px', justifyContent: 'flex-start' } }, head,

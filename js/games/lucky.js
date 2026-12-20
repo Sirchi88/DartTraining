@@ -106,7 +106,7 @@ export default {
           h('div', { class: 'lk-targets' }, visit.t.map((t, k) => h('button', { class: `lk-t${marks[k] ? ' on' : ''}`, 'data-key': String(k + 1), 'data-snd': 'tap', onClick: () => { marks[k] = !marks[k]; render(); } },
             h('small', {}, `Dart ${k + 1}`), h('b', {}, nice(t)), h('span', {}, marks[k] ? '✓ getroffen' : `+${ptsOf(t)}`)))),
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost', disabled: !hist.length, onClick: () => { const x = hist.pop(); visit = x.v; marks = x.m; render(); } }, icon('undo')),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn', disabled: !hist.length, onClick: () => { const x = hist.pop(); visit = x.v; marks = x.m; render(); } }, icon('undo')),
             h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'none', onClick: confirm }, marks.every(Boolean) ? 'Lucky! ✦' : 'Weiter')))));
     }
     function finish() {

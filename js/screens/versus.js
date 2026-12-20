@@ -1,5 +1,5 @@
 // Versus auf einem Gerät: Namen, zufällige Charaktere, Duelle (ATC, 121, Random Checkouts).
-import { h, icon, iconBtn, pick, shuffle, confirmDialog, toggleSwitch, gameTile, segmented, confetti, toast, heartText, fastTap } from '../ui.js';
+import { h, icon, iconBtn, pick, shuffle, confirmDialog, choiceDialog, toggleSwitch, gameTile, segmented, confetti, toast, heartText, fastTap } from '../ui.js';
 import { sound } from '../sound.js';
 import { store, uid, resume } from '../store.js';
 import { createBoard, pathKeys } from '../board.js';
@@ -10,7 +10,7 @@ import { showInfo } from '../info.js';
 import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from '../x01.js';
 import { recordFromLog, quickStats } from '../x01stats.js';
 import { checkBadges } from '../badges.js';
-import { gameList } from '../categories.js';
+import { gameList, catChips, favBar, lpHint } from '../categories.js';
 
 // Gemüse-Alter-Egos frei nach bekannten Dartprofis
 export const CHARACTERS = [
@@ -75,14 +75,14 @@ export function versusFlow(app) {
     const [n1, n2] = store.settings.vsNames;
     const i1 = h('input', { class: 'text-input', placeholder: 'Spieler 1', value: n1, maxlength: 20, autocomplete: 'off' });
     const i2 = h('input', { class: 'text-input', placeholder: 'Spieler 2', value: n2, maxlength: 20, autocomplete: 'off' });
-    let withChars = store.settings.vsCharacters;
+    let withChars = false; // lustige Charaktere nur, wenn man sie bewusst einschaltet
     // Gespeicherte Spieler zum Antippen
     let focus = i1;
     i1.addEventListener('focus', () => { focus = i1; }); i2.addEventListener('focus', () => { focus = i2; });
     const known = store.settings.vsPlayers || [];
     const chips = known.length ? h('div', { class: 'chip-row known-players' }, known.map(n => h('button', { class: 'chip-btn', onClick: () => {
       const target = focus.value.trim() ? (focus === i1 ? i2 : i1) : focus;
-      target.value = n; focus = target === i1 ? i2 : i1;
+      target.value = n; focus = target === i1 ? i2 : i1; paintHero();
     } }, n))) : null;
     const go = () => {
       const a = i1.value.trim() || 'Spieler 1', b = i2.value.trim() || 'Spieler 2';
@@ -92,18 +92,24 @@ export function versusFlow(app) {
       players = [{ name: a, ch: withChars ? c1 : null }, { name: b, ch: withChars ? c2 : null }];
       withChars ? reveal() : choose();
     };
+    const ini = n => String(n || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
+    const av = [h('span', { class: 'vs-av' }), h('span', { class: 'vs-av' })], nm = [h('span', { class: 'vs-nm' }), h('span', { class: 'vs-nm' })];
+    const paintHero = () => [i1, i2].forEach((inp, k) => { const v = inp.value.trim(); av[k].textContent = ini(v) || `S${k + 1}`; nm[k].textContent = v || `Spieler ${k + 1}`; });
+    const hero = h('div', { class: 'vs-hero' }, h('div', { class: 'vs-side p0' }, av[0], nm[0]), h('div', { class: 'vs-mid' }, 'VS'), h('div', { class: 'vs-side p1' }, av[1], nm[1]));
+    [i1, i2].forEach(inp => inp.addEventListener('input', paintHero));
+    paintHero();
     const goBtn = h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: go }, withChars ? 'Charaktere auslosen' : 'Weiter zur Spielwahl');
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Versus', h('span', { class: 'sub' }, 'Duell auf einem Gerät'))),
       h('div', { class: 'scroll stack' },
         savedBanner(),
-        h('img', { class: 'duel-img', src: 'icons/duel.webp', alt: 'Zwei Maskottchen schauen sich böse an' }),
+        hero,
         h('div', { class: 'card stack' },
           h('label', { class: 'label' }, 'Spieler 1'), i1,
           h('label', { class: 'label' }, 'Spieler 2'), i2,
           chips ? h('div', { class: 'label', style: { marginTop: '6px' } }, 'Gespeicherte Spieler – antippen') : null, chips),
         h('div', { class: 'card' }, h('div', { class: 'field' },
-          h('div', { class: 'f-label' }, 'Mit lustigen Charakteren', h('small', {}, 'Zufälliges Gemüse-Alter-Ego für jeden')),
+          h('div', { class: 'f-label' }, 'Lustige Charaktere', h('small', {}, 'Optional: zufälliges Alter Ego für jeden')),
           toggleSwitch(withChars, v => { withChars = v; goBtn.textContent = v ? 'Charaktere auslosen' : 'Weiter zur Spielwahl'; }, 'Mit Charakteren')))),
       h('div', { class: 'controls' }, goBtn)),
     { back: app.home });
@@ -130,21 +136,34 @@ export function versusFlow(app) {
   }
 
   // ---------- Spielwahl ----------
+  let vsCat = 'all';
   function choose() {
+    const items = DUELS.map(d => ({ ...d, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc }));
+    const cats = [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }];
+    const catOf = d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind);
+    const pickDuel = d => startDuel(DUELS.find(x => x.id === d.id) || d);
+    const favs = Array.isArray(store.settings.vsFavs) ? store.settings.vsFavs : [];
+    const listBox = h('div', {}), chipsBox = h('div', {});
+    const paint = () => {
+      chipsBox.replaceChildren(catChips(cats, vsCat, c => { vsCat = c; paint(); }));
+      listBox.replaceChildren(gameList({ items, cats, catOf, onPick: pickDuel, onInfo: d => showInfo({ name: d.name, info: DUEL_INFO[d.kind] }), filter: vsCat }));
+    };
+    paint();
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', players[0].ch ? reveal : names), h('h2', {}, 'Duell wählen', h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
-      h('div', { class: 'scroll' }, h('p', { class: 'muted small-text', style: { margin: '0 0 6px' } }, 'Lange drücken = Erklärung'), gameList({
-        items: DUELS.map(d => ({ ...d, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc })),
-        cats: [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }],
-        catOf: d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind),
-        onPick: d => startDuel(DUELS.find(x => x.id === d.id) || d), onInfo: d => showInfo({ name: d.name, info: DUEL_INFO[d.kind] }) }))),
+      h('div', { class: 'scroll sg-screen' }, lpHint(), chipsBox,
+        favBar({ favs, items, cats, catOf, onPick: pickDuel, onChange: f => { store.saveSettings({ ...store.settings, vsFavs: f }); choose(); } }),
+        listBox)),
     { back: players[0].ch ? reveal : names });
   }
 
   // ---------- Gemeinsamer Rahmen ----------
   function frame(duel, body, { scores, active, under = null, bar = true, banner = true, extra = null }) {
     const exit = async () => {
-      if (await confirmDialog({ title: 'Duell unterbrechen?', text: 'Der Spielstand bleibt im Archiv – beim nächsten Versus kannst du weitermachen.', ok: 'Unterbrechen', cancel: 'Weiterspielen' })) choose();
+      const v = await choiceDialog({ title: 'Duell verlassen?', text: 'Unterbrechen: Spielstand bleibt im Archiv. Abbrechen: Duell wird gelöscht.', options: [[null, 'Weiterspielen', 'primary'], ['pause', 'Unterbrechen'], ['quit', 'Abbrechen & löschen', 'fail']] });
+      if (!v) return;
+      if (v === 'quit') resume.clear('versus');
+      choose();
     };
     return {
       el: h('section', { class: 'screen' },
@@ -226,7 +245,7 @@ export function versusFlow(app) {
           h('div', { class: 'btn-row' },
             h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => dart(false) }, 'Fehlwurf'),
             h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => dart(true) }, 'Treffer')),
-          h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))),
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))),
       { scores: st.idx.map(i => `${i}/${targets.length}`), active: p });
       save(duel, { st });
       app.show(f.el, { back: f.exit });
@@ -280,7 +299,7 @@ export function versusFlow(app) {
         h('div', { class: 'controls' },
           buttons121(duel.v, attempt, grobMax),
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: end }, 'Fertig')))),
       { scores: games.map(x => x.st.highest || '–'), active: cur, banner: false, extra });
       save(duel, { grobMax, games: games.map(g => ({ ...g.st, history: [] })), cur });
@@ -325,7 +344,7 @@ export function versusFlow(app) {
             h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => enter(true) }, 'Check')),
           h('div', { class: 'btn-row', style: { gridTemplateColumns: 'auto 1fr' } },
             h('label', { class: 'btn ghost small', style: { gap: '10px', fontSize: '1rem' } }, 'Weg', pathToggle),
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo')))),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo')))),
       { scores: st.checks, active: st.cur });
       save(duel, { st, showPath });
       app.show(f.el, { back: f.exit });
@@ -368,7 +387,10 @@ export function versusFlow(app) {
     const root = h('div', { class: 'game' });
     let stopVoice = () => {};
     const exit = async () => {
-      if (await confirmDialog({ title: 'Duell unterbrechen?', text: 'Der Spielstand bleibt im Archiv – beim nächsten Versus kannst du weitermachen.', ok: 'Unterbrechen', cancel: 'Weiterspielen' })) { stopVoice(); choose(); }
+      const v = await choiceDialog({ title: 'Duell verlassen?', text: 'Unterbrechen: Spielstand bleibt im Archiv. Abbrechen: Duell wird gelöscht.', options: [[null, 'Weiterspielen', 'primary'], ['pause', 'Unterbrechen'], ['quit', 'Abbrechen & löschen', 'fail']] });
+      if (!v) return;
+      if (v === 'quit') resume.clear('versus');
+      stopVoice(); choose();
     };
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar slim' },

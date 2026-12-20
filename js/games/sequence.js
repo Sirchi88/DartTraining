@@ -77,7 +77,7 @@ export default {
             h('div', { class: 'btn-row' },
               h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => dart(false) }, 'Daneben'),
               h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => dart(true) }, 'Treffer')),
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))
         : h('div', { class: 'controls' },
             h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'none', onClick: advance }, next ? `Weiter zur ${next}` : 'Abschluss'),
             h('button', { 'data-key': 'Backspace', class: 'btn ghost small', style: { visibility: i > 0 ? 'visible' : 'hidden' }, onClick: () => { i--; render(); } }, 'Zurück'));

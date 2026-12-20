@@ -4,7 +4,8 @@
 // ctx: { settings, leek (Setup überspringen, Standardwerte nutzen), autoStart, onKey(fn), finish(data) }
 import warmup from './warmup.js';
 import sequence from './sequence.js';
-import { atcSingle, atcDouble, atcTriple } from './atc.js';
+import { atcSingle, atcDouble, atcTriple, atcBoard } from './atc.js';
+import pm41 from './pm41.js';
 import switchGame from './switch.js';
 import checkouts from './checkouts.js';
 import doubles from './doubles.js';
@@ -25,7 +26,7 @@ import lucky from './lucky.js';
 import bullhunter from './bullhunter.js';
 import ratingtest from './ratingtest.js';
 
-export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave, cricket, pressure, catch40, hundred, lucky, bullhunter, ratingtest];
+export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, atcBoard, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave, cricket, pressure, catch40, hundred, lucky, bullhunter, ratingtest, pm41];
 
 // Kachel-Grafik + minimale Erklärung
 const META = {
@@ -53,6 +54,8 @@ const META = {
   lucky: ['@clover', '3 Ziele pro Aufnahme – sinnvolle Muster.'],
   bullhunter: ['@bullseye', 'Nur Bull & Bullseye – Punkte oder Sudden Death.'],
   ratingtest: ['@gauge', '6 Stationen → dein Leek-Rating.'],
+  atcBoard: ['@clockwise', '1 → 18 → 4 → 13 … im Uhrzeigersinn + Bull.'],
+  pm41: ['41±', 'Start 41: gecheckt +10, nicht gecheckt −1.'],
   x01: ['501', '301/501/701 – allein oder gegen den Computer.'],
 };
 for (const g of GAMES) if (META[g.id]) { g.glyph = META[g.id][0]; g.tile = META[g.id][1]; }

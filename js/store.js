@@ -4,7 +4,7 @@ import { profiles } from './profile.js';
 
 const KEY = `leek-darttraining-v1${profiles.suffix}`;
 // Weitere Protokolle (einfach erweiterbar)
-const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns', 'x01Runs', 'l170Runs', 'seqRuns', 'scoringRuns', 'd27Runs', 'setupRuns', 'leaveRuns', 'cricketRuns', 'pressureRuns', 'catch40Runs', 'hundredRuns', 'luckyRuns', 'bullRuns', 'ratingRuns', 'academy'];
+const LOGS = ['checkoutRuns', 'atcRuns', 'l121Runs', 'doublesRuns', 'drillRuns', 'survivalRuns', 'versusMatches', 'hiloGames', 'learnRuns', 'x01Runs', 'l170Runs', 'seqRuns', 'scoringRuns', 'd27Runs', 'setupRuns', 'leaveRuns', 'cricketRuns', 'pressureRuns', 'catch40Runs', 'hundredRuns', 'luckyRuns', 'bullRuns', 'ratingRuns', 'academy', 'pm41Runs'];
 
 function load() {
   let raw = {};

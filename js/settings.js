@@ -21,6 +21,7 @@ export const SETTINGS_SCHEMA = [
   { section: 'Around the Clock', key: 'atcMode', label: 'Standard-Modus', hint: 'Aus dem Kopf: selbst zählen · Zum Mitklicken: jeden Dart quittieren', type: 'choice', options: [['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']], default: 'detailed' },
   { section: 'Around the Clock', key: 'atcSingleLimit', label: 'Fehlwurf-Grenze Single', type: 'number', min: 0, max: 200, step: 1, default: 5 },
   { section: 'Around the Clock', key: 'atcDoubleLimit', label: 'Fehlwurf-Grenze Doppel', type: 'number', min: 0, max: 500, step: 1, default: 30 },
+  { section: 'Around the Clock', key: 'atcBoardLimit', label: 'Fehlwurf-Grenze Uhrzeigersinn', type: 'number', min: 0, max: 500, step: 1, default: 10 },
   { section: 'Around the Clock', key: 'atcTripleLimit', label: 'Fehlwurf-Grenze Triple', type: 'number', min: 0, max: 500, step: 1, default: 30 },
 
   { section: 'Random Checkouts', key: 'coMin', label: 'Range von', hint: 'Empfohlen: 20', type: 'number', min: 2, max: 170, step: 1, default: 20 },

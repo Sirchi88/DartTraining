@@ -79,7 +79,7 @@ export default {
             h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => dart(1) }, 'Bull 25'),
             h('button', { 'data-key': 'b', class: 'btn huge bullseye', 'data-snd': 'none', onClick: () => dart(2) }, 'Bullseye')),
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !n, onClick: () => { log.pop(); render(); } }, icon('undo'), 'Undo'),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !n, onClick: () => { log.pop(); render(); } }, icon('undo'), 'Undo'),
             mode === 'sd' ? null : h('button', { class: 'btn ghost small', disabled: !n, onClick: finish }, 'Beenden')))));
     }
     function finish() {

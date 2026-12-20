@@ -13,6 +13,8 @@ export const PLAN_PARAMS = {
   ],
   warmup: [{ key: 'warmupMin', label: 'Dauer', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min']] }],
   switch: [{ key: 'switchMin', label: 'Dauer', type: 'choice', options: [[1, '1 Min'], [2, '2 Min'], [3, '3 Min'], [4, '4 Min'], [5, '5 Min']] }],
+  atcBoard: [{ key: 'atcMode', label: 'Modus', type: 'choice', options: [['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']] }],
+  pm41: [{ key: 'pmMode', def: 'time', label: 'Spielart', type: 'choice', options: [['time', 'Auf Zeit'], ['score', 'Bis Zielwert']] }, { key: 'pmMin', def: 5, label: 'Minuten', type: 'choice', options: [[3, '3'], [5, '5'], [7, '7'], [10, '10']], when: p => p.pmMode !== 'score' }, { key: 'pmTarget', def: 100, label: 'Zielwert', type: 'number', min: 80, max: 170, step: 10, when: p => p.pmMode === 'score' }],
   atcSingle: [{ key: 'atcMode', label: 'Modus', type: 'choice', options: [['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']] }],
   atcDouble: [{ key: 'atcMode', label: 'Modus', type: 'choice', options: [['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']] }],
   atcTriple: [{ key: 'atcMode', label: 'Modus', type: 'choice', options: [['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']] }],

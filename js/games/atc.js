@@ -1,5 +1,6 @@
 // Around the Clock (Single/Doppel/Triple) – Modus „Aus dem Kopf“ (selbst zählen) oder „Zum Mitklicken“ (jeden Dart quittieren).
 import { h, icon, segmented } from '../ui.js';
+import { optionCards } from '../setupui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
 import { store, uid } from '../store.js';
@@ -9,33 +10,39 @@ export const ATC_VARIANTS = {
   D: { label: 'Doppel', prefix: 'D', show: n => `D${n}` },
   T: { label: 'Triple', prefix: 'T', show: n => `T${n}` },
 };
-export const atcTargets = v => [...Array.from({ length: 20 }, (_, k) => ({ key: `${ATC_VARIANTS[v].prefix}${k + 1}`, label: ATC_VARIANTS[v].show(k + 1) })), { key: 'BULL', label: 'Bull' }];
+const NUMS = Array.from({ length: 20 }, (_, k) => k + 1);
+// Reihenfolge auf der Scheibe im Uhrzeigersinn, Start bei der 1
+export const BOARD_CLOCKWISE = [1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20];
+export const atcTargets = (v, order = NUMS) => [...order.map(n => ({ key: `${ATC_VARIANTS[v].prefix}${n}`, label: ATC_VARIANTS[v].show(n) })), { key: 'BULL', label: 'Bull' }];
 
-function atcGame({ id, v, limitKey }) {
-  const V = ATC_VARIANTS[v];
-  const name = `Around the Clock ${V.label}`;
-  const targets = atcTargets(v);
+function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null }) {
+  let V = ATC_VARIANTS[v];
+  const name = title || `Around the Clock ${V.label}`;
+  let targets = atcTargets(v, order);
+  const first = order[0], last = order[order.length - 1];
 
   return {
     id, name, tracked: true,
-    short: `${V.show(1)}–${V.show(20)} + Bull, Fehlwürfe zählen.`,
+    short: order === NUMS ? `${V.show(1)}–${V.show(20)} + Bull, Fehlwürfe zählen.` : 'Feld für Feld im Uhrzeigersinn: 1, 18, 4, 13 … 20 + Bull.',
     info: {
       lines: [
-        `Alle Felder von ${V.show(1)} bis ${V.show(20)} der Reihe nach treffen, zum Schluss Bull oder Bullseye.`,
+        order === NUMS ? `Alle Felder von ${V.show(1)} bis ${V.show(20)} der Reihe nach treffen, zum Schluss Bull oder Bullseye.`
+          : 'Start bei der 1, dann immer das Nachbarfeld im Uhrzeigersinn: 1 → 18 → 4 → 13 → 6 … → 5 → 20, zum Schluss Bull oder Bullseye.',
         'Gezählt werden nur die Fehlwürfe (jeder Dart, der das Zielfeld verfehlt).',
         'Aus dem Kopf: Du zählst selbst und tippst nur „Fehlwurf“ und am Ende „Geschafft“.',
         'Zum Mitklicken: Das Zielfeld blinkt, du quittierst jeden Dart.',
       ],
       steps: [
-        { hl: [`${V.prefix}1`], cap: `Start: ${V.show(1)}`, darts: [[`${V.prefix}1`, true]] },
-        { hl: [`${V.prefix}2`], cap: `weiter: ${V.show(2)}`, darts: [['S17', false], [`${V.prefix}2`, true]] },
-        { hl: [`${V.prefix}3`], cap: `… bis ${V.show(20)}`, darts: [[`${V.prefix}3`, true]] },
+        { hl: [`${V.prefix}${order[0]}`], cap: `Start: ${V.show(order[0])}`, darts: [[`${V.prefix}${order[0]}`, true]] },
+        { hl: [`${V.prefix}${order[1]}`], cap: `weiter: ${V.show(order[1])}`, darts: [['S17', false], [`${V.prefix}${order[1]}`, true]] },
+        { hl: [`${V.prefix}${order[2]}`], cap: `… bis ${V.show(last)}`, darts: [[`${V.prefix}${order[2]}`, true]] },
         { hl: ['BULL'], cap: 'Abschluss: Bull oder Bullseye', darts: [['25', true]] },
       ],
     },
     mount(root, ctx) {
-      const limit = ctx.settings[limitKey];
+      const limit = ctx.settings[limitKey] ?? 5;
       let mode = ctx.settings.atcMode;
+      if (varKey) { const vv = ATC_VARIANTS[ctx.settings[varKey]] ? ctx.settings[varKey] : v; V = ATC_VARIANTS[vv]; targets = atcTargets(vv, order); }
       let idx, misses, history, attempts = 0, fieldMiss, startedAt;
       const board = createBoard({ mid: true });
 
@@ -44,6 +51,11 @@ function atcGame({ id, v, limitKey }) {
           h('div', { class: 'stage' },
             h('div', { class: 'board-wrap' }, board.el),
             h('div', { class: 'card setup-card' },
+              varKey ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Ring'),
+                optionCards(Object.entries(ATC_VARIANTS).map(([k, X]) => [k, X.label, `${X.show(first)} → ${X.show(order[1])} → …`]), Object.keys(ATC_VARIANTS).find(k => ATC_VARIANTS[k] === V), k => {
+                  V = ATC_VARIANTS[k]; targets = atcTargets(k, order); store.saveSettings({ ...store.settings, [varKey]: k });
+                  board.highlight(targets.map(t => t.key).slice(0, 20), 'steady');
+                }, { cols: 3 })) : null,
               h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'),
                 segmented([['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']], mode, m => { mode = m; desc.textContent = modeDesc(); })),
               desc)),
@@ -104,7 +116,7 @@ function atcGame({ id, v, limitKey }) {
               h('div', { class: 'btn-row' },
                 h('button', { class: `btn huge ${over ? 'fail' : 'ghost'}`, 'data-snd': 'start', onClick: () => { store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, repeated: true }); start(); } }, 'Nochmal'),
                 h('button', { 'data-key': 'Enter', class: `btn huge ${over ? 'ghost' : 'primary'}`, onClick: leave }, 'Weiter')),
-              h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: undo }, icon('undo'), 'Letzte Eingabe rückgängig'))));
+              h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: undo }, icon('undo'), 'Letzte Eingabe rückgängig'))));
           return;
         }
 
@@ -113,13 +125,13 @@ function atcGame({ id, v, limitKey }) {
           root.append(h('div', { class: 'game atc-game' },
             h('div', { class: 'stage' },
               h('div', { class: 'board-wrap small' }, board.el),
-              h('div', { class: 'label' }, `${V.show(1)} → ${V.show(20)} → Bull · selbst zählen`),
+              h('div', { class: 'label' }, order === NUMS ? `${V.show(1)} → ${V.show(20)} → Bull · selbst zählen` : `${order.slice(0, 4).map(V.show).join(' → ')} … ${V.show(last)} → Bull`),
               h('div', { class: `big medium${misses > limit ? ' warn' : ''}` }, misses),
               h('div', { class: 'label' }, `Fehlwürfe · Grenze ${limit}`)),
             h('div', { class: 'controls' },
               h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: miss }, 'Fehlwurf'),
               h('div', { class: 'btn-row' },
-                h('button', { 'data-key': 'Backspace', class: 'btn ghost', onClick: undo, disabled: !history.length }, icon('undo'), 'Undo'),
+                h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn', onClick: undo, disabled: !history.length }, icon('undo'), 'Undo'),
                 h('button', { 'data-key': 'Enter', class: 'btn check', 'data-snd': 'none', onClick: hit }, 'Geschafft')))));
           return;
         }
@@ -137,7 +149,7 @@ function atcGame({ id, v, limitKey }) {
             h('div', { class: 'btn-row' },
               h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: miss }, 'Fehlwurf'),
               h('button', { 'data-key': 'Enter', class: 'btn huge check stacked', 'data-snd': 'none', onClick: hit }, 'Treffer', h('small', { class: 'btn-sub' }, '→ nächstes Feld'))),
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: undo, disabled: !history.length }, icon('undo'), 'Undo'))));
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: undo, disabled: !history.length }, icon('undo'), 'Undo'))));
       }
 
       ctx.onKey(e => {
@@ -159,3 +171,4 @@ function atcGame({ id, v, limitKey }) {
 export const atcSingle = atcGame({ id: 'atcSingle', v: 'S', limitKey: 'atcSingleLimit' });
 export const atcDouble = atcGame({ id: 'atcDouble', v: 'D', limitKey: 'atcDoubleLimit' });
 export const atcTriple = atcGame({ id: 'atcTriple', v: 'T', limitKey: 'atcTripleLimit' });
+export const atcBoard = atcGame({ id: 'atcBoard', v: 'S', limitKey: 'atcBoardLimit', order: BOARD_CLOCKWISE, title: 'Around the Uhrzeigersinn', varKey: 'atcBoardVar' });

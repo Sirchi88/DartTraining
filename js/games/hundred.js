@@ -85,7 +85,7 @@ export default {
             h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => dart(0) }, 'Daneben'),
             ring() || isBull ? h('button', { 'data-key': isBull ? 'Enter' : 's', class: `btn huge ${isBull ? 'check' : 'ghost'}`, 'data-snd': 'none', onClick: () => dart(1) }, isBull ? 'Bull' : 'Zahl') : null,
             h('button', { 'data-key': isBull ? 'b' : 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => dart(2) }, isBull ? 'Bullseye' : 'Treffer')),
-          h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !log.length, onClick: () => { log.pop(); render(); } }, icon('undo'), 'Undo'))));
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !log.length, onClick: () => { log.pop(); render(); } }, icon('undo'), 'Undo'))));
     }
 
     function finish() {

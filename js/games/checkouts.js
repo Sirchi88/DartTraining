@@ -90,7 +90,7 @@ export default {
       el.progressText = h('div', { class: 'label' });
       el.checks = h('b'); el.fails = h('b'); el.quote = h('b');
       el.attempts = h('div', { class: 'attempt-counter' });
-      el.undo = h('button', { 'data-key': 'Backspace', class: 'btn ghost small', onClick: undo }, icon('undo'), 'Undo');
+      el.undo = h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', onClick: undo }, icon('undo'), 'Undo');
       el.pause = mode === 'time' ? h('button', { 'data-key': 'Escape', class: 'btn ghost small', onClick: togglePause }, 'Pause') : null;
       const pathToggle = toggleSwitch(showPath, v => { showPath = v; paint(); }, 'Checkout-Weg anzeigen');
 

@@ -113,7 +113,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
 
     function setup() {
       phase = 'setup';
-      const cards = h('div', { class: 'vtile-grid' });
+      const cards = h('div', {});
       const grobBox = h('div', { class: 'card' });
       const paint = (scroll = false) => {
         cards.replaceChildren(optionCards(Object.entries(VARIANTS_121).map(([k, v]) => [k, v.label, (k === 'grob' ? grobDesc(grobMax) : v.desc).replace(/121/g, S), k === 'grob' ? heartImg('v-heart') : v.emoji]), variant, v => { variant = v; paint(v === 'grob'); }));
@@ -160,7 +160,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
         h('div', { class: 'controls' },
           buttons121(variant, act, grobMax),
           h('div', { class: 'btn-row' },
-            h('button', { 'data-key': 'Backspace', class: 'btn ghost small', disabled: !st.history.length, onClick: () => { game.undo(); flash = ''; render(); } }, icon('undo'), 'Undo'),
+            h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !st.history.length, onClick: () => { game.undo(); flash = ''; render(); } }, icon('undo'), 'Undo'),
             h('button', { class: 'btn ghost small', onClick: finish }, 'Fertig')))));
       resume.save({ type: 'game', gameId: id, label: `${S} ${VARIANTS_121[variant].label}${variant === 'grob' ? ` (${grobMax} Darts)` : ''} – bei ${st.n}`, data: { variant, grobMax, st: { ...st, history: [] }, startedAt } });
     }

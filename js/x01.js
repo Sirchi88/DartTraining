@@ -51,7 +51,7 @@ export function x01OptionsForm(opts, { withOpponent = false, funPlayers = null }
   const paint = () => {
     const tabs = funPlayers ? h('div', { class: 'x01-tabs' }, segmented([['classic', 'Klassisch'], ['fun', 'Fun Mode']], tab, v => { tab = v; opts.fun.on = v === 'fun'; paint(); })) : null;
     const common = [
-      h('div', { class: 'card' },
+      h('div', { class: 'card setup-card' },
         h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Distanz', h('small', {}, 'oder eigene: 101 – 1001')), startChoice(opts.start, v => { opts.start = v; })),
         h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Legs zum Sieg', h('small', {}, opts.sets ? `pro Set: ${LEGS_PER_SET} Legs` : 'First to …')),
           opts.sets ? h('span', { class: 'muted small-text' }, `${LEGS_PER_SET} Legs = 1 Set`) : stepper(opts.legs, { min: 1, max: 21 }, v => { opts.legs = v; })),
@@ -258,7 +258,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   const inputRow = h('div', { class: 'x01-input big' }, h('div', { class: 'x01-in-main' }, inLbl, inVal), diBtn, okBtn);
   const slots = h('div', { class: 'dart-slots' });
   const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon', 'data-snd': 'none' }, '🎤');
-  const undoBtn = h('button', { class: 'btn ghost small', onClick: () => undo() }, icon('undo'), 'Undo');
+  const undoBtn = h('button', { class: 'btn ghost undo-btn small undo-btn', onClick: () => undo() }, icon('undo'), 'Undo');
   const checkBtn = h('button', { 'data-key': 'c', class: 'btn check', 'data-snd': 'none', onClick: () => check() });
   const doneBtn = h('button', { class: 'btn primary', 'data-snd': 'none', onClick: () => submitDarts() }, 'Aufnahme fertig');
   const inputBox = h('div', { class: 'x01-inputbox' });
@@ -291,14 +291,19 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   // --- kleine Overlays: Frage (Antwort-Buttons) und Hinweis (Strafe/Belohnung) ---
   function askOverlay(title, sub, options) {
     return new Promise(res => {
+      const cancel = () => { ov.remove(); keyAsk = null; res(CANCEL); };
       const ov = h('div', { class: 'x01-ask' }, h('div', { class: 'xa-card' },
+        h('button', { class: 'xa-x', 'aria-label': 'Abbrechen', 'data-key': 'Escape', html: icon('close').innerHTML, onClick: cancel }),
         h('div', { class: 'xa-title' }, title), sub ? h('div', { class: 'xa-sub' }, sub) : null,
         h('div', { class: `xa-opts n${options.length}` }, options.map(([v, l, cls], i) => h('button', { class: `btn ${cls || (i === options.length - 1 ? 'primary' : 'ghost')}`, 'data-snd': 'tap', 'data-key': String(i + 1), onClick: () => { ov.remove(); keyAsk = null; res(v); } }, l)))));
-      keyAsk = e => { const i = Number(e.key) - 1; if (options[i]) { e.preventDefault(); ov.remove(); keyAsk = null; res(options[i][0]); } };
+      keyAsk = e => { if (e.key === 'Escape') { e.preventDefault(); return cancel(); } const i = Number(e.key) - 1; if (options[i]) { e.preventDefault(); ov.remove(); keyAsk = null; res(options[i][0]); } };
       gameEl.append(ov);
     });
   }
   let keyAsk = null;
+  const CANCEL = Symbol('cancel');
+  // Abfrage mit X weggeklickt → Aufnahme zurücknehmen, Eingabe bleibt stehen
+  function abortTurn(restore = '') { hist.pop(); busy = false; input = restore; paint(); }
   const notes = [];
   let noteBusy = false;
   function note(kind, title, text) {
@@ -345,21 +350,26 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
         row('Checkout', i => { const c = es(i).find(v => v.co); return c ? String(c.s) : g === st.legNo ? `Rest ${st.rem[i]}` : '–'; }));
     };
     const all = i => L[i];
+    const bestLeg = i => { const ds = [...new Set(L[i].filter(v => v.co).map(v => v.g ?? 0))].map(g => L[i].filter(v => (v.g ?? 0) === g).reduce((a, v) => a + (v.d || 3), 0)); return ds.length ? `${Math.min(...ds)} Darts` : '–'; };
     const typedNow = i => (i === st.cur ? (inputMode === 'sum' ? (input || '–') : darts.length ? String(darts.reduce((a, k) => a + dartValue(k), 0)) : '–') : '–');
     const close = () => back.remove();
     const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) close(); } },
       h('div', { class: 'modal x01-stats', role: 'dialog', 'aria-modal': 'true', style: { '--n': N } },
         h('div', { class: 'xs-top' }, h('h3', {}, 'Statistik'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', 'data-key': 'Escape', html: icon('close').innerHTML, onClick: close })),
         N > 1 ? h('div', { class: 'xs-row xs-names' }, h('span', { class: 'xs-l' }, ''), ...cols.map(i => h('b', { class: i === focus ? 'me' : '' }, players[i].name))) : null,
+        h('div', { class: 'xs-sec' }, 'Das Wichtigste'),
+        row('Bestes Leg', i => bestLeg(i), 'xs-big'),
+        row('Ø gesamt', i => avg(i), 'xs-big'),
+        row('Ø Scoring', i => fmtAvg(all(i).filter(v => (v.r ?? 999) > 170)), 'xs-big'),
+        row('Ø First 9', i => fmtAvg([...new Set(L[i].map(v => v.g ?? 0))].flatMap(g => L[i].filter(v => (v.g ?? 0) === g).slice(0, 3))), 'xs-big'),
+        row('Doppelquote', i => dq(all(i)), 'xs-big'),
         h('div', { class: 'xs-sec' }, 'Aufnahmen'),
-        row('Aktuell', typedNow, 'big'),
-        row('Letzte', i => visitTxt(L[i][L[i].length - 1]), 'big'),
+        row('Aktuell', typedNow, 'xs-big'),
+        row('Letzte', i => visitTxt(L[i][L[i].length - 1]), 'xs-big'),
         row('Vorletzte', i => visitTxt(L[i][L[i].length - 2])),
         h('div', { class: 'xs-sec' }, 'Match'),
-        row('Ø 3 Darts', i => avg(i), 'big'),
         row('Höchste', i => String(st.max[i] || '–')),
         row('100+ / 140+ / 180', i => `${all(i).filter(v => !v.b && v.s >= 100).length} / ${all(i).filter(v => !v.b && v.s >= 140).length} / ${all(i).filter(v => !v.b && v.s === 180).length}`),
-        outOf(focus) === 'double' && ask ? row('Doppelquote', i => dq(all(i))) : null,
         row('Legs', i => String(st.legsWon?.[i] ?? 0)),
         h('div', { class: 'xs-sec' }, 'Legs'),
         h('div', { class: 'xs-legs' }, legNos.slice().reverse().map(legBlock))));
@@ -453,6 +463,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     busy = true;
     const ok = await askOverlay(t.q, 'Strafe aktiv – erst danach zählen deine Punkte wieder.', [[false, 'Nein', 'fail'], [true, 'Ja', 'check']]);
     busy = false;
+    if (ok === CANCEL) return CANCEL;
     if (ok) { st.fx[p].task = null; note('good', 'Strafe erledigt', 'Deine Punkte zählen wieder.'); }
     return ok;
   }
@@ -465,7 +476,9 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     board.clearDarts();
     const r = evalDarts(p, ds);
     const total = ds.reduce((a, k) => a + dartValue(k), 0);
-    if (!(await penaltyGate(p))) { st.isIn[p] = r.isIn; return scoreVisit(p, 0, total, { d: 3, penalty: true }); }
+    const gate = await penaltyGate(p);
+    if (gate === CANCEL) { darts = ds; ds.forEach(k => board.throwDart(k)); return abortTurn(); }
+    if (!gate) { st.isIn[p] = r.isIn; return scoreVisit(p, 0, total, { d: 3, penalty: true }); }
     st.isIn[p] = r.isIn;
     const dd = outOf(p) === 'double' ? r.dd : null;
     if (r.kind === 'out') return legWon(p, r.sum, { d: r.n, dd, dh: 1 });
@@ -477,16 +490,20 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     const p = st.cur;
     if (v > 180 || IMPOSSIBLE.has(v)) { toast(`${v} ist mit 3 Darts nicht möglich`); input = ''; return paint(); }
     hist.push(JSON.stringify(st)); input = '';
-    if (!(await penaltyGate(p))) return scoreVisit(p, 0, v, { d: 3, penalty: true });
+    const gate = await penaltyGate(p);
+    if (gate === CANCEL) return abortTurn(String(v));
+    if (!gate) return scoreVisit(p, 0, v, { d: 3, penalty: true });
     if (!st.isIn[p]) {
       if (v > 0 && diHit) st.isIn[p] = true;
       else { diHit = false; if (v > 0) toast('Noch nicht eröffnet – erst ein Doppel treffen'); return scoreVisit(p, 0, v, { d: 3 }); }
     }
     diHit = false;
     const rem = st.rem[p], left = rem - v;
-    if (left === 0) return checkOutOk(v, p) ? finishCheck(p, v) : bust(p, await dblAsk(p, rem, null, true));
-    if (left < 0 || (outOf(p) === 'double' && left === 1)) return bust(p, await dblAsk(p, rem, null, true));
-    scoreVisit(p, v, v, { d: 3, ...(await dblAsk(p, rem, left)) });
+    if (left === 0 && checkOutOk(v, p)) return finishCheck(p, v, String(v));
+    if (left <= 1 && (left !== 1 || outOf(p) === 'double')) { const a = await dblAsk(p, rem, null, true); return a === CANCEL ? abortTurn(String(v)) : bust(p, a); }
+    const a = await dblAsk(p, rem, left);
+    if (a === CANCEL) return abortTurn(String(v));
+    scoreVisit(p, v, v, { d: 3, ...a });
   }
   // Darts aufs Doppel abfragen (ausschaltbar in den Einstellungen)
   async function dblAsk(p, before, after, isBust = false) {
@@ -497,17 +514,19 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     busy = true; paint();
     const dd = await askOverlay('Darts aufs Doppel?', `Rest ${before}${after != null && after !== before ? ` → ${after}` : ''}`, Array.from({ length: max + 1 }, (_, i) => [i, String(i)]));
     busy = false;
-    return { dd };
+    return dd === CANCEL ? CANCEL : { dd };
   }
-  async function finishCheck(p, v) {
+  async function finishCheck(p, v, restore = '') {
     let d = 3, dd = null, dh = null;
     if (ask && !players[p].cpu) {
       const min = outOf(p) === 'double' ? Math.max(1, minDarts(v)) : 1;
       busy = true; paint();
       if (min < 3) d = await askOverlay(`Checkout ${v}! 🎯`, 'Mit wie vielen Darts?', Array.from({ length: 4 - min }, (_, i) => [min + i, `${min + i} ${min + i === 1 ? 'Dart' : 'Darts'}`]));
+      if (d === CANCEL) return abortTurn(restore);
       if (outOf(p) === 'double') {
         const maxDd = d - (min - 1);
         dd = maxDd <= 1 ? 1 : await askOverlay('Darts aufs Doppel?', `inklusive Treffer · Checkout ${v}`, Array.from({ length: maxDd }, (_, i) => [i + 1, String(i + 1)]));
+        if (dd === CANCEL) return abortTurn(restore);
         dh = 1;
       }
       busy = false;
@@ -518,7 +537,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     const p = st.cur;
     if (busy || players[p].cpu || !checkOutOk(st.rem[p]) || !st.isIn[p]) return;
     hist.push(JSON.stringify(st)); input = '';
-    penaltyGate(p).then(ok => (ok ? finishCheck(p, st.rem[p]) : scoreVisit(p, 0, 0, { d: 3, penalty: true })));
+    penaltyGate(p).then(ok => (ok === CANCEL ? abortTurn() : ok ? finishCheck(p, st.rem[p]) : scoreVisit(p, 0, 0, { d: 3, penalty: true })));
   }
   const logVisit = (p, e) => { st.log[p].push({ g: st.legNo, r: st.rem[p], ...e }); };
   function scoreVisit(p, v, raw, { d = 3, dd = null, penalty = false } = {}) {
