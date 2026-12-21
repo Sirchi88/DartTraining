@@ -2268,7 +2268,7 @@ body { bottom: auto; height: var(--app-h, 100%); }
   body:has(.prog-tl:not(.collapsed)) .screen { padding-bottom: 120px; }
 }
 /* Splash nach Vorlage: Vollbild, grüne Diagonalen, Logo, Dartpfeil-Ladebalken (max. 1,5 s) */
-.splash { bottom: auto; height: var(--app-h, 100%); overflow: hidden; background: radial-gradient(120% 70% at 50% 45%, #18211A 0%, #0B0F0B 70%); transition: opacity .3s ease, visibility .3s; }
+.splash { inset: 0; height: auto; overflow: hidden; background: radial-gradient(120% 70% at 50% 45%, #18211A 0%, #0B0F0B 70%); transition: opacity .3s ease, visibility .3s; }
 .splash .splash-title { display: none; }
 .splash .logo-stack { z-index: 2; width: min(74vw, 360px); animation: pop .5s cubic-bezier(.2,.9,.3,1.2) both; }
 .sp-stripes { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
@@ -2386,3 +2386,13 @@ body { bottom: auto; height: var(--app-h, 100%); }
   .prog-tl:not(.collapsed) .ptl-name { text-shadow: 0 1px 6px rgba(0,0,0,.7); }
   body:has(.prog-tl:not(.collapsed)) .screen { padding-bottom: 150px; }
 }
+
+/* Splash: Logo fest in der Bildschirmmitte – unabhängig von späteren Höhen-Korrekturen */
+.splash .logo-stack { position: absolute; left: 50%; top: 50%; margin: calc(min(74vw, 360px) / -2) 0 0 calc(min(74vw, 360px) / -2); }
+[data-theme="tsv"] .splash .logo-stack { margin: calc(min(62vw, 300px) / -2) 0 0 calc(min(62vw, 300px) / -2); }
+/* Eigene Stimme: Countdown + Export/Import */
+.rec-io { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.rec-row.cnt { background: rgba(124,194,66,.16); }
+.rec-btn { min-width: 112px; }
+.rec-cd { font-family: var(--head); font-size: 1.15rem; display: inline-block; animation: recCd .65s ease both; }
+@keyframes recCd { from { transform: scale(1.6); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); } }

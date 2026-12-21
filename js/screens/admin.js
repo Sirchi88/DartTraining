@@ -127,16 +127,24 @@ export function renderAdmin({ onBack, embedded = false }) {
   function recordCard() {
     const list = h('div', { class: 'rec-list' });
     const have = new Set();
-    let rec = null, recKey = null, stream = null;
-    const paint = () => list.replaceChildren(...CLIP_LIST.map(([k, text]) => h('div', { class: `rec-row${have.has(k) ? ' has' : ''}${recKey === k ? ' rec' : ''}` },
+    let rec = null, recKey = null, stream = null, countKey = null, countN = 0, busy = false;
+    const paint = () => list.replaceChildren(...CLIP_LIST.map(([k, text]) => h('div', { class: `rec-row${have.has(k) ? ' has' : ''}${recKey === k ? ' rec' : ''}${countKey === k ? ' cnt' : ''}` },
       h('span', { class: 'rec-txt' }, text),
       h('button', { class: 'btn ghost small', disabled: !have.has(k), 'aria-label': 'Abspielen', onClick: async () => { const b = await clipStore.get(k); if (b) new Audio(URL.createObjectURL(b)).play(); } }, '▶'),
-      h('button', { class: `btn small ${recKey === k ? 'fail' : 'ghost'}`, onClick: () => toggleRec(k) }, recKey === k ? '■ Stopp' : '● Aufnehmen'))));
+      h('button', { class: `btn small rec-btn ${recKey === k ? 'fail' : countKey === k ? 'primary' : 'ghost'}`, 'data-snd': 'none', onClick: () => toggleRec(k) },
+        recKey === k ? '■ Stopp' : countKey === k ? h('b', { class: 'rec-cd' }, String(countN)) : '● Aufnehmen'))));
+    const wait = ms => new Promise(r => setTimeout(r, ms));
     async function toggleRec(k) {
       if (recKey) { rec?.stop(); return; }
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { toast('Mikrofon nicht erlaubt'); return; }
+      if (busy) return;
+      busy = true;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { busy = false; toast('Mikrofon nicht erlaubt'); return; }
+      // kurzer Countdown: 2 · 1 · Bing → dann sofort sprechen
+      countKey = k;
+      for (const n of [2, 1]) { countN = n; paint(); sound.force('count'); await wait(650); }
+      countKey = null; sound.force('bing'); await wait(130);
       const chunks = [];
-      rec = new MediaRecorder(stream); recKey = k; paint();
+      rec = new MediaRecorder(stream); recKey = k; busy = false; paint();
       rec.ondataavailable = e => chunks.push(e.data);
       rec.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
@@ -146,12 +154,49 @@ export function renderAdmin({ onBack, embedded = false }) {
       rec.start();
       setTimeout(() => { if (recKey === k) rec?.stop(); }, 4000);
     }
+    // Export: alle Aufnahmen in eine Datei (z. B. am Handy einsprechen, am PC importieren)
+    const toB64 = blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
+    async function exportClips() {
+      const keys = await clipStore.keys().catch(() => []);
+      if (!keys.length) return toast('Noch keine Aufnahmen vorhanden');
+      const clips = {};
+      for (const k of keys) { const b = await clipStore.get(k); if (b) clips[k] = await toB64(b); }
+      const json = JSON.stringify({ app: 'leek-darttraining', kind: 'caller-voice', v: 1, date: Date.now(), clips });
+      const name = `darttraining-stimme-${new Date().toISOString().slice(0, 10)}.json`;
+      const file = new File([json], name, { type: 'application/json' });
+      if (navigator.canShare?.({ files: [file] }) && matchMedia('(hover: none)').matches) {
+        try { await navigator.share({ files: [file], title: 'Darttraining – eigene Stimme' }); return; } catch (e) { if (e?.name === 'AbortError') return; }
+      }
+      download(name, json, 'application/json');
+      toast(`${keys.length} Aufnahmen exportiert`);
+    }
+    async function importClips(file) {
+      try {
+        const data = JSON.parse(await file.text());
+        if (data?.kind !== 'caller-voice' || !data.clips) throw new Error();
+        const valid = new Set(CLIP_LIST.map(c => c[0]));
+        let n = 0;
+        for (const [k, url] of Object.entries(data.clips)) {
+          if (!valid.has(k) || typeof url !== 'string' || !url.startsWith('data:audio')) continue;
+          const blob = await (await fetch(url)).blob();
+          await clipStore.put(k, blob); forgetClip(k); have.add(k); n++;
+        }
+        paint(); toast(`${n} Aufnahmen importiert ✓`);
+      } catch { toast('Datei nicht erkannt – bitte eine exportierte Stimm-Datei wählen'); }
+    }
+    const fileIn = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+    fileIn.addEventListener('change', () => { if (fileIn.files[0]) importClips(fileIn.files[0]); fileIn.value = ''; });
     clipStore.keys().then(ks => { ks.forEach(k => have.add(k)); paint(); }).catch(paint);
     paint();
     const ok = !!(window.MediaRecorder && navigator.mediaDevices);
     return h('details', { class: 'card fold' },
       h('summary', {}, h('span', {}, 'Eigene Stimme einsprechen'), h('span', { class: 'muted small-text' }, `${CLIP_LIST.length} Bausteine`)),
       h('p', { class: 'muted small-text' }, 'Sprich die Bausteine auf Englisch ein – der Caller setzt die Scores daraus zusammen (z. B. „one hundred“ + „and“ + „forty“). Fehlt ein Baustein, bleibt diese Ansage stumm. Oben bei Stimme „Eigene Stimme“ wählen.'),
+      h('p', { class: 'muted small-text' }, 'Nach „Aufnehmen“ zählt die App kurz 2 · 1 – beim Bing direkt sprechen.'),
+      h('div', { class: 'rec-io' },
+        h('button', { class: 'btn ghost small', onClick: exportClips }, '⤓ Aufnahmen exportieren'),
+        h('button', { class: 'btn ghost small', onClick: () => fileIn.click() }, '⤒ Aufnahmen importieren'), fileIn),
+      h('p', { class: 'muted small-text' }, 'Export speichert alle Aufnahmen in einer Datei. Die kannst du z. B. am PC hier wieder importieren.'),
       ok ? list : h('p', { class: 'muted' }, 'Aufnehmen wird von diesem Browser nicht unterstützt.'));
   }
 

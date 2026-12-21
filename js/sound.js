@@ -41,11 +41,14 @@ const SOUNDS = {
   lifeLost:   () => { tone(330, 0.12, { vol: 0.15, type: 'square', slide: 300 }); tone(220, 0.22, { t: 0.11, vol: 0.13, type: 'square', slide: 160 }); },
   lifeGain:   () => { tone(660, 0.07, { vol: 0.13 }); tone(990, 0.07, { t: 0.07, vol: 0.13 }); tone(1320, 0.12, { t: 0.14, vol: 0.12 }); },
   record:     () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.3 : 0.1, { t: i * 0.09, vol: 0.14, type: 'triangle' })),
+  count:      () => tone(660, 0.07, { vol: 0.09 }),
+  bing:       () => tone(1568, 0.09, { vol: 0.12, type: 'sine' }),
   lock:       () => { tone(1200, 0.04, { vol: 0.12, type: 'square' }); tone(1600, 0.08, { t: 0.05, vol: 0.1, type: 'square' }); },
 };
 
 export const sound = {
   setEnabled(v) { enabled = !!v; },
+  force(name) { try { SOUNDS[name]?.(); } catch { /* ignorieren */ } },
   play(name) {
     if (!enabled || !SOUNDS[name]) return;
     try { SOUNDS[name](); } catch { /* ignorieren */ }
