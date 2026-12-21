@@ -10,6 +10,7 @@ import { badgeGrid, BADGES } from '../badges.js';
 import { weekStart, kw, plannedDays, WD_SHORT, FOCUS } from './week.js';
 import { SU_RANGES } from '../games/setup.js';
 import { dashboardTab } from './dashboard.js';
+import { gamesTab } from './gamestats.js';
 
 const shortDate = ts => new Date(ts).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
 
@@ -119,6 +120,7 @@ export function renderHistory({ onBack }) {
 
   const tabs = {
     dash: ['Dashboard', dashboardTab],
+    games: ['Spiele', () => gamesTab({ checkouts: [weakCard], atcSingle: [atcCard], atcDouble: [atcCard], atcTriple: [atcCard], atcBoard: [atcCard], survival: [svCard], doubles: [doublesFocusCard()], scoring: [scoringFocusCard()] })],
     focus: ['Fokus', focusTab],
     training: ['Training', () => [calCard(), coCard, weakCard, atcCard, svCard, misc, badgeCard(), sessCard]],
     learn: ['Lernen', learnTab],
