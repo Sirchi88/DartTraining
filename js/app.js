@@ -21,6 +21,7 @@ import { gameCatOf, sortCats, gameList, catChips, favBar, lpHint } from './categ
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 import { profiles } from './profile.js';
+import { newsPill, newsDialog } from './news.js';
 
 store.init(GAME_IDS);
 applyTheme(store.settings.theme);
@@ -107,6 +108,16 @@ const appApi = () => { const api = { show, setKey: fn => { keyHandler = fn; }, h
 
 // ---------------- Home ----------------
 export function goHome() {
+  goHomeInner();
+  // Release Notes: dezente Pille oben auf der Startseite
+  const pill = newsPill(id => openSingle(id, goHome));
+  const scr = document.querySelector('#app .screen');
+  if (pill && scr) {
+    const anchor = scr.querySelector('.pro-hello, .home-head, header, .topbar');
+    if (anchor) anchor.after(pill); else scr.prepend(pill);
+  }
+}
+function goHomeInner() {
   curTab = 'home';
   if (session) endSession();
   setTimeout(checkBadges, 500);
@@ -208,6 +219,7 @@ function goMore() {
         row('trophy', 'Spielerkarte', 'Spitzname, Darts, Walk-on – wie bei der WM', () => subPage('Spielerkarte', () => playerCardEditor())),
         row('gear', 'Einstellungen', 'Design, Caller, Programme, Daten', () => subPage('Einstellungen', () => renderAdmin({ onBack: goMore, embedded: true }), true)),
         row('chart', 'Statistik', 'Dashboard, Verlauf, Rekorde', goStats),
+        row('star', 'Neuigkeiten', 'Neue Spiele & Änderungen', () => newsDialog(id => openSingle(id, goMore))),
         row('academy', 'Leek Academy', 'Einstufung, Lektionen, Theorie', () => academyFlow(appApi()).start()),
         row('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz', () => learnFlow(appApi()).start()),
         row('phone', 'App auf den Homescreen', 'Vollbild & offline', () => subPage('App installieren', () => installCard(goMore)))),

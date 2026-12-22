@@ -1,0 +1,51 @@
+// Release Notes: dezenter Hinweis auf der Startseite, sobald neue Spiele dazukommen.
+// Neue Version → oben in RELEASES eintragen. Gesehen wird pro Gerät gespeichert.
+import { h, glyphNode } from './ui.js';
+import { gameById } from './games/registry.js';
+
+export const RELEASES = [
+  {
+    id: '2026-12-22', date: '22.12.2026', title: '4 neue Spiele',
+    games: ['score65', 'atcx', 't4d', 'fussball'],
+    notes: [
+      'Around the Clock (alle Varianten) und Around the Uhrzeigersinn jetzt auch Reverse – ab Bull rückwärts.',
+      'Fußball gibt es auch im Versus: Bull erobert den Ball, Doppel = Tor.',
+      'Stats → Spiele: Statistik zu jedem einzelnen Spiel.',
+    ],
+  },
+  {
+    id: '2026-12-19', date: 'Dezember 2026', title: '2 neue Spiele',
+    games: ['atcBoard', 'pm41'],
+    notes: ['Ich liebe meine Doppel: jetzt Dart für Dart mit Doppelquote.', 'Trainingspläne zeigen Gesamtzeit und eine Uhr pro Spiel.'],
+  },
+];
+
+const KEY = 'leek-news-seen';
+const seen = () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } };
+const markSeen = () => { try { localStorage.setItem(KEY, RELEASES[0].id); } catch { /* egal */ } };
+export const hasNews = () => seen() !== RELEASES[0].id;
+
+// Kleine Pille „Neu: …“ – verschwindet, sobald angesehen
+export function newsPill(play) {
+  if (!hasNews()) return null;
+  const r = RELEASES[0];
+  const pill = h('button', { class: 'news-pill', onClick: () => { markSeen(); pill.remove(); newsDialog(play); } },
+    h('span', { class: 'np-dot' }), h('b', {}, 'Neu'), h('span', {}, `${r.title} – jetzt ausprobieren`), h('span', { class: 'np-chev' }, '›'));
+  return pill;
+}
+
+export function newsDialog(play) {
+  markSeen();
+  const root = document.getElementById('modal-root');
+  const close = () => back.remove();
+  const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) close(); } },
+    h('div', { class: 'modal news-modal', role: 'dialog', 'aria-label': 'Neuigkeiten' },
+      h('h3', {}, 'Was ist neu?'),
+      RELEASES.map((r, i) => h('section', { class: `news-rel${i ? ' old' : ''}` },
+        h('div', { class: 'nr-head' }, h('b', {}, r.title), h('small', {}, r.date)),
+        h('div', { class: 'nr-games' }, r.games.map(gameById).filter(Boolean).map(g => h('button', { class: 'nr-game', onClick: () => { close(); play(g.id); } },
+          glyphNode(g.glyph, 'nr-ic'), h('span', { class: 'nr-txt' }, h('b', {}, g.name), h('small', {}, g.tile || g.short || '')), h('span', { class: 'nr-play' }, 'Spielen ›')))),
+        r.notes?.length ? h('ul', { class: 'nr-notes' }, r.notes.map(n => h('li', {}, n))) : null)),
+      h('button', { class: 'btn primary', 'data-key': 'Enter Escape', onClick: close }, 'Alles klar')));
+  root.append(back);
+}

@@ -46,6 +46,8 @@ Object.assign(ICONS, {
   swap: svg('<path d="M4 8h15l-4-4"/><path d="M20 16H5l4 4"/>'),
   checkTarget: svg('<circle cx="11" cy="13" r="8.5"/><circle cx="11" cy="13" r="3.5"/><path d="m14.5 5 2.5 2.5L22 2.5"/>'),
   wrench: svg('<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/>'),
+  ball: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.6 2.6-1.4 4.2H9.8L8.4 10.1z"/><path d="M12 3v4.5M15.6 10.1l4.9-1.6M14.2 14.3l3 4.1M9.8 14.3l-3 4.1M8.4 10.1 3.5 8.5"/>'),
+  star: svg('<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
   clockwise: svg('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20.5 3.5v4h-4"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/>'),
   dblRing: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="M12 3a9 9 0 0 1 6.4 2.6L16.2 7.8A6 6 0 0 0 12 6z" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>'),
   pulse: svg('<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/><path d="M3.5 11.5h4.5l1.5-2.5 3 5 1.5-2.5h6"/>'),

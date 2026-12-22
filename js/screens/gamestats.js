@@ -31,6 +31,10 @@ const METRIC = {
   bullhunter: ['quote', 'Bull-Quote', '%', false, 100],
   ratingtest: ['rating', 'Rating', ''],
   pm41: ['quote', 'Check-Quote', '%', false, 100],
+  score65: ['quote', 'Quote 65+', '%', false, 100],
+  atcx: ['darts', 'Darts', '', true],
+  t4d: ['best', 'Erreicht', ''],
+  fussball: ['visits', 'Aufnahmen', '', true],
 };
 
 // Alle gespielten Runden eines Spiels aus den gespeicherten Sessions

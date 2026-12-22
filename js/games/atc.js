@@ -23,7 +23,16 @@ export function missBreakdown(targets, fieldMiss, title = 'Fehlwürfe pro Feld')
 const NUMS = Array.from({ length: 20 }, (_, k) => k + 1);
 // Reihenfolge auf der Scheibe im Uhrzeigersinn, Start bei der 1
 export const BOARD_CLOCKWISE = [1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5, 20];
-export const atcTargets = (v, order = NUMS) => [...order.map(n => ({ key: `${ATC_VARIANTS[v].prefix}${n}`, label: ATC_VARIANTS[v].show(n) })), { key: 'BULL', label: 'Bull' }];
+export const atcTargets = (v, order = NUMS, reverse = false) => {
+  const t = [...order.map(n => ({ key: `${ATC_VARIANTS[v].prefix}${n}`, label: ATC_VARIANTS[v].show(n) })), { key: 'BULL', label: 'Bull' }];
+  // Reverse: Bull zuerst, dann rückwärts (20, 19 … bzw. gegen den Uhrzeigersinn)
+  return reverse ? [t[t.length - 1], ...t.slice(0, -1).reverse()] : t;
+};
+// Richtungs-Auswahl (Normal / Reverse) für alle Around-the-Clock-Varianten
+export const dirOptions = (order, show = n => `${n}`) => [
+  [false, 'Normal', `${order.slice(0, 3).map(show).join(' → ')} … → Bull`],
+  [true, 'Reverse', `Bull → ${[...order].reverse().slice(0, 3).map(show).join(' → ')} …`],
+];
 
 function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null }) {
   let V = ATC_VARIANTS[v];
@@ -52,7 +61,12 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
     mount(root, ctx) {
       const limit = ctx.settings[limitKey] ?? 5;
       let mode = ctx.settings.atcMode;
-      if (varKey) { const vv = ATC_VARIANTS[ctx.settings[varKey]] ? ctx.settings[varKey] : v; V = ATC_VARIANTS[vv]; targets = atcTargets(vv, order); }
+      if (varKey) { const vv = ATC_VARIANTS[ctx.settings[varKey]] ? ctx.settings[varKey] : v; V = ATC_VARIANTS[vv]; }
+      const revKey = `${id}Rev`;
+      let reverse = !!ctx.settings[revKey];
+      let vv0 = v;
+      if (varKey && ATC_VARIANTS[ctx.settings[varKey]]) vv0 = ctx.settings[varKey];
+      targets = atcTargets(vv0, order, reverse);
       let idx, misses, history, attempts = 0, fieldMiss, startedAt;
       const board = createBoard({ mid: true });
 
@@ -63,9 +77,11 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
             h('div', { class: 'card setup-card' },
               varKey ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Ring'),
                 optionCards(Object.entries(ATC_VARIANTS).map(([k, X]) => [k, X.label, `${X.show(first)} → ${X.show(order[1])} → …`]), Object.keys(ATC_VARIANTS).find(k => ATC_VARIANTS[k] === V), k => {
-                  V = ATC_VARIANTS[k]; targets = atcTargets(k, order); store.saveSettings({ ...store.settings, [varKey]: k });
+                  V = ATC_VARIANTS[k]; vv0 = k; targets = atcTargets(k, order, reverse); store.saveSettings({ ...store.settings, [varKey]: k });
                   board.highlight(targets.map(t => t.key).slice(0, 20), 'steady');
                 }, { cols: 3 })) : null,
+              h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Richtung'),
+                optionCards(dirOptions(order, V.show), reverse, r => { reverse = r; targets = atcTargets(vv0, order, r); store.saveSettings({ ...store.settings, [revKey]: r }); desc.textContent = modeDesc(); }, { cols: 2 })),
               h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Modus'),
                 segmented([['simple', 'Aus dem Kopf'], ['detailed', 'Zum Mitklicken']], mode, m => { mode = m; desc.textContent = modeDesc(); })),
               desc)),
@@ -103,10 +119,10 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
         else if (last === 'miss') { misses--; if (mode === 'detailed') { const k = targets[idx].key; fieldMiss[k] = Math.max(0, (fieldMiss[k] || 0) - 1); } }
         render();
       };
-      const result = () => ({ misses, limit, over: misses > limit, attempts, mode });
+      const result = () => ({ misses, limit, over: misses > limit, attempts, mode, reverse });
       const leave = () => {
         // Statistik sichern
-        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, durationMs: Date.now() - startedAt, ...(mode === 'detailed' ? { fieldMiss: { ...fieldMiss } } : {}) });
+        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, reverse, misses, limit, durationMs: Date.now() - startedAt, ...(mode === 'detailed' ? { fieldMiss: { ...fieldMiss } } : {}) });
         if (mode === 'detailed') for (const t of targets) store.addFieldStat(t.key, 1 + (fieldMiss[t.key] || 0), 1);
         ctx.finish(result());
       };
@@ -140,7 +156,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
           root.append(h('div', { class: 'game atc-game' },
             h('div', { class: 'stage' },
               h('div', { class: 'board-wrap small' }, board.el),
-              h('div', { class: 'label' }, order === NUMS ? `${V.show(1)} → ${V.show(20)} → Bull · selbst zählen` : `${order.slice(0, 4).map(V.show).join(' → ')} … ${V.show(last)} → Bull`),
+              h('div', { class: 'label' }, `${targets.slice(0, 4).map(t => t.label).join(' → ')} … ${targets.at(-1).label}${reverse ? ' · Reverse' : ''}`),
               h('div', { class: `big medium${misses > limit ? ' warn' : ''}` }, misses),
               h('div', { class: 'label' }, `Fehlwürfe · Grenze ${limit}`)),
             h('div', { class: 'controls' },

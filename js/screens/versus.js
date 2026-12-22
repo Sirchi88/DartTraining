@@ -11,6 +11,7 @@ import { mountX01, x01OptionsForm, defaultX01Opts, saveX01Opts, optsLabel } from
 import { recordFromLog, quickStats } from '../x01stats.js';
 import { checkBadges } from '../badges.js';
 import { gameList, catChips, favBar, lpHint } from '../categories.js';
+import { FB_INFO } from '../games/fussball.js';
 
 // Gemüse-Alter-Egos frei nach bekannten Dartprofis
 export const CHARACTERS = [
@@ -44,12 +45,14 @@ const DUELS = [
   { id: 'l121leek', glyph: '@lock', name: '121 Leek', desc: 'Mit Einloggen nach 3 Darts.', kind: 'l121', v: 'leek' },
   { id: 'l121grob', glyph: '@pulse', name: '121 GROB Boys', desc: 'Mit Leben sammeln.', kind: 'l121', v: 'grob' },
   { id: 'co', glyph: '@checkTarget', name: 'Random Checkouts', desc: 'Gleiche Zahl – wer zuerst X Checks hat.', kind: 'co' },
+  { id: 'fb', glyph: '@ball', name: 'Fußball', desc: 'Bull erobert den Ball, jedes Doppel ist ein Tor.', kind: 'fb' },
 ];
 
 const DUEL_INFO = {
   x01: { lines: ['Beide starten bei 301, 501 oder 701, abwechselnd je 3 Darts. Legs oder Sets (3 Legs = 1 Set) zum Sieg, Single/Double In und Out frei wählbar.', 'Eingabe per Ziffern (Gesamtsumme), per Feldern (Single/Double/Triple + Zahl) oder direkt auf der Dartscheibe – umschaltbar im Spiel. Mit 🎤 kannst du den Score einsprechen.', 'Ausgemacht? Bei Ziffern-Eingabe einfach „Check“ drücken. Optional wird vor dem ersten Leg ausgebullt.', 'Überworfen oder Rest 1 = Bust (zählt 0). Wer zuerst die eingestellten Legs gewinnt, holt das Match. Bei 180 regnet’s Konfetti!'], steps: [{ hl: ['T20'], cap: '180!', darts: [['T20', true], ['T20', true], ['T20', true]] }, { hl: pathKeys('T20 T19 D12'), cap: '141 = T20 · T19 · D12', darts: [['T20', true], ['T19', true], ['D12', true]] }] },
   atc: { lines: ['Beide spielen Around the Clock – wer zuerst durch ist (inkl. Bull), gewinnt.', 'Pro Aufnahme 3 Darts, jeden Dart mit Treffer/Fehlwurf quittieren. Danach wechselt die App automatisch.'], steps: [{ hl: ['S1'], cap: 'Spieler 1: Feld 1', darts: [['S1', true]] }, { hl: ['S3'], cap: 'Spieler 2: schon bei 3!', darts: [['S3', true]] }] },
   l121: { lines: ['Jeder hat seine eigene 121-Leiter.', 'Abwechselnd versucht jeder seine aktuelle Zahl (max. 9 Darts = 3 Aufnahmen).', 'Nach jedem Versuch: mit 3, 6 oder 9 Darts geschafft – oder nicht. „Fertig“ beendet das Duell, die höchste gecheckte Zahl gewinnt.'], steps: [{ hl: pathKeys('T20 T11 D14'), cap: '121 = T20 · T11 · D14', darts: [['T20', true], ['T11', true], ['D14', true]] }] },
+  fb: { lines: ['Wer am Wurf ist, muss mit dem ersten Dart Bull oder Bullseye treffen, um den Ball zu erobern (Anstoß).', 'Mit Ball: auf ein Doppel deiner Wahl werfen – jeder Treffer ist ein Tor.', 'Dann ist der Gegner dran und muss erst sein Bull treffen. Schafft er das nicht, behältst du den Ball und wirfst in deiner nächsten Aufnahme direkt alle 3 Darts aufs Doppel.', 'Wer zuerst die eingestellte Anzahl Tore hat, gewinnt.'], steps: FB_INFO.steps.slice(0, 1).concat([{ hl: ['D20'], cap: 'Ballbesitz: D20 = Tor', darts: [['25', true], ['D20', true], ['D20', true]] }]) },
   co: { lines: ['Pro Runde bekommen beide dieselbe Restzahl.', 'Jeder hat 3 Darts: Check oder Fail.', 'Wer zuerst die eingestellte Anzahl Checks hat, gewinnt (bei Gleichstand geht es weiter).'], steps: [{ hl: pathKeys('T19 D12'), cap: '81 – beide sind dran', darts: [['T19', true], ['D12', true]] }] },
 };
 
@@ -140,7 +143,7 @@ export function versusFlow(app) {
   function choose() {
     const items = DUELS.map(d => ({ ...d, desc: d.kind === 'co' ? d.desc.replace('X', store.settings.vsChecks) : d.desc }));
     const cats = [{ id: 'classic', name: 'Klassiker' }, { id: 'atc', name: 'Around the Clock' }, { id: 'l121', name: '121' }];
-    const catOf = d => (d.kind === 'x01' || d.kind === 'co' ? 'classic' : d.kind);
+    const catOf = d => (d.kind === 'x01' || d.kind === 'co' || d.kind === 'fb' ? 'classic' : d.kind);
     const pickDuel = d => startDuel(DUELS.find(x => x.id === d.id) || d);
     const favs = Array.isArray(store.settings.vsFavs) ? store.settings.vsFavs : [];
     const listBox = h('div', {}), chipsBox = h('div', {});
@@ -190,6 +193,7 @@ export function versusFlow(app) {
     else if (duel.kind === 'atc') atcDuel(duel);
     else if (duel.kind === 'l121' && duel.v === 'grob') grobSetup(duel);
     else if (duel.kind === 'l121') duel121(duel);
+    else if (duel.kind === 'fb') fbSetup(duel);
     else coDuel(duel);
   }
 
@@ -258,6 +262,67 @@ export function versusFlow(app) {
       if (st.idx[p] >= targets.length) return winnerScreen(duel, p, `${st.misses[p]} Fehlwürfe – ${players[1 - p].name} war bei Feld ${st.idx[1 - p] + 1}.`);
       st.dart++;
       if (st.dart >= 3) { st.dart = 0; st.cur = 1 - p; }
+      render();
+    };
+    const undo = () => { const s = hist.pop(); if (s) { st = JSON.parse(s); render(); } };
+    render();
+  }
+
+  // ---------- Fußball: Bull erobert den Ball, Doppel = Tor ----------
+  function fbSetup(duel) {
+    let goal = store.settings.fbVsGoals ?? 5;
+    app.show(h('section', { class: 'screen' },
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', choose), h('h2', {}, duel.name, h('span', { class: 'sub' }, `${players[0].name} vs. ${players[1].name}`))),
+      h('div', { class: 'scroll stack', style: { paddingTop: '8px' } },
+        h('div', { class: 'card' }, h('div', { class: 'field col' },
+          h('div', { class: 'f-label' }, 'Spiel bis', h('small', {}, 'Tore')),
+          segmented([3, 5, 10, 15].map(n => [n, String(n)]), goal, v => { goal = v; store.saveSettings({ ...store.settings, fbVsGoals: v }); }))),
+        h('div', { class: 'card' }, DUEL_INFO.fb.lines.map(l => h('p', { class: 'muted small-text', style: { margin: '0 0 6px' } }, l)))),
+      h('div', { class: 'controls' }, h('button', { class: 'btn huge primary', 'data-key': 'Enter', 'data-snd': 'start', onClick: () => fbDuel(duel, null, goal) }, 'Anpfiff'))),
+    { back: choose });
+  }
+  function fbDuel(duel, restore = null, goalArg = null) {
+    let st = restore?.st || { goals: [0, 0], poss: null, cur: starter, dart: 0, goal: goalArg || 5, kicks: [0, 0], kickHits: [0, 0], dbl: [0, 0], dblHits: [0, 0], msg: '' };
+    const hist = [];
+    const board = createBoard();
+    const render = () => {
+      const p = st.cur;
+      const kick = st.poss !== p && st.dart === 0;
+      board.highlight(kick ? ['BULL'] : Array.from({ length: 20 }, (_, k) => `D${k + 1}`).concat('BULL'), kick ? 'blink' : 'steady');
+      const f = frame(duel, h('div', { class: 'game fb-game' },
+        h('div', { class: 'stage' },
+          h('div', { class: 'fb-target' }, h('small', {}, `Dart ${st.dart + 1} von 3 · ${st.poss == null ? 'Ball frei' : `Ball bei ${players[st.poss].name}`}`),
+            h('b', {}, kick ? 'Anstoß: Bull' : 'Doppel deiner Wahl'), h('span', {}, kick ? 'Triffst du nicht, ist die Aufnahme vorbei.' : 'Jeder Doppel-Treffer = 1 Tor')),
+          h('div', { class: 'board-wrap small' }, board.el),
+          h('div', { class: 'fb-last' }, st.msg || '\u00a0')),
+        h('div', { class: 'controls' },
+          h('div', { class: 'btn-row' },
+            h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => dart(false) }, 'Daneben'),
+            h('button', { 'data-key': 'Enter', class: 'btn huge check stacked', 'data-snd': 'none', onClick: () => dart(true) }, kick ? 'Bull getroffen' : 'Tor!', h('small', { class: 'btn-sub' }, kick ? 'Ball erobert' : 'Doppel getroffen'))),
+          h('button', { 'data-key': 'Backspace', class: 'btn ghost undo-btn small', disabled: !hist.length, onClick: undo }, icon('undo'), 'Undo'))),
+      { scores: st.goals.map((g, i) => `${g}${st.poss === i ? ' ⚽' : ''}`), active: p });
+      save(duel, { st });
+      app.show(f.el, { back: f.exit });
+      app.setKey(e => { if (e.key === 'Enter') { e.preventDefault(); dart(true); } else if (e.key === ' ') { e.preventDefault(); dart(false); } else if (e.key === 'Backspace') { e.preventDefault(); undo(); } });
+    };
+    const endTurn = () => { st.dart = 0; st.cur = 1 - st.cur; };
+    const dart = ok => {
+      hist.push(JSON.stringify(st));
+      const p = st.cur;
+      const kick = st.poss !== p && st.dart === 0;
+      if (kick) {
+        st.kicks[p]++;
+        if (ok) { st.kickHits[p]++; st.poss = p; st.dart = 1; st.msg = `${players[p].name} erobert den Ball!`; sound.play('hit'); }
+        else { st.msg = st.poss == null ? `${players[p].name} verfehlt den Anstoß.` : `Anstoß verfehlt – ${players[st.poss].name} behält den Ball.`; sound.play('miss'); endTurn(); }
+      } else {
+        st.dbl[p]++;
+        if (ok) {
+          st.dblHits[p]++; st.goals[p]++; st.msg = `Tor für ${players[p].name}!`; sound.play('lifeGain');
+          if (st.goals[p] >= st.goal) return winnerScreen(duel, p, `${st.goals[p]}:${st.goals[1 - p]} · Anstoß ${st.kickHits[p]}/${st.kicks[p]} · Doppel ${st.dblHits[p]}/${st.dbl[p]}`);
+        } else { st.msg = 'Daneben.'; sound.play('miss'); }
+        st.dart++;
+        if (st.dart >= 3) endTurn();
+      }
       render();
     };
     const undo = () => { const s = hist.pop(); if (s) { st = JSON.parse(s); render(); } };
@@ -416,6 +481,7 @@ export function versusFlow(app) {
     if (duel.kind === 'x01') x01Duel(duel, r.state);
     else if (duel.kind === 'atc') atcDuel(duel, r.state);
     else if (duel.kind === 'l121') duel121(duel, r.state);
+    else if (duel.kind === 'fb') fbDuel(duel, r.state);
     else coDuel(duel, r.state);
   }
 

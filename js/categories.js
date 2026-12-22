@@ -9,7 +9,7 @@ export const DEFAULT_CATS = [
   { id: 'match', name: 'Match & Druck' },
 ];
 export const DEFAULT_GAME_CATS = {
-  warmup: 'warm', atcSingle: 'warm', sequence: 'warm', atcBoard: 'warm', pm41: 'finish',
+  warmup: 'warm', atcSingle: 'warm', sequence: 'warm', atcBoard: 'warm', pm41: 'finish', atcx: 'warm', score65: 'score', t4d: 'finish', fussball: 'dbl',
   scoring: 'score', hundred: 'score', switch: 'score', atcTriple: 'score', lucky: 'score',
   d27: 'dbl', doubles: 'dbl', atcDouble: 'dbl', bullhunter: 'dbl',
   checkouts: 'finish', catch40: 'finish', l121: 'finish', l170: 'finish', setup: 'finish', drill: 'finish', leave: 'finish',
