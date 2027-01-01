@@ -1,7 +1,9 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
-import { setBoardStyle } from '../board.js';
+import { setBoardStyle, boardStyle, createBoard } from '../board.js';
+import { toggleFullscreen } from '../fullscreen.js';
 import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog, ICONS } from '../ui.js';
 import { sound } from '../sound.js';
+import { getAvatar, setAvatar, readAvatar } from '../avatar.js';
 import { store } from '../store.js';
 import { SETTINGS_SCHEMA, defaultSettings, DEFAULT_SHORTCUTS } from '../settings.js';
 import { caller, englishVoices, CLIP_LIST, clipStore, forgetClip } from '../caller.js';
@@ -31,7 +33,7 @@ export function renderAdmin({ onBack, embedded = false }) {
     body.replaceChildren();
     const sections = new Map();
     for (const f of SETTINGS_SCHEMA) {
-      if (f.custom || f.hidden || TAB_OF_SECTION(f.section) !== adminTab) continue;
+      if (f.custom || f.hidden || f.key === 'boardStyle' || f.key === 'theme' || TAB_OF_SECTION(f.section) !== adminTab) continue;
       if (!sections.has(f.section)) sections.set(f.section, []);
       sections.get(f.section).push(f);
     }
@@ -216,11 +218,22 @@ export function renderAdmin({ onBack, embedded = false }) {
       ['dash', 'Dashboard', 'Kennzahlen + Tab-Leiste unten', 'icons/logo.webp'],
       ['tsv', 'TSV', 'TSV 1913 Ettringen – Blau/Rot/Grün', 'icons/tsv.webp'],
     ];
-    return h('details', { class: 'card fold' },
-      h('summary', {}, h('span', {}, 'Design der Startseite'), h('span', { class: 'muted small-text' }, DESIGNS.find(d => d[0] === cur)?.[1] ?? '')),
-      h('div', { class: 'design-grid' }, DESIGNS.map(([k, name, desc, img]) => h('button', { class: `design-opt d-${k}${k === cur ? ' on' : ''}`, onClick: () => { update({ theme: k }); applyTheme(k); render(); toast(`Design: ${name}`); } },
-        h('span', { class: 'do-prev' }, h('img', { src: img, alt: '' })),
-        h('b', {}, name), h('span', {}, desc)))));
+    const BOARDS = [['real', 'Turnier-Original', 'Sisal, helle Felder'], ['noir', 'Dunkel (Noir)', 'Schwarz-grau, rote & grüne Ringe'], ['classic', 'Klassisch', 'Flach, ohne Aufdruck']];
+    const bs = store.settings.boardStyle || 'real';
+    const prevBoard = k => { const old = boardStyle(); setBoardStyle(k); const b = createBoard({ className: 'bs-board' }); setBoardStyle(old); return b.el; };
+    const fsOn = !!document.fullscreenElement;
+    return h('div', { class: 'card' }, h('h3', {}, 'Darstellung'),
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dartboard', h('small', {}, 'Gilt für alle Spiele mit Board – sofort beim nächsten Spiel')),
+        h('div', { class: 'bs-grid' }, BOARDS.map(([k, name, desc]) => h('button', { class: `bs-opt${k === bs ? ' on' : ''}`, onClick: () => { update({ boardStyle: k }); setBoardStyle(k); render(); toast(`Board: ${name}`); } },
+          prevBoard(k), h('b', {}, name), h('span', {}, desc))))),
+      h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Spiele im Vollbild', h('small', {}, 'Beim Spielstart automatisch Vollbild (Browser). Oben rechts gibt es zusätzlich den Vollbild-Knopf.')),
+        toggleSwitch(!!store.settings.fullscreenGames, v => update({ fullscreenGames: v }), 'Spiele im Vollbild')),
+      document.fullscreenEnabled ? h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '6px' }, onClick: () => { toggleFullscreen(); setTimeout(render, 300); } }, fsOn ? 'Vollbild beenden' : 'Jetzt Vollbild') : null,
+      h('details', { class: 'fold inner' },
+        h('summary', {}, h('span', {}, 'Design der Startseite'), h('span', { class: 'muted small-text' }, DESIGNS.find(d => d[0] === cur)?.[1] ?? '')),
+        h('div', { class: 'design-grid' }, DESIGNS.map(([k, name, desc, img]) => h('button', { class: `design-opt d-${k}${k === cur ? ' on' : ''}`, onClick: () => { update({ theme: k }); applyTheme(k); render(); toast(`Design: ${name}`); } },
+          h('span', { class: 'do-prev' }, h('img', { src: img, alt: '' })),
+          h('b', {}, name), h('span', {}, desc))))));
   }
 
   // ---- Kategorien (aufklappbar) ----
@@ -304,7 +317,26 @@ export function profileCard(onChange = () => {}) {
   });
   const others = profiles.list.filter(p => p.id !== cur.id);
   const sw = id => { profiles.switchTo(id); location.reload(); };
+  // Profilbild
+  const avBox = h('div', { class: 'av-edit' });
+  const file = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
+  const paintAv = () => {
+    const src = getAvatar();
+    avBox.replaceChildren(
+      h('button', { class: 'av-prev', onClick: () => file.click(), 'aria-label': 'Profilbild wählen' }, src ? h('img', { src, alt: '' }) : h('span', { html: ICONS.user })),
+      h('div', { class: 'av-btns' },
+        h('button', { class: 'btn ghost small', onClick: () => file.click() }, src ? 'Bild ändern' : 'Bild hochladen'),
+        src ? h('button', { class: 'btn ghost small danger-text', onClick: () => { setAvatar(''); paintAv(); toast('Profilbild entfernt'); } }, 'Entfernen') : null),
+      file);
+  };
+  file.addEventListener('change', async () => {
+    const f = file.files?.[0]; if (!f) return;
+    try { setAvatar(await readAvatar(f)); paintAv(); toast('Profilbild gespeichert'); } catch { toast('Das Bild konnte nicht gelesen werden'); }
+    file.value = '';
+  });
+  paintAv();
   return h('div', { class: 'card' }, h('h3', {}, 'Profil'),
+    h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Profilbild', h('small', {}, 'Erscheint auf der Startseite neben deinem Namen')), avBox),
     h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dein Name', h('small', {}, 'Für Begrüßung, x01, Cricket und Statistiken')), inp),
     others.length ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Benutzer wechseln', h('small', {}, 'Jeder Spieler hat eigene Statistiken und Einstellungen')),
       h('div', { class: 'prof-list' }, others.map(p => h('div', { class: 'prof' },

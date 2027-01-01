@@ -94,14 +94,14 @@ export default {
       el.pause = mode === 'time' ? h('button', { 'data-key': 'Escape', class: 'btn ghost small', onClick: togglePause }, 'Pause') : null;
       const pathToggle = toggleSwitch(showPath, v => { showPath = v; paint(); }, 'Checkout-Weg anzeigen');
 
-      root.replaceChildren(h('div', { class: 'game' },
+      root.replaceChildren(h('div', { class: 'game co-game' },
         h('div', { class: 'stage' },
           el.progressText,
-          h('div', { class: 'progress', style: { maxWidth: '420px' } }, el.progressBar),
-          h('div', { class: 'label', style: { marginTop: '14px' } }, 'Rest'),
+          h('div', { class: 'progress co-prog' }, el.progressBar),
+          h('div', { class: 'label co-rest' }, 'Rest'),
           el.number,
           el.path,
-          h('div', { class: 'statline', style: { marginTop: '8px' } },
+          h('div', { class: 'statline co-stats' },
             h('div', { class: 'stat green' }, el.checks, h('span', {}, 'Checks')),
             h('div', { class: 'stat red' }, el.fails, h('span', {}, missLimit ? `Fails / ${missLimit}` : 'Fails')),
             h('div', { class: 'stat' }, el.quote, h('span', {}, 'Quote'))),

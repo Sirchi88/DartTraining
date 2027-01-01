@@ -2845,3 +2845,150 @@ svg.ic-close { color: #FF5A52; }
 @media (min-width: 900px) { .qs-dots { display: none; } }
 .wl-glow { display: none; }
 body:has(.screen.welcome) { background: radial-gradient(40% 50% at 20% 20%, rgba(95,168,42,.2), transparent 70%), radial-gradient(35% 45% at 85% 80%, rgba(95,168,42,.14), transparent 70%), var(--bg); }
+.av-edit { display: flex; align-items: center; gap: 14px; }
+.av-prev { width: 76px; height: 76px; border-radius: 50%; padding: 3px; border: 0; flex: none; background: conic-gradient(from 200deg, var(--leek-light), #2f5a16, var(--leek), var(--leek-light)); display: grid; place-items: center; color: var(--cream); cursor: pointer; }
+.av-prev img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid var(--bg); }
+.av-prev > span { width: 100%; height: 100%; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; }
+.av-prev > span svg { width: 32px; height: 32px; }
+.av-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.danger-text { color: #FF5A52 !important; }
+
+/* =================== Runde 12: Vollbild-Knopf, Gesamtzeit oben mittig, Ablauf überlappt nicht =================== */
+.pro-top-r { display: flex; align-items: center; gap: 10px; }
+.fs-btn svg { width: 20px; height: 20px; }
+@media (min-width: 700px) {
+  .topbar { position: relative; }
+  .topbar .sess-total { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 6px 16px; border-radius: 99px;
+    background: rgba(95,168,42,.14); border: 1px solid rgba(124,194,66,.35); color: var(--cream); font-family: var(--head); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+}
+@media (min-width: 900px) and (hover: hover) {
+  body:has(.prog-tl) .app { padding-bottom: 112px; }
+  body:has(.prog-tl.collapsed) .app { padding-bottom: 60px; }
+}
+@media (min-width: 700px) {
+  .topbar .sub .sess-total { display: block !important; opacity: 1; }
+  .prog-tl .ptl-total { display: none !important; }
+}
+
+/* =================== Runde 12: Dunkles Board (Noir) =================== */
+.board.real.noir .b-rim { fill: #0b0b0b !important; }
+.board.real.noir .b-dark { fill: #101010; }
+.board.real.noir .b-light { fill: #474747; }
+.board.real.noir .b-red { fill: #E5391F; }
+.board.real.noir .b-green { fill: #16A052; }
+.board.real.noir .b-tex { opacity: .35; }
+.board.real.noir .b-wire circle, .board.real.noir .b-wire line { stroke: #5f6366; stroke-width: .45; }
+.board.real.noir .b-num { fill: #a9a9a9; stroke: rgba(0,0,0,.5); }
+.board.real.noir .b-num.on { fill: var(--leek-light); }
+.board.real.noir .b-ring { stroke: #6d6d6d; stroke-width: .9; }
+.board.real.noir .b-print { fill: #6e6e6e; }
+.board.real.noir .b-clip { fill: #222; stroke: #444; }
+/* Auswahl in Darstellung */
+.bs-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bs-opt { display: grid; justify-items: center; gap: 4px; padding: 10px 8px; border-radius: 16px; border: 1.5px solid rgba(243,238,220,.1); background: rgba(243,238,220,.03); color: var(--cream); text-align: center; }
+.bs-opt.on { border-color: var(--leek-light); background: rgba(95,168,42,.12); box-shadow: 0 0 0 3px rgba(124,194,66,.15); }
+.bs-opt .bs-board { width: min(100%, 120px); height: auto; aspect-ratio: 1; }
+.bs-opt b { font-size: .9rem; } .bs-opt span { font-size: .72rem; color: var(--cream-dim); line-height: 1.3; }
+.fold.inner { margin-top: 12px; border-top: 1px solid rgba(243,238,220,.08); padding-top: 10px; }
+
+/* =================== Runde 12: Alle Spiel-Boards gleich groß & an fester Stelle =================== */
+:root { --gb: min(80vw, 36dvh, 400px); }
+@media (orientation: landscape) and (min-width: 600px) { :root { --gb: min(49dvh, 460px); } }
+.game .board-wrap, .game .board-wrap.small, .game .board-wrap.tiny, .atc-game .board-wrap, .atc-game .board-wrap.small { width: var(--gb) !important; max-width: none !important; margin-inline: auto; flex: none; }
+.game .board-wrap > .board, .game .board-wrap > svg { width: 100%; height: auto; }
+/* Zahl + Board nebeneinander: Board bleibt immer an derselben Stelle */
+.game .seq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.game .seq-row > :first-child { justify-self: end; text-align: right; min-width: 0; }
+.game .seq-row > .board, .game .seq-row > .mini-board, .game .seq-row > svg { width: min(46vw, 30dvh) !important; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .game .seq-row { grid-template-columns: minmax(0, 1fr) var(--gb) minmax(0, 1fr); gap: 24px; }
+  .game .seq-row > .board, .game .seq-row > .mini-board, .game .seq-row > svg { width: var(--gb) !important; grid-column: 2; grid-row: 1; }
+  .game .seq-row > :first-child { grid-column: 1; grid-row: 1; }
+  .game .seq-row .big { font-size: clamp(4rem, min(10vw, 20dvh), 10rem); white-space: nowrap; }
+}
+
+/* =================== Runde 12: Random Checkouts – große Zahl, klare Infos =================== */
+.co-game .co-prog { width: min(100%, 520px); max-width: none; }
+.co-game .co-rest { margin-top: 10px; font-size: .9rem; letter-spacing: .2em; }
+.co-game .big.co-num { font-size: clamp(8rem, min(44vw, 30dvh), 16rem); line-height: .85; letter-spacing: -.02em; }
+.co-game .path { font-size: clamp(1.8rem, 8vw, 2.8rem); min-height: 1.2em; }
+.co-game .co-stats { margin-top: 10px; gap: clamp(18px, 5vw, 40px); }
+.co-game .co-stats .stat b { font-size: clamp(1.8rem, 7vw, 2.6rem); }
+.co-game .co-stats .stat span { font-size: .78rem; }
+@media (orientation: landscape) and (min-width: 600px) {
+  .co-game > .stage { flex: 1.8; justify-content: center; }
+  .co-game .big.co-num { font-size: clamp(10rem, 44dvh, 26rem); }
+  .co-game .path { font-size: clamp(2.6rem, 8dvh, 4.6rem); }
+  .co-game .co-stats .stat b { font-size: clamp(2.4rem, 6dvh, 3.6rem); }
+  .co-game .co-stats .stat span { font-size: .95rem; }
+  .co-game .label { font-size: 1rem; }
+  .co-game .attempt-counter { font-size: 1rem; }
+  .co-game > .controls .btn.huge { min-height: 120px; font-size: 1.8rem; }
+}
+
+/* =================== Runde 12: Spiele-Listen am PC ruhiger & klarer =================== */
+.bt-name { hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; word-break: normal; text-wrap: balance; }
+@media (min-width: 900px) {
+  .sg-list { grid-template-columns: 1fr; gap: 26px; }
+  .sg-group { gap: 10px; }
+  .sg-head { display: flex; align-items: center; gap: 12px; justify-content: flex-start; font-size: .95rem; }
+  .sg-head::after { content: ''; flex: 1; height: 1px; background: rgba(243,238,220,.1); order: 1; }
+  .sg-head span { order: 2; }
+  .sg-group .bt-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .sg-group .bt { min-height: 118px; padding: 16px 16px 14px; background: rgba(243,238,220,.035); border-color: rgba(243,238,220,.08); }
+  .sg-group .bt:hover { border-color: rgba(124,194,66,.45); background: rgba(95,168,42,.08); }
+  .sg-group .bt-name { font-size: 1.3rem; line-height: 1.12; }
+  .sg-group .bt-desc { font-size: .82rem; }
+  .sg-group .bt-wm { opacity: .35; transform: scale(.8); transform-origin: 100% 0; }
+  .sg-group .bt.on { border-color: var(--leek-light); background: rgba(95,168,42,.16); }
+}
+@media (min-width: 900px) {
+  .sg-group .bt-wm { top: auto; bottom: -14px; right: -10px; transform: none; opacity: .14; }
+  .sg-group .bt-wm.ic { top: auto; bottom: -16px; }
+  .sg-screen > .topbar, .screen > .topbar { margin-bottom: 8px; }
+}
+
+/* =================== Runde 12: Training geschafft – Dart ins Bull, Lauch springt heraus =================== */
+.train-fin { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(60% 60% at 50% 45%, #1d2a1b, #0b0f0b 72%); animation: tfIn .2s ease both; }
+.train-fin.out { opacity: 0; transition: opacity .3s ease; }
+@keyframes tfIn { from { opacity: 0; } }
+.tf-stage { position: relative; width: min(70vw, 60dvh, 420px); aspect-ratio: 1; }
+.tf-board { position: absolute; inset: 12%; border-radius: 50%; background: radial-gradient(circle, #e0352a 0 6%, var(--leek) 6% 12.5%, #1b1b1b 12.5% 40%, #c8281f 40% 44%, #1b1b1b 44% 70%, var(--leek) 70% 74%, #0d0d0d 74%);
+  box-shadow: 0 0 0 3px rgba(124,194,66,.25), 0 20px 60px rgba(0,0,0,.6); animation: tfBoard 1.9s ease both; }
+@keyframes tfBoard { 0% { transform: scale(.6); opacity: 0; } 15% { transform: scale(1); opacity: 1; } 42% { transform: scale(1); } 46% { transform: scale(.97); } 52% { transform: scale(1); opacity: 1; } 68%,100% { transform: scale(1.35); opacity: 0; } }
+.tf-dart { position: absolute; left: 50%; top: 50%; width: 38%; height: 7%; transform-origin: 0 50%; animation: tfDart 1.9s ease both; }
+.tf-dart svg { width: 100%; height: 100%; display: block; transform: scaleX(-1); }
+@keyframes tfDart { 0%,12% { transform: translate(140%, -520%) rotate(-24deg); opacity: 0; } 18% { opacity: 1; } 28% { transform: translate(0, -50%) rotate(-24deg); opacity: 1; }
+  52% { transform: translate(0, -50%) rotate(-24deg); opacity: 1; } 62%,100% { transform: translate(0, -50%) rotate(-24deg) scale(1.2); opacity: 0; } }
+.tf-ring { position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; border: 4px solid var(--leek-light); transform: translate(-50%, -50%) scale(.2); opacity: 0; animation: tfRing .9s .5s ease-out both; }
+@keyframes tfRing { 0% { transform: translate(-50%, -50%) scale(.2); opacity: .95; } 100% { transform: translate(-50%, -50%) scale(3.2); opacity: 0; } }
+.tf-leek { position: absolute; left: 50%; top: 50%; width: 52%; transform: translate(-50%, -50%) scale(0); animation: tfLeek 1.9s cubic-bezier(.3,.7,.3,1.25) both; filter: drop-shadow(0 14px 30px rgba(0,0,0,.5)); }
+@keyframes tfLeek { 0%,48% { transform: translate(-50%, -30%) scale(0) rotate(-10deg); } 66% { transform: translate(-50%, -62%) scale(1.08) rotate(4deg); } 78% { transform: translate(-50%, -46%) scale(.97, 1.03); } 88%,100% { transform: translate(-50%, -50%) scale(1); } }
+.tf-leaves { position: absolute; left: 50%; top: 50%; }
+.tf-leaf { position: absolute; width: 14px; height: 22px; margin: -11px 0 0 -7px; border-radius: 0 100% 0 100%; background: var(--leek-light); opacity: 0;
+  animation: tfLeaf 1s .95s cubic-bezier(.2,.7,.3,1) both; }
+.tf-leaf:nth-child(odd) { background: var(--leek); }
+@keyframes tfLeaf { 0% { transform: rotate(var(--a)) translateY(0) scale(.4); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--d) * -2.2)) rotate(140deg) scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tf-board, .tf-dart, .tf-ring, .tf-leaf { display: none; } .tf-leek { animation: none; transform: translate(-50%, -50%); } }
+/* Vergleich zum letzten Training */
+.cmp-sum { margin: 0 0 10px; font-weight: 700; color: var(--leek-light); }
+.cmp-list { display: grid; gap: 6px; }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 74px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(243,238,220,.04); border: 1px solid rgba(243,238,220,.06); animation: rise .4s calc(var(--i) * .07s + .2s) both; }
+.cmp-n { display: grid; min-width: 0; } .cmp-n b { font-size: .95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cmp-n small { color: var(--cream-dim); font-size: .72rem; }
+.cmp-b { color: var(--cream-dim); font-variant-numeric: tabular-nums; }
+.cmp-arrow { color: var(--cream-dim); opacity: .6; }
+.cmp-a { font-family: var(--head); font-weight: 700; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.cmp-d { justify-self: end; font-weight: 700; font-size: .82rem; padding: 3px 8px; border-radius: 99px; background: rgba(243,238,220,.08); color: var(--cream-dim); white-space: nowrap; }
+.cmp-row.up .cmp-d { background: rgba(95,168,42,.22); color: var(--leek-light); }
+.cmp-row.down .cmp-d { background: rgba(215,38,43,.18); color: #FF8A84; }
+.cmp-row.up .cmp-a { color: var(--leek-light); }
+@media (max-width: 420px) { .cmp-row { grid-template-columns: minmax(0, 1fr) auto auto 64px; } .cmp-arrow { display: none; } }
+/* Icon-Auswahl für Trainingspläne */
+.pi-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.pi-opt { display: grid; justify-items: center; gap: 4px; padding: 10px 4px 8px; border-radius: 14px; border: 1.5px solid rgba(243,238,220,.1); background: rgba(243,238,220,.03); color: var(--cream-dim); }
+.pi-opt.on { border-color: var(--leek-light); background: rgba(95,168,42,.16); color: var(--cream); }
+.pi-ic { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(95,168,42,.16); color: var(--leek-light); }
+.pi-opt.on .pi-ic { background: var(--leek); color: var(--bg); }
+.pi-ic svg { width: 24px; height: 24px; }
+.pi-opt small { font-size: .66rem; line-height: 1.15; text-align: center; }

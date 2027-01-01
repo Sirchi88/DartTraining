@@ -2,7 +2,7 @@ import { DEFAULT_CATS, DEFAULT_GAME_CATS } from './categories.js';
 // Einstellungs-Schema: Neue Einstellungen hier ergänzen – der Admin-Bereich
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
-  { section: 'Allgemein', key: 'boardStyle', label: 'Board-Stil', hint: 'Turnier-Original mit echten Pfeilen oder das flache klassische Board', type: 'choice', options: [['real', 'Turnier-Original'], ['classic', 'Klassisch']], default: 'real' },
+  { section: 'Allgemein', key: 'boardStyle', label: 'Board-Stil', hint: 'Gilt für alle Spiele mit Board', type: 'choice', options: [['real', 'Turnier-Original'], ['noir', 'Dunkel (Noir)'], ['classic', 'Klassisch']], default: 'real' },
   { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['pro', 'Pro'], ['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['clean', 'Clean List'], ['today', 'Heute-Karte'], ['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'pro', custom: true },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: 'Versus im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
@@ -33,10 +33,10 @@ export const SETTINGS_SCHEMA = [
   { section: 'Random Checkouts', key: 'coMissLimit', label: 'Verloren nach Fehlern', hint: '0 = aus · TheLeek: immer 10', type: 'number', min: 0, max: 50, step: 1, default: 0 },
   { section: 'Random Checkouts', key: 'coShowPath', label: 'Checkout-Weg anzeigen', type: 'toggle', default: true },
 
-  { section: 'Ich liebe meine Doppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], default: 'time' },
-  { section: 'Ich liebe meine Doppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · eigene Pläne', type: 'number', min: 1, max: 50, step: 1, default: 10 },
-  { section: 'Ich liebe meine Doppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[2, '2'], [3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
-  { section: 'Ich liebe meine Doppel', key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, step: 1, default: 20 },
+  { section: 'Lieblingsdoppel', key: 'dblMode', label: 'Standardmodus', type: 'choice', options: [['time', 'Zeit'], ['hits', 'Treffer'], ['rounds', 'Runden']], default: 'time' },
+  { section: 'Lieblingsdoppel', key: 'dblRounds', label: 'Runden (Modus Runden)', hint: 'je 3 Darts · eigene Pläne', type: 'number', min: 1, max: 50, step: 1, default: 10 },
+  { section: 'Lieblingsdoppel', key: 'dblMinutes', label: 'Dauer', type: 'choice', options: [[2, '2'], [3, '3'], [5, '5'], [7, '7 Min']], default: 5 },
+  { section: 'Lieblingsdoppel', key: 'dblHits', label: 'Treffer-Ziel', type: 'number', min: 1, max: 200, step: 1, default: 20 },
 
   { section: '121', key: 'l121GrobDarts', label: 'GROB Boys: Darts pro Zahl', hint: '12 Darts: 3 → +3, 6 → +2, 9 → +1 Leben', type: 'choice', options: [[9, '9 Darts'], [12, '12 Darts']], default: 9 },
   { section: '121', key: 'l121Variant', label: 'Standard-Variante', type: 'choice', options: [['classic', 'Klassisch'], ['leek', 'Leek'], ['grob', 'GROB Boys']], default: 'classic' },
@@ -136,7 +136,7 @@ export function normalizeSettings(raw, knownGameIds) {
   // Einmalige Umstellung: ATC Doppel nicht mehr im TheLeek-Standardprogramm
   if (raw && !raw.migr5 && Array.isArray(s.leekOrder)) s.leekOrder = s.leekOrder.map(o => o.id === 'atcDouble' ? { ...o, on: false } : o);
   s.migr5 = true;
-  // Umstellung: „Ich liebe meine Doppel“ (2 Min D20·D10·D5) nach 20 Switch, vor Random Checkouts
+  // Umstellung: „Lieblingsdoppel“ (2 Min D20·D10·D5) nach 20 Switch, vor Random Checkouts
   if (raw && !raw.migr6 && Array.isArray(s.leekOrder)) {
     const rest = s.leekOrder.filter(o => o && o.id !== 'doubles');
     const at = rest.findIndex(o => o.id === 'switch');

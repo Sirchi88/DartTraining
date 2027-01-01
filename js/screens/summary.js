@@ -1,3 +1,4 @@
+import { METRIC } from './gamestats.js';
 // Abschluss-Statistik nach dem Training inkl. „Bereit fürs Match?“-Check.
 import { h, fmtDuration, glyphNode } from '../ui.js';
 import { kpi, countUp } from '../dash.js';
@@ -40,6 +41,7 @@ export function renderSummary(session, { onAddCheckouts, onDone, onHistory }) {
             h('p', {}, 'eine Runde Checkouts dranhängen?'),
             h('p', { class: 'muted small-text' }, reasons.join(' · ')),
             h('button', { class: 'btn primary', onClick: onAddCheckouts }, 'Checkouts starten')),
+      compareCard(session),
       h('div', { class: 'card' },
         h('h3', {}, 'Spiele'),
         session.results.map(r => {
@@ -56,4 +58,35 @@ export function renderSummary(session, { onAddCheckouts, onDone, onHistory }) {
       h('div', { class: 'btn-row' },
         h('button', { class: 'btn ghost', onClick: onHistory }, 'Verlauf'),
         h('button', { 'data-key': 'Enter', class: 'btn primary', onClick: onDone }, 'Fertig'))));
+}
+
+// Vergleich mit dem letzten gleichen Training: Dauer + vergleichbare Spielwerte
+const dec1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
+function compareCard(session) {
+  if (session.mode === 'single') return null;
+  const same = x => x.id !== session.id && x.mode === session.mode && (x.name || '') === (session.name || '') && x.results?.length;
+  const prev = [...store.sessions].filter(same).sort((a, b) => (b.end || b.start) - (a.end || a.start))[0];
+  if (!prev) return h('div', { class: 'card cmp-card' }, h('h3', {}, 'Vergleich zum letzten Mal'), h('p', { class: 'muted small-text' }, 'Das ist dein erstes Mal mit diesem Training – beim nächsten Mal siehst du hier, ob du besser geworden bist.'));
+  const rows = [];
+  const tNow = (session.end || Date.now()) - session.start, tPrev = (prev.end || prev.start) - prev.start;
+  if (tPrev > 0) rows.push({ name: 'Trainingszeit', now: fmtDuration(tNow).replace(/ \d+ s$/, ''), before: fmtDuration(tPrev).replace(/ \d+ s$/, ''), diff: null, neutral: true, pct: tNow / tPrev });
+  for (const r of session.results) {
+    const m = METRIC[r.gameId]; if (!m) continue;
+    const p = [...prev.results].reverse().find(x => x.gameId === r.gameId);
+    const a = Number(r.data?.[m[0]]), b = Number(p?.data?.[m[0]]);
+    if (!p || !Number.isFinite(a) || !Number.isFinite(b)) continue;
+    const d = a - b, better = m[3] ? d < 0 : d > 0;
+    rows.push({ name: gameById(r.gameId)?.name || r.gameId, label: m[1], now: `${dec1(a)}${m[2]}`, before: `${dec1(b)}${m[2]}`, diff: d, better, same: Math.abs(d) < 1e-9, unit: m[2] });
+  }
+  const when = new Date(prev.end || prev.start).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const ups = rows.filter(r => r.diff != null && !r.same && r.better).length, downs = rows.filter(r => r.diff != null && !r.same && !r.better).length;
+  return h('div', { class: 'card cmp-card' },
+    h('h3', {}, 'Vergleich zum letzten Mal', h('span', { class: 'muted small-text' }, ` · ${when}`)),
+    ups + downs ? h('p', { class: 'cmp-sum' }, ups >= downs ? `🔥 ${ups} von ${ups + downs} Werten besser als letztes Mal` : `${ups} von ${ups + downs} Werten besser – nächstes Mal holst du dir den Rest`) : null,
+    h('div', { class: 'cmp-list' }, rows.map((r, i) => h('div', { class: `cmp-row${r.neutral || r.same ? '' : r.better ? ' up' : ' down'}`, style: { '--i': i } },
+      h('span', { class: 'cmp-n' }, h('b', {}, r.name), r.label ? h('small', {}, r.label) : null),
+      h('span', { class: 'cmp-b' }, r.before),
+      h('span', { class: 'cmp-arrow', 'aria-hidden': 'true' }, '→'),
+      h('span', { class: 'cmp-a' }, r.now),
+      h('span', { class: 'cmp-d' }, r.neutral ? (r.pct < .97 ? 'schneller' : r.pct > 1.03 ? 'länger' : 'gleich') : r.same ? '=' : `${r.diff > 0 ? '+' : '−'}${dec1(Math.abs(r.diff))}${r.unit}`)))));
 }

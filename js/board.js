@@ -13,7 +13,7 @@ export const WIDE = { be: 5.2, bull: 12.5, tIn: 52, tOut: 63.5, dIn: 86, dOut: 1
 
 // Board-Stil: 'real' = Turnier-Original (Sisal, Metall-Spinne, TheLeek-Aufdruck), 'classic' = flach
 let STYLE = 'real';
-export const setBoardStyle = v => { STYLE = v === 'classic' ? 'classic' : 'real'; };
+export const setBoardStyle = v => { STYLE = v === 'classic' ? 'classic' : v === 'noir' ? 'noir' : 'real'; };
 export const boardStyle = () => STYLE;
 
 // Sisal-Struktur einmal als Bild erzeugen (schneller als SVG-Filter, auch beim Zoomen)
@@ -44,9 +44,9 @@ function sector(r1, r2, a1, a2) {
   return `M${x1.toFixed(2)},${y1.toFixed(2)} A${r2},${r2} 0 0 1 ${x2.toFixed(2)},${y2.toFixed(2)} L${x3.toFixed(2)},${y3.toFixed(2)} A${r1},${r1} 0 0 0 ${x4.toFixed(2)},${y4.toFixed(2)}Z`;
 }
 
-export function createBoard({ numbers = true, className = '', wide = false, mid = false, real = STYLE === 'real' } = {}) {
+export function createBoard({ numbers = true, className = '', wide = false, mid = false, real = STYLE !== 'classic' } = {}) {
   const R = wide ? WIDE : mid ? MID : STD;
-  const svg = el('svg', { viewBox: '-122 -122 244 244', class: `board ${className}${real ? ' real' : ''}`, role: 'img', 'aria-label': 'Dartscheibe' });
+  const svg = el('svg', { viewBox: '-122 -122 244 244', class: `board ${className}${real ? ' real' : ''}${real && STYLE === 'noir' ? ' noir' : ''}`, role: 'img', 'aria-label': 'Dartscheibe' });
   const id = `bd${bid++}`;
   if (real) {
     const defs = el('defs');

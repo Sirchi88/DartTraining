@@ -329,14 +329,14 @@ function doublesFocusCard() {
       h('div', { class: 'weak-list' }, weak.map(([k, [a, c]]) => h('div', { class: 'weak' }, h('b', {}, k), h('div', { class: 'q' }, `${pct(c, a)}%`), h('span', {}, `${c}/${a}`)))));
   }
   const dq = dbl.filter(r => r.darts);
-  if (dq.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Doppelquote'),
+  if (dq.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Lieblingsdoppel – Doppelquote'),
     h('div', { class: 'stat-grid' },
       h('div', { class: 'sg' }, h('b', {}, `${pct(dq.reduce((a, r) => a + r.hits, 0), dq.reduce((a, r) => a + r.darts, 0))}%`), h('span', {}, 'Quote gesamt')),
       h('div', { class: 'sg' }, h('b', {}, `${Math.max(...dq.map(r => r.quote))}%`), h('span', {}, 'Beste Runde')),
       h('div', { class: 'sg' }, h('b', {}, `${pct(dq.reduce((a, r) => a + (r.checked || 0), 0), dq.reduce((a, r) => a + (r.visits || 0), 0))}%`), h('span', {}, 'Aufnahmen mit Treffer')),
       h('div', { class: 'sg' }, h('b', {}, dq.reduce((a, r) => a + r.darts, 0)), h('span', {}, 'Darts'))),
     trend(dq, 'quote', { yMax: 100, suffix: '%', label: 'Quote' }));
-  else if (dbl.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Ich liebe meine Doppel – Treffer pro Minute'), trend(dbl, 'perMin', { label: 'Treffer/Min' }));
+  else if (dbl.length) card.append(h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Lieblingsdoppel – Treffer pro Minute'), trend(dbl, 'perMin', { label: 'Treffer/Min' }));
   return card;
 }
 

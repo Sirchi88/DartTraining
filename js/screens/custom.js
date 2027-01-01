@@ -1,4 +1,6 @@
 // Individuelles Trainingsprogramm: gespeicherte Pläne + Plan-Baukasten in 3 Schritten.
+import { ICONS } from '../ui.js';
+import { PLAN_ICONS, planGlyph } from '../planicons.js';
 import { h, iconBtn, gameTile, orderEditor, segmented, stepper, toggleSwitch, rangeSlider, confirmDialog, toast, glyphNode } from '../ui.js';
 import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
@@ -65,7 +67,7 @@ export function customFlow(app) {
         h('div', { class: 'bt-grid' }, (app.fixedPrograms?.() || []).map(fp => bigTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, onClick: fp.open, cls: 'accent' }))),
         h('div', { class: 'cat-head' }, 'Eigene Pläne'),
         plans.length ? h('div', { class: 'bt-grid' }, plans.map(p => bigTile({
-          glyph: '@list', title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
+          glyph: planGlyph(p), title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
           onClick: () => preview(p),
         }))) : h('div', { class: 'empty card' }, 'Noch keine eigenen Pläne. Stell dir jetzt deinen ersten zusammen!'),
         h('button', { class: 'btn huge primary', style: { width: '100%', marginTop: '14px' }, onClick: () => step1({ id: null, name: '', games: [], params: {} }) }, '+ Neuen Plan erstellen'))),
@@ -126,6 +128,12 @@ export function customFlow(app) {
   function step3(plan) {
     const params = { ...defaultParams(store.settings, plan.games), ...plan.params };
     const nameInput = h('input', { class: 'text-input', placeholder: 'z. B. „Vor dem Ligaspiel“', value: plan.name, maxlength: 30 });
+    let icon = plan.icon || 'list';
+    const iconGrid = h('div', { class: 'pi-grid', role: 'radiogroup', 'aria-label': 'Icon des Plans' });
+    const paintIcons = () => iconGrid.replaceChildren(...[['list', 'Standard'], ...PLAN_ICONS.map(([k, l]) => [k, l])].map(([k, l]) =>
+      h('button', { class: `pi-opt${k === icon ? ' on' : ''}`, role: 'radio', 'aria-checked': String(k === icon), title: l, onClick: () => { icon = k; paintIcons(); } },
+        h('span', { class: 'pi-ic', html: ICONS[k] }), h('small', {}, l))));
+    paintIcons();
     const body = h('div', { class: 'scroll stack' });
     const paint = () => {
       const withParams = plan.games.filter(id => PLAN_PARAMS[id]);
@@ -134,13 +142,13 @@ export function customFlow(app) {
           h('h3', {}, glyphNode(gameById(id).glyph, 'h-glyph'), gameById(id).name),
           (PLAN_PARAMS[id] || []).filter(f => !f.when || f.when(params)).map(f => paramField(f, params, paint)))),
         withParams.length ? null : h('p', { class: 'muted' }, 'Diese Spiele haben keine Einstellungen – direkt speichern oder starten.'),
-        h('div', { class: 'card' }, h('h3', {}, 'Plan speichern'), nameInput)].filter(Boolean));
+        h('div', { class: 'card' }, h('h3', {}, 'Plan speichern'), nameInput, h('div', { class: 'label', style: { margin: '14px 0 8px' } }, 'Icon wählen'), iconGrid)].filter(Boolean));
     };
     paint();
     const save = () => {
       const name = nameInput.value.trim();
       if (!name) { nameInput.focus(); toast('Bitte einen Namen eingeben'); return null; }
-      const saved = { id: plan.id || uid(), name, games: plan.games, params: { ...params } };
+      const saved = { id: plan.id || uid(), name, icon, games: plan.games, params: { ...params } };
       const plans = store.settings.plans.filter(p => p.id !== saved.id);
       store.saveSettings({ ...store.settings, plans: [...plans, saved] });
       return saved;
@@ -149,7 +157,7 @@ export function customFlow(app) {
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', () => step2(plan)), h('h2', {}, 'Einstellungen', h('span', { class: 'sub' }, 'Schritt 3 von 3'))),
       body,
       h('div', { class: 'controls' },
-        h('button', { class: 'btn huge primary', 'data-snd': 'start', onClick: () => { const p = save(); if (p) app.startProgram('custom', p.games, p.params, p.name); } }, 'Speichern & starten'),
+        h('button', { class: 'btn huge primary', 'data-snd': 'start', onClick: () => { const p = save(); if (p) app.startProgram('custom', p.games, p.params, p.name, { icon: p.icon }); } }, 'Speichern & starten'),
         h('div', { class: 'btn-row' },
           h('button', { class: 'btn ghost small', onClick: () => app.startProgram('custom', plan.games, params, nameInput.value.trim() || 'Individuell') }, 'Nur starten'),
           h('button', { class: 'btn ghost small', onClick: () => { const p = save(); if (p) { toast('Plan gespeichert ✓'); overview(); } } }, 'Nur speichern')))),

@@ -1,4 +1,4 @@
-// „Ich liebe meine Doppel“ – Doppel-Reihenfolge werfen, nur Treffer zählen (Check-Button).
+// „Lieblingsdoppel“ – Doppel-Reihenfolge werfen, nur Treffer zählen (Check-Button).
 import { h, icon, Countdown, fmtClock, fmtDuration, segmented, stepper } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
@@ -15,7 +15,7 @@ const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export default {
   id: 'doubles',
-  name: 'Ich liebe meine Doppel',
+  name: 'Lieblingsdoppel',
   short: 'Doppel-Reihenfolge werfen, jeden Dart Treffer/Fehlwurf – Doppelquote.',
   tracked: true,
   info: {

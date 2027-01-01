@@ -5,6 +5,21 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-03', date: '03.01.2027', title: 'Neue Startseite, dunkles Board & Vollbild',
+    games: [],
+    notes: [
+      'Startseite: eigene Schnellstart-Leiste mit bis zu 3 Spielen oder Trainings – wischen oder automatisch alle 5 Sekunden wechseln.',
+      'Profilbild: unter Mehr → Profil hochladen, es erscheint auf der Startseite neben deinem Namen.',
+      'Untere Leiste: rund, fest unten – und statt Versus jetzt direkt die Einstellungen.',
+      'Darstellung: neues dunkles Board (Noir) mit TheLeek-Aufdruck – gilt für alle Spiele mit Board.',
+      'Vollbild-Knopf oben rechts und auf Wunsch automatisch Vollbild beim Spielstart.',
+      'Alle Boards in den Spielen gleich groß und immer an derselben Stelle.',
+      'Random Checkouts: Restzahl und Infos deutlich größer.',
+      'Eigene Trainingspläne bekommen ein Icon. Nach dem Training: kurzer Jubel-Moment und der Vergleich zum letzten Mal.',
+      '„Ich liebe meine Doppel“ heißt jetzt „Lieblingsdoppel“.',
+    ],
+  },
+  {
     id: '2027-01-02', date: '02.01.2027', title: '3 neue Spiele & schnellere Eingabe',
     games: ['shanghai', 'halveit', 'jdc'],
     notes: [

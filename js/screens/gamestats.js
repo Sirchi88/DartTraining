@@ -9,7 +9,7 @@ const dec1 = v => String(Math.round(v * 10) / 10).replace('.', ',');
 
 // Hauptkennzahl je Spiel: [Feld, Bezeichnung, Einheit, kleiner = besser, yMax]
 const ATC = ['misses', 'Fehlwürfe', '', true];
-const METRIC = {
+export const METRIC = {
   sequence: ['quote', 'Trefferquote', '%', false, 100],
   atcSingle: ATC, atcDouble: ATC, atcTriple: ATC, atcBoard: ATC,
   checkouts: ['quote', 'Checkout-Quote', '%', false, 100],

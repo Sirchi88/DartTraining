@@ -23,6 +23,7 @@ import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 import { profiles } from './profile.js';
 import { avatarInner, getAvatar } from './avatar.js';
+import { fullscreenBtn, enterFullscreen } from './fullscreen.js';
 import { planGlyph } from './planicons.js';
 import { newsPill, newsDialog } from './news.js';
 
@@ -174,7 +175,7 @@ function proHome(s, st) {
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
         h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
-        getAvatar() ? null : h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, avatarInner(name, hIc('user', 'pa-ic')))),
+        h('div', { class: 'pro-top-r' }, fullscreenBtn('icon-btn fs-btn'), getAvatar() ? null : h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, avatarInner(name, hIc('user', 'pa-ic'))))),
       h('div', { class: 'pro-hello' },
         getAvatar() ? h('button', { class: 'ph-av', onClick: () => subPage('Profil', () => profileCard(goMore)), 'aria-label': 'Profilbild' }, h('img', { src: getAvatar(), alt: '' })) : null,
         h('div', { class: 'ph-txt' },
@@ -561,6 +562,7 @@ function startProgram(kind, queue, params = {}, name = '', meta = {}) {
   session.params = params;
   session.name = name;
   if (meta.week) session.week = meta.week;
+  if (meta.icon) session.icon = meta.icon;
   session.pos = 0;
   runGame(queue[0]);
 }
@@ -667,7 +669,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   const paintClocks = () => {
     const now = Date.now(), dt = now - lastT; lastT = now;
     const total = fmtClock(now - session.start);
-    totalEl.textContent = `Gesamt ${total}`;
+    totalEl.textContent = matchMedia('(min-width: 700px)').matches ? total : `Gesamt ${total}`;
     document.querySelectorAll('.ptl-total').forEach(e => { e.textContent = total; });
     const inSetup = !!root.querySelector('.setup-card');
     const timed = Countdown.live.size > 0 || root.querySelector('.is-timed');
@@ -677,11 +679,13 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   };
   const clockIv = inProgram ? setInterval(() => root.isConnected ? paintClocks() : clearInterval(clockIv), 1000) : null;
 
+  if (store.settings.fullscreenGames) enterFullscreen();
   show(h('section', { class: 'screen' },
     h('div', { class: 'topbar' },
       h('button', { class: 'icon-btn info-btn', 'aria-label': 'Spielerklärung', title: 'So geht’s', html: ICONS.info, onClick: () => showInfo(game) }),
       h('h2', {}, game.name, h('span', { class: 'sub' }, sub, inProgram ? totalEl : null)),
       inProgram ? gameClock : null,
+      fullscreenBtn(),
       iconBtn('close', 'Spiel verlassen', exit)),
     root),
   { back: exit });
@@ -706,7 +710,7 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
       }
       session.pos++;
       if (session.pos < session.queue.length) runGame(session.queue[session.pos]);
-      else { session.complete = true; if (session.mode === 'leek' || session.mode === 'custom') leekFinished(() => goSummary(), `${session.name || 'Training'} geschafft`); else { sound.play('finish'); goSummary(); } }
+      else { session.complete = true; if (session.mode === 'leek' || session.mode === 'custom') leekFinished(() => goSummary()); else { sound.play('finish'); goSummary(); } }
     },
   };
   const c0 = game.mount(root, ctx) || null;
@@ -762,15 +766,30 @@ function leekIntro(game, pos, total, title = 'TheLeek WarmUp') {
   setTimeout(() => el.classList.add('out'), 2250);
   setTimeout(() => el.remove(), 2600);
 }
-function leekFinished(next, sub = 'TheLeek WarmUp geschafft') {
-  const el = h('div', { class: 'leek-intro finished' },
-    h('img', { class: 'li-logo', src: isTsv() ? 'icons/tsv.webp' : 'icons/logo-wink.webp', alt: '' }),
-    h('div', { class: 'li-name' }, 'Finished!'),
-    h('div', { class: 'li-label' }, sub));
+// Training geschafft: Dart fliegt ins Bull, der Lauch springt heraus (ca. 2 s, ohne Text)
+function leekFinished(next) {
+  if (isTsv()) {
+    const el = h('div', { class: 'leek-intro finished' }, h('img', { class: 'li-logo', src: 'icons/tsv.webp', alt: '' }), h('div', { class: 'li-name' }, 'Finished!'));
+    document.body.append(el); sound.play('record');
+    setTimeout(() => el.classList.add('out'), 1900);
+    setTimeout(() => { el.remove(); next(); }, 2250);
+    return;
+  }
+  const leaves = Array.from({ length: 12 }, (_, i) => h('i', { class: 'tf-leaf', style: { '--a': `${i * 30 + (i % 2) * 12}deg`, '--d': `${70 + (i % 3) * 30}px` } }));
+  const el = h('div', { class: 'train-fin', role: 'status', 'aria-label': 'Training geschafft' },
+    h('div', { class: 'tf-stage' },
+      h('div', { class: 'tf-board' }),
+      h('div', { class: 'tf-dart', html: '<svg viewBox="0 0 60 12"><path d="M0 6h14" stroke="#e6e8e1" stroke-width="2"/><rect x="14" y="3.5" width="20" height="5" rx="2" fill="#9aa096"/><path d="M34 6h6" stroke="#5c625a" stroke-width="3"/><path d="M40 6 60 0v12z" fill="#7CC242"/></svg>' }),
+      h('div', { class: 'tf-ring' }),
+      h('div', { class: 'tf-leaves' }, leaves),
+      h('img', { class: 'tf-leek', src: 'icons/mascot.webp', alt: '' })));
   document.body.append(el);
-  sound.play('record');
-  setTimeout(() => el.classList.add('out'), 2300);
-  setTimeout(() => { el.remove(); next(); }, 2650);
+  setTimeout(() => sound.play('hit'), 520);
+  setTimeout(() => sound.play('record'), 900);
+  let done = false;
+  const finish = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => { el.remove(); next(); }, 320); };
+  el.addEventListener('click', finish);
+  setTimeout(finish, 2200);
 }
 
 function goSummary() {
