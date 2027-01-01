@@ -55,10 +55,11 @@ export function renderAdmin({ onBack, embedded = false }) {
   function callerCard() {
     const s = store.settings;
     const sel = h('select', { class: 'text-input small', 'aria-label': 'Stimme' });
-    const cur = () => (store.settings.caller === 'own' ? 'own' : store.settings.caller === 'off' ? 'off' : `v:${store.settings.callerVoice || ''}`);
+    const cur = () => (store.settings.caller === 'leek' ? 'leek' : store.settings.caller === 'own' ? 'own' : store.settings.caller === 'off' ? 'off' : `v:${store.settings.callerVoice || ''}`);
     const fill = () => {
       const vs = englishVoices();
       sel.replaceChildren(
+        h('option', { value: 'leek' }, '🔥 Leek-Stimme (rau, wie im TV)'),
         h('option', { value: 'own' }, '🎙 Eigene Stimme'),
         h('option', { value: 'v:' }, vs.length ? 'Gerätestimme · automatisch' : 'Gerätestimme (keine englische gefunden)'),
         ...vs.map(v => h('option', { value: `v:${v.voiceURI}` }, `Gerät · ${v.name} (${v.lang})`)),
@@ -70,12 +71,13 @@ export function renderAdmin({ onBack, embedded = false }) {
     if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = fill;
     sel.addEventListener('change', () => {
       const v = sel.value;
-      if (v === 'own') update({ caller: 'own' });
+      if (v === 'leek') update({ caller: 'leek' });
+      else if (v === 'own') update({ caller: 'own' });
       else if (v === 'off') update({ caller: 'off' });
       else update({ caller: 'voice', callerVoice: v.slice(2) });
       hint.textContent = hintTxt();
     });
-    const hintTxt = () => (store.settings.caller === 'own' ? 'Spricht nur, was du eingesprochen hast – fehlende Zahlen bleiben stumm. Aufnehmen: weiter unten.' : store.settings.caller === 'off' ? 'Keine Ansagen.' : 'Englische Ansage mit der Stimme des Geräts.');
+    const hintTxt = () => (store.settings.caller === 'leek' ? 'Fertige Caller-Stimme: alle Scores 0–180, Game on, Game shot, Bust – auch offline.' : store.settings.caller === 'own' ? 'Spricht nur, was du eingesprochen hast – fehlende Zahlen bleiben stumm. Aufnehmen: weiter unten.' : store.settings.caller === 'off' ? 'Keine Ansagen.' : 'Englische Ansage mit der Stimme des Geräts.');
     const hint = h('small', {}, hintTxt());
     return h('div', { class: 'card' }, h('h3', {}, 'Caller-Stimme'),
       h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Stimme', hint),

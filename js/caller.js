@@ -82,9 +82,27 @@ const unlock = () => {
 };
 ['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, unlock, { once: true, capture: true }));
 
-async function say(text, keys) {
+// Leek-Stimme: fertige Ansagen (voice/leek/*.mp3), ein Audio-Element für iOS
+const leekAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+let leekUnlocked = false;
+const leekUnlock = () => {
+  if (leekUnlocked || !leekAudio) return;
+  leekUnlocked = true;
+  leekAudio.src = 'voice/leek/n0.mp3'; leekAudio.muted = true;
+  leekAudio.play().then(() => { leekAudio.pause(); leekAudio.muted = false; }).catch(() => { leekAudio.muted = false; });
+};
+['pointerdown', 'keydown', 'touchend'].forEach(ev => document.addEventListener(ev, leekUnlock, { once: true, capture: true }));
+function playLeek(key) {
+  if (!leekAudio) return;
+  leekAudio.pause(); leekAudio.muted = false;
+  leekAudio.src = `voice/leek/${key}.mp3`;
+  leekAudio.play().catch(() => {});
+}
+
+async function say(text, keys, leekKey = null) {
   const mode = store.settings.caller;
   if (mode === 'off') return;
+  if (mode === 'leek' && leekKey) return playLeek(leekKey);
   // Eigene Stimme: nur ansagen, was eingesprochen wurde – fehlt ein Baustein, bleibt es still
   if (mode === 'own') {
     if (!keys) return;
@@ -96,13 +114,14 @@ async function say(text, keys) {
 }
 
 export const caller = {
-  score: v => say(v === 180 ? 'One hundred and eighty!' : v === 0 ? 'No score' : englishNumber(v), clipsFor(v)),
-  bust: () => say('Bust', ['bust']),
-  gameOn: () => say('Game on!', ['gameon']),
-  gameShot: (match = false) => say(match ? 'Game shot, and the match!' : 'Game shot!', [match ? 'match' : 'gameshot']),
+  score: v => say(v === 180 ? 'One hundred and eighty!' : v === 0 ? 'No score' : englishNumber(v), clipsFor(v), v >= 0 && v <= 180 ? `n${v}` : null),
+  bust: () => say('Bust', ['bust'], 'bust'),
+  gameOn: () => say('Game on!', ['gameon'], 'gameon'),
+  gameShot: (match = false) => say(match ? 'Game shot, and the match!' : 'Game shot!', [match ? 'match' : 'gameshot'], match ? 'match' : 'gameshot'),
   test: async () => {
+    if (store.settings.caller === 'leek') return playLeek('n180');
     if (store.settings.caller === 'own') { const u = await clipUrl('n180'); if (u) return playUrls([u]); }
     speakSynth('One hundred and eighty!');
   },
-  stop: () => window.speechSynthesis?.cancel(),
+  stop: () => { window.speechSynthesis?.cancel(); leekAudio?.pause(); },
 };

@@ -1,5 +1,5 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v44';
+const CACHE = 'leek-darttraining-v45';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js',
@@ -13,17 +13,27 @@ const ASSETS = [
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/app-icon.svg',
 ];
 
+// Caller-Stimme: eigener Cache, bleibt über App-Updates erhalten und wird im Hintergrund geladen
+const VOICE = 'leek-voice-v1';
+const VOICE_KEYS = [...Array.from({ length: 181 }, (_, n) => `n${n}`), 'gameon', 'gameshot', 'match', 'bust'];
+const fillVoice = () => caches.open(VOICE).then(async c => { for (const k of VOICE_KEYS) { const u = `voice/leek/${k}.mp3`; if (!(await c.match(u))) await c.add(u).catch(() => {}); } });
+
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  fillVoice();
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== VOICE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 // Netzwerk zuerst (für Updates), bei Offline aus dem Cache.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  if (new URL(e.request.url).pathname.includes('/voice/')) {
+    e.respondWith(caches.open(VOICE).then(c => c.match(e.request).then(r => r || fetch(e.request).then(res => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
   const fresh = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' });
   e.respondWith(
     fresh

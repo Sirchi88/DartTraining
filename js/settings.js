@@ -78,7 +78,7 @@ export const SETTINGS_SCHEMA = [
 
   { section: 'x01', key: 'x01AskDoubles', label: 'Darts aufs Doppel abfragen', hint: 'Für die Doppelquote – nach Aufnahmen im Finish-Bereich', type: 'toggle', default: true },
   { section: 'x01', key: 'playerCardIntro', label: 'Spielerkarte nach dem Ausbullen', hint: 'Deine Karte im TV-Stil (bearbeiten unter Mehr → Spielerkarte)', type: 'toggle', default: true },
-  { section: 'x01', key: 'caller', label: 'Caller', hint: 'Englische Ansage der Scores', type: 'choice', options: [['off', 'Aus'], ['voice', 'Gerätestimme'], ['own', 'Eigene Stimme']], default: 'voice' },
+  { section: 'x01', key: 'caller', label: 'Caller', hint: 'Englische Ansage der Scores', type: 'choice', options: [['off', 'Aus'], ['leek', 'Leek-Stimme'], ['voice', 'Gerätestimme'], ['own', 'Eigene Stimme']], default: 'leek' },
 
   { section: 'Bereit fürs Match?', key: 'readyQuote', label: 'Mindest-Checkout-Quote', hint: 'in %', type: 'number', min: 0, max: 100, step: 5, default: 40 },
 ];
@@ -147,6 +147,8 @@ export function normalizeSettings(raw, knownGameIds) {
   // Umstellung 7: neue Startseite + neu sortierte Kategorien
   if (raw && !raw.migr7) { s.theme = s.theme === 'tsv' ? 'tsv' : 'pro'; s.categories = DEFAULT_CATS.map(c => ({ ...c })); s.gameCats = { ...DEFAULT_GAME_CATS }; }
   s.migr7 = true;
+  if (raw && !raw.migr8 && (raw.caller === 'voice' || raw.caller == null)) s.caller = 'leek';
+  s.migr8 = true;
   if (!Array.isArray(s.homeKpis) || s.homeKpis.length !== 3) s.homeKpis = [{ m: 'x01avg' }, { m: 'dblq' }, { m: 'streak', goal: 7 }];
   if (!s.playerCard || typeof s.playerCard !== 'object') s.playerCard = {};
   if (!Array.isArray(s.hlNames)) s.hlNames = [];
