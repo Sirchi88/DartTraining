@@ -249,8 +249,10 @@ function quickStartBar() {
   const track = h('div', { class: 'qs-track' },
     list.map((q, i) => h('div', { class: 'qs-slide' },
       h('button', { class: 'qs-card', 'data-snd': 'start', onClick: () => q.go() },
+        glyphNode(q.glyph, `qs-wm${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' long' : ''}`),
         glyphNode(q.glyph, `qs-glyph${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' mid' : ''}`),
-        h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name), h('span', {}, q.sub)),
+        h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name),
+          q.kind ? h('span', { class: 'qs-meta' }, h('em', { class: `qs-chip ${q.kind === 'Versus' ? 'vs' : ''}` }, q.kind), q.info ? h('i', {}, q.info) : null) : h('span', {}, q.sub)),
         hIc('play', 'qs-go')))),
     list.length < 5 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
   const n = track.children.length;
@@ -337,9 +339,9 @@ const hIc = (name, cls = 'hx-ic') => h('span', { class: cls, html: ICONS[name] }
 // Schnellstart-Platz → Anzeige + Start (TheLeek-Programm, eigener Plan oder Einzelspiel)
 function quickItem(q) {
   if (!q) return null;
-  if (q.t === 'game') { const g = gameById(q.id); return g ? { name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) } : null; }
+  if (q.t === 'game') { const g = gameById(q.id); return g ? { kind: 'Einzeltraining', info: g.tile || '', name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) } : null; }
   if (q.t === 'plan') { const p = store.settings.plans.find(x => x.id === q.id); return p ? { name: p.name, sub: `Eigener Plan · ${p.games.length} Spiele`, glyph: planGlyph(p), go: () => startProgram('custom', p.games, p.params, p.name, { icon: p.icon }) } : null; }
-  if (q.t === 'vs') { const d = DUELS.find(x => x.id === q.id); return d ? { name: d.name, sub: 'Versus-Duell', glyph: d.glyph || '@duel', go: () => versusFlow(appApi()).quick(d.id) } : null; }
+  if (q.t === 'vs') { const d = DUELS.find(x => x.id === q.id); return d ? { kind: 'Versus', info: String(d.desc || '').replace('X', store.settings.vsChecks), name: d.name, sub: 'Versus-Duell', glyph: d.glyph || '@duel', go: () => versusFlow(appApi()).quick(d.id) } : null; }
   if (q.t === 'leek' || q.t === 'fixed') { const k = q.id || 'leek'; const F = FIXED[k]; return F ? { name: F.name, sub: 'TheLeek-Programm', glyph: F.glyph || '@leaf', go: () => fixedPreview(k, goHome) } : null; }
   return null;
 }
@@ -427,7 +429,7 @@ function templateHome(s, st) {
   const coQ = co.length ? `${Math.round(co.reduce((a, r) => a + r.checks, 0) / Math.max(1, co.reduce((a, r) => a + r.attempts, 0)) * 100)}%` : '–';
   const qs = quickStart();
   return show(h('section', { class: 'screen hx hx-dash' },
-    h('header', { class: 'hx-top' }, brand, streakEl),
+    h('header', { class: 'hx-top' }, brand, h('div', { class: 'hx-right' }, isTsv() ? null : h('span', { class: 'hx-slogan', 'aria-label': 'Grown on the oche.' }, 'Grown on the oche.'), streakEl)),
     h('div', { class: 'hx-kpis' }, kpi('Serie', st.days || 0, 'flame'), kpi('Diese Woche', weekCount(), 'calendar'), kpi('x01 Ø', x01Avg, 'chart'), kpi('Checkout', coQ, 'checkTarget')),
     quickStartBar().el,
     // Kacheln im Einzeltraining-Stil: großes Symbol im Eck, nach hinten versetzt

@@ -3,7 +3,7 @@ import { DEFAULT_CATS, DEFAULT_GAME_CATS } from './categories.js';
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
   { section: 'Allgemein', key: 'boardStyle', label: 'Board-Stil', hint: 'Gilt für alle Spiele mit Board', type: 'choice', options: [['real', 'Turnier-Original'], ['noir', 'Dunkel (Noir)'], ['classic', 'Klassisch']], default: 'real' },
-  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['pro', 'Pro'], ['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['clean', 'Clean List'], ['today', 'Heute-Karte'], ['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'pro', custom: true },
+  { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'dash', custom: true },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: 'Versus im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'badgePopups', label: 'Abzeichen-Pop-ups', hint: 'Einblendung beim Freischalten (Abzeichen werden immer gesammelt)', type: 'toggle', default: true },
@@ -151,6 +151,8 @@ export function normalizeSettings(raw, knownGameIds) {
   s.migr7 = true;
   if (raw && !raw.migr8 && (raw.caller === 'voice' || raw.caller == null)) s.caller = 'leek';
   s.migr8 = true;
+  // Nur noch zwei Designs: Dashboard (Standard) und TSV
+  if (s.theme !== 'tsv') s.theme = 'dash';
   // Schnellstart: bis zu 3 Plätze (Spiel, TheLeek-Programm oder eigener Plan)
   if (!Array.isArray(s.quickStarts)) s.quickStarts = raw && raw.quickStart ? [raw.quickStart] : [];
   s.quickStarts = s.quickStarts.filter(q => q && q.t).slice(0, 5);

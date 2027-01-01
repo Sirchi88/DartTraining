@@ -5,6 +5,16 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-08', date: '08.01.2027', title: 'Aufgeräumt: nur noch Dashboard & TSV',
+    games: [],
+    notes: [
+      'Designs reduziert: Dashboard (Standard) und TSV',
+      '„Grown on the oche.“ wird oben rechts alle 10 Sekunden neu geschrieben',
+      'Schnellstart-Karten für Einzelspiele & Versus: großes Symbol, Typ und Kurzinfo',
+      'Unschärfe unter der Menüleiste jetzt auch auf dem iPhone',
+    ],
+  },
+  {
     id: '2027-01-07', date: '07.01.2027', title: 'Neue Startkacheln, 5 Schnellstarts & Profilbild ausrichten',
     games: [],
     notes: [
