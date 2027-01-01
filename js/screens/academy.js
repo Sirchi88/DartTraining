@@ -50,7 +50,7 @@ export const STAGES = [
       { t: 'T20 und Ausweichen', ic: 'swap', x: 'Ist die T20 zu, geh auf die T19 – nicht auf die 1 oder 5 hoffen. Die 19 hat die gutmütigeren Nachbarn (7 und 3). Trainiere 20 Switch, bis der Wechsel automatisch kommt.' },
       { t: 'Stellen statt Hoffen', ic: 'stepDown', x: 'Über 170 nicht blind scoren: Lass dir ein Finish stehen, am liebsten 32, 40, 36 oder 100. Meide Bogeys (159, 162, 163, 165, 166, 168, 169).' },
       { t: 'Lieblingsdoppel', ic: 'heart', x: 'D16 und D20 sind Standard, weil man sie oft halbieren kann (32 → 16 → 8 → 4). Such dir ein Lieblingsdoppel und trainiere es täglich. Bob’s 27 zeigt dir, welche Doppel wackeln.' },
-      { t: 'Wege kennen', ic: 'bulb', x: 'Lerne die Standardwege bis 100 auswendig (z. B. 81 = T19 D12, 67 = T17 D8). Wer am Board rechnet, verliert Rhythmus. Nutze „Finish-Wege“ unter Darts lernen.' },
+      { t: 'Wege kennen', ic: 'bulb', x: 'Lerne die Standardwege bis 100 auswendig (z. B. 81 = T19 D12, 67 = T17 D8). Wer am Board rechnet, verliert Rhythmus. Nutze „Finish-Wege“ unter Darts Theorie.' },
       { t: 'Rhythmus', ic: 'pulse', x: 'Wirf alle drei Darts im gleichen Tempo. Nicht nach dem ersten Treffer langsamer werden, nicht nach einem Fehlwurf hetzen.' },
       { t: 'Gezielt trainieren', ic: 'chart', x: 'Schau ins Dashboard: Wo ist dein Radar eingedellt? Plane 70 % der Zeit für Schwächen, 30 % für Stärken – und miss alles.' },
     ],
@@ -145,7 +145,7 @@ export function academyFlow(app) {
             st.id === lvl ? h('span', { class: 'ac-mine' }, 'Deine Stufe') : null);
         }),
         theoryCard,
-        h('button', { class: 'ac-learn', onClick: () => app.learn() }, h('span', { class: 'ac-l-ic', html: ICONS.learn }), h('span', {}, h('b', {}, 'Darts lernen'), h('small', {}, 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell')), h('span', { class: 'sg-chev', html: ICONS.back })))),
+        h('button', { class: 'ac-learn', onClick: () => app.learn() }, h('span', { class: 'ac-l-ic', html: ICONS.learn }), h('span', {}, h('b', {}, 'Darts Theorie'), h('small', {}, 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell')), h('span', { class: 'sg-chev', html: ICONS.back })))),
     { back: app.home });
   }
 

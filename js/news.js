@@ -5,6 +5,20 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-04', date: '04.01.2027', title: 'Zahlenringe, größere Zielzahlen & Lieblingsdoppel-Zoom',
+    games: [],
+    notes: [
+      'Zahlenring in 9 Farben wählbar (Einstellungen → Darstellung): Bayern, Graphit, Weiß, Blau, Grün, Dunkelgrün, Bunt, Dunkelrot',
+      'Zielzahlen in allen Spielen mit Board größer und gleich groß',
+      'Lieblingsdoppel: 3 Zoom-Ausschnitte neben dem Board, Doppel leuchten deutlicher',
+      'Around the Clock: Fehlwurf-Grenze abschaltbar, „Nochmal“-Angebot beim Überschreiten',
+      'Zusammenfassung: „Noch nicht ganz“ steht jetzt direkt unter dem jeweiligen Spiel',
+      'Trainingszeit doppelt so groß, Programm-Ablauf überdeckt keine Inhalte mehr',
+      'Vollbild & Schließen nur noch per Klick/Tippen (kein Esc/F), Zahlen per Tastatur sofort eingebbar',
+      '„Darts lernen“ heißt jetzt „Darts Theorie“',
+    ],
+  },
+  {
     id: '2027-01-03', date: '03.01.2027', title: 'Neue Startseite, dunkles Board & Vollbild',
     games: [],
     notes: [

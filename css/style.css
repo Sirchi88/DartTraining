@@ -2992,3 +2992,60 @@ body:has(.screen.welcome) { background: radial-gradient(40% 50% at 20% 20%, rgba
 .pi-opt.on .pi-ic { background: var(--leek); color: var(--bg); }
 .pi-ic svg { width: 24px; height: 24px; }
 .pi-opt small { font-size: .66rem; line-height: 1.15; text-align: center; }
+
+/* =================== Runde 13 =================== */
+/* Gesamtzeit doppelt so groß */
+@media (min-width: 700px) {
+  .topbar .sess-total { font-size: 2.6rem; padding: 4px 26px; line-height: 1.1; }
+  .topbar:has(.sess-total) { min-height: 76px; }
+}
+/* Ablauf unten: Inhalte bekommen immer Platz */
+@media (min-width: 900px) and (hover: hover) {
+  body:has(.prog-tl:not(.collapsed)) .app { padding-bottom: 118px !important; }
+  body:has(.prog-tl.collapsed) .app { padding-bottom: 64px !important; }
+  body:has(.prog-tl) .game .hint, body:has(.prog-tl) .game .big-hint { font-size: 1rem; }
+}
+/* Einheitliche Zielzahl in allen Spielen mit Board (nicht Random Checkouts) */
+:root { --tn: clamp(5rem, min(24vw, 13dvh), 8rem); }
+@media (orientation: landscape) and (min-width: 600px) { :root { --tn: clamp(8rem, 26dvh, 15rem); } }
+.game:has(.board-wrap, .seq-row .board) .stage .big:not(.co-num),
+.game:has(.board-wrap, .seq-row .board) .stage .big.medium,
+.atc-game .big.medium, .seq-row .big, .seq-row .big.medium, .game .seq-row .big { font-size: var(--tn) !important; line-height: .9; }
+.atc-game .atc-head .stat b { font-size: clamp(2.4rem, 7dvh, 4rem); }
+.board .b-num.on { fill: var(--leek-light) !important; stroke: rgba(0,0,0,.6); stroke-width: .8px; paint-order: stroke; }
+.b-ringseg { pointer-events: none; }
+.rs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.rs-opt { display: grid; justify-items: center; gap: 4px; padding: 8px 6px; border-radius: 14px; border: 1.5px solid rgba(243,238,220,.1); background: rgba(243,238,220,.03); color: var(--cream); }
+.rs-opt.on { border-color: var(--leek-light); background: rgba(95,168,42,.12); box-shadow: 0 0 0 3px rgba(124,194,66,.15); }
+.rs-opt .rs-board { width: 78px; height: 78px; }
+.rs-opt b { font-size: .78rem; }
+.rs-grid { align-items: start; } .rs-opt { align-content: start; }
+.rs-opt svg.rs-board { width: 78px !important; height: 78px !important; flex: none; }
+.bs-opt svg.bs-board { height: auto; }
+/* Lieblingsdoppel: stärkeres Highlight + Zoom-Ausschnitte */
+@keyframes dblBlink { 0%,100% { fill: var(--leek-light); } 50% { fill: #F4FFE0; } }
+.board.dbl-hl .hl { animation: dblBlink 1s ease-in-out infinite; stroke: #fff; stroke-width: 1.6; paint-order: stroke; filter: drop-shadow(0 0 3px rgba(200,240,122,.95)); }
+.board.dbl-hl .hl.dbl-cur { stroke-width: 3; filter: drop-shadow(0 0 6px #c8f07a) drop-shadow(0 0 2px #fff); }
+.dbl-boards { display: grid; grid-template-columns: auto auto; align-items: center; justify-content: center; gap: 14px; }
+.dbl-zooms { display: grid; gap: 8px; }
+.dbl-zoom { position: relative; width: clamp(84px, 14dvh, 150px); aspect-ratio: 1; border-radius: 16px; overflow: hidden; border: 2px solid rgba(243,238,220,.15); background: #0b0d0b; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.dbl-zoom svg { width: 100%; height: 100%; display: block; }
+.dbl-zoom b { position: absolute; left: 6px; bottom: 5px; padding: 1px 8px; border-radius: 99px; background: rgba(15,20,15,.85); color: var(--cream); font-family: var(--head); font-size: .95rem; }
+.dbl-zoom.cur { border-color: var(--leek-light); box-shadow: 0 0 0 3px rgba(124,194,66,.3), 0 0 18px rgba(124,194,66,.35); transform: scale(1.04); }
+.dbl-zoom.cur b { background: var(--leek); color: var(--bg); }
+.dbl-zoom .hl-steady { stroke: #fff; stroke-width: .8; }
+@media (orientation: landscape) and (min-width: 600px) { .dbl-pills { display: none; } }
+@media (orientation: portrait) {
+  .dbl-boards { grid-template-columns: 1fr; }
+  .dbl-zooms { grid-auto-flow: column; justify-content: center; }
+  .dbl-zoom { width: clamp(64px, 20vw, 96px); }
+  .game:has(.dbl-boards) .board-wrap { width: min(64vw, 28dvh) !important; }
+  .dbl-pills { display: none; }
+}
+.ready.no.inline { margin: 4px 0 10px; padding: 12px 14px; } .ready.no.inline .head { font-size: 1.1rem; } .ready.no.inline p { margin: 4px 0 8px; }
+@media (orientation: landscape) and (min-width: 600px) { :root { --tn: clamp(8rem, 30dvh, 17rem); } .dbl-zoom { width: clamp(110px, 17dvh, 170px); } }
+.game .dbl-count .big { font-size: clamp(3rem, 9dvh, 5rem) !important; }
+.game .seq-row .big.medium { font-size: calc(var(--tn) * .62) !important; }
+@media (min-width: 700px) {
+  .topbar .sub .sess-total, .topbar .sess-total { font-size: 2.6rem !important; padding: 4px 26px; line-height: 1.1; opacity: 1; }
+}

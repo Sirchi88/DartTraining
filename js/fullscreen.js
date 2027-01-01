@@ -20,7 +20,7 @@ ICONS.fsClose = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 // Knopf, der sein Symbol beim Umschalten selbst anpasst
 export function fullscreenBtn(cls = 'icon-btn fs-btn') {
   if (!canFullscreen()) return null;
-  const b = h('button', { class: cls, 'aria-label': 'Vollbild', title: 'Vollbild (F)', 'data-key': 'f', onClick: () => toggleFullscreen() });
+  const b = h('button', { class: cls, 'aria-label': 'Vollbild', title: 'Vollbild', onClick: () => toggleFullscreen() });
   const paint = () => { b.innerHTML = isFullscreen() ? ICONS.fsClose : ICONS.fsOpen; b.setAttribute('aria-label', isFullscreen() ? 'Vollbild beenden' : 'Vollbild'); };
   paint();
   const on = () => { if (!b.isConnected) return document.removeEventListener('fullscreenchange', on); paint(); };

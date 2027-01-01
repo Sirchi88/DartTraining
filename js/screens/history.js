@@ -210,7 +210,7 @@ function vsTab() {
   const duels = Object.values(store.learnDuels).sort((a, b) => (b.date || 0) - (a.date || 0));
   const won = duels.filter(d => d.me && d.opp && (d.me.p > d.opp.p || (d.me.p === d.opp.p && d.me.t < d.opp.t))).length;
   const lost = duels.filter(d => d.me && d.opp && (d.me.p < d.opp.p || (d.me.p === d.opp.p && d.me.t > d.opp.t))).length;
-  const learnCard = h('div', { class: 'card' }, h('h3', {}, `Darts lernen – Duelle · ${won}:${lost}`),
+  const learnCard = h('div', { class: 'card' }, h('h3', {}, `Darts Theorie – Duelle · ${won}:${lost}`),
     duels.length ? duels.slice(0, 20).map(d => h('div', { class: 'result-row' },
       h('div', {}, h('div', { class: 'name' }, `${({ finish: 'Finish-Wege', caller: 'Caller', quiz: 'Quiz' })[d.game] || d.game} · Code ${d.code}`), h('div', { class: 'muted small-text' }, d.opp ? `vs. ${d.opp.n}` : 'Gegner noch offen')),
       h('div', { class: 'val' }, `${d.me?.p ?? '–'} : ${d.opp?.p ?? '–'}`))) : h('p', { class: 'empty' }, 'Noch keine Lern-Duelle.'));

@@ -1,7 +1,7 @@
 // „Lieblingsdoppel“ – Doppel-Reihenfolge werfen, nur Treffer zählen (Check-Button).
 import { h, icon, Countdown, fmtClock, fmtDuration, segmented, stepper } from '../ui.js';
 import { sound } from '../sound.js';
-import { createBoard } from '../board.js';
+import { createBoard, ORDER } from '../board.js';
 import { store, uid } from '../store.js';
 
 export const DOUBLE_PRESETS = [
@@ -11,6 +11,17 @@ export const DOUBLE_PRESETS = [
 ];
 const ALL_DOUBLES = [...Array.from({ length: 20 }, (_, i) => `D${i + 1}`), 'Bull'];
 const keyOf = d => (d === 'Bull' ? 'BULL' : d);
+// Ausschnitt-Board: auf ein Doppel herangezoomt
+function zoomBoard(d) {
+  const b = createBoard({ className: 'dbl-zoom-board', numbers: true });
+  const key = keyOf(d);
+  let x = 0, y = 0, w = 44;
+  const n = Number(String(d).replace(/\D/g, ''));
+  if (key !== 'BULL' && n) { const a = (ORDER.indexOf(n) * 18 - 90) * Math.PI / 180; x = 99 * Math.cos(a); y = 99 * Math.sin(a); w = 40; }
+  b.el.setAttribute('viewBox', `${(x - w / 2).toFixed(1)} ${(y - w / 2).toFixed(1)} ${w} ${w}`);
+  b.highlight([key], 'steady');
+  return b;
+}
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 export default {
@@ -90,11 +101,18 @@ export default {
       const bar = h('i');
       const visit = h('div', { class: 'dbl-visit' });
       board.highlight(seq.map(keyOf), 'blink');
+      board.el.classList.add('dbl-hl');
+      const zooms = seq.map(d => ({ d, b: zoomBoard(d) }));
+      const zoomBox = h('div', { class: 'dbl-zooms' }, zooms.map(z => h('div', { class: 'dbl-zoom' }, z.b.el, h('b', {}, z.d))));
       const paint = () => {
         hits = hitsOf(); round = Math.floor(darts() / 3);
         count.textContent = hits;
         quote.textContent = darts() ? `${Math.round((hits / darts()) * 100)} % Quote · ${hits}/${darts()} Darts` : 'Quote kommt mit dem ersten Dart';
         const inVisit = darts() % 3, from = darts() - inVisit;
+        const curD = seq[darts() % seq.length];
+        board.el.querySelectorAll('.dbl-cur').forEach(n => n.classList.remove('dbl-cur'));
+        board.nodes(keyOf(curD)).forEach(n => n.classList.add('dbl-cur'));
+        [...zoomBox.children].forEach((c, k) => c.classList.toggle('cur', seq[k] === curD && seq.indexOf(curD) === k));
         visit.replaceChildren(...[0, 1, 2].map(k => {
           const v = log[from + k];
           return h('span', { class: `dv${k === inVisit ? ' cur' : ''}${v === true ? ' hit' : v === false ? ' miss' : ''}` }, h('small', {}, `Dart ${k + 1}`), h('b', {}, v === true ? '✓' : v === false ? '✕' : seq[(from + k) % seq.length] || ''));
@@ -107,8 +125,8 @@ export default {
       root.replaceChildren(h('div', { class: 'game' },
         h('div', { class: 'stage' },
           status, h('div', { class: 'progress', style: { maxWidth: '420px' } }, bar),
-          h('div', { class: 'seq-pills big-pills' }, seq.map(d => h('span', { class: 'pill' }, d))),
-          h('div', { class: 'board-wrap small' }, board.el),
+          h('div', { class: 'seq-pills big-pills dbl-pills' }, seq.map(d => h('span', { class: 'pill' }, d))),
+          h('div', { class: 'dbl-boards' }, h('div', { class: 'board-wrap small' }, board.el), zoomBox),
           h('div', { class: 'dbl-count' }, count, h('span', {}, 'Treffer')), quote, visit),
         h('div', { class: 'controls' },
           h('div', { class: 'btn-row' },

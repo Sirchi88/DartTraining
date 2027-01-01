@@ -15,6 +15,22 @@ export const WIDE = { be: 5.2, bull: 12.5, tIn: 52, tOut: 63.5, dIn: 86, dOut: 1
 let STYLE = 'real';
 export const setBoardStyle = v => { STYLE = v === 'classic' ? 'classic' : v === 'noir' ? 'noir' : 'real'; };
 export const boardStyle = () => STYLE;
+// Zahlenring-Farbe: [Ring-Farbe je Segment (Funktion i → Farbe), Zahlenfarbe je Segment]
+let RING = 'default';
+const HUES = i => `hsl(${(i * 360 / 20 + 90) % 360} 80% 60%)`;
+export const RING_STYLES = {
+  default: null,
+  bavaria: { ring: i => (i % 2 ? '#F4F4F4' : '#1E7FD0'), num: i => (i % 2 ? '#1E7FD0' : '#FFFFFF') },
+  graphite: { ring: () => '#3A3D40', num: () => '#E8E8E8' },
+  white: { ring: () => '#ECECEC', num: () => '#151515' },
+  blue: { ring: () => '#174A9C', num: () => '#FFFFFF' },
+  green: { ring: () => '#2E9E3E', num: () => '#FFFFFF' },
+  darkgreen: { ring: () => '#123F23', num: () => '#E6F2DD' },
+  rainbow: { ring: () => '#0E0E0E', num: HUES },
+  darkred: { ring: () => '#6B1014', num: () => '#F6E7E7' },
+};
+export const setRingStyle = v => { RING = RING_STYLES[v] ? v : 'default'; };
+export const ringStyle = () => RING;
 
 // Sisal-Struktur einmal als Bild erzeugen (schneller als SVG-Filter, auch beim Zoomen)
 let sisalUrl = null;
@@ -57,6 +73,12 @@ export function createBoard({ numbers = true, className = '', wide = false, mid 
   } else svg.append(el('circle', { r: 121, class: 'b-rim' }));
   const parts = {};
   const add = (key, node) => { (parts[key] ||= []).push(node); svg.append(node); };
+  const RS = RING_STYLES[RING];
+  if (RS && numbers) {
+    const rg = el('g', { class: 'b-ringseg' });
+    ORDER.forEach((n, i) => rg.append(el('path', { d: sector(R.dOut, 121, i * 18 - 9, i * 18 + 9), fill: RS.ring(i), style: `fill:${RS.ring(i)}` })));
+    svg.append(rg);
+  }
 
   ORDER.forEach((n, i) => {
     const a1 = i * 18 - 9, a2 = i * 18 + 9;
@@ -69,6 +91,7 @@ export function createBoard({ numbers = true, className = '', wide = false, mid 
       const a = i * 18, [x, y] = pt(real ? 112.6 : R.num, a);
       const t = el('text', { x: x.toFixed(1), y: y.toFixed(1), class: 'b-num', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
       if (real) t.setAttribute('transform', `rotate(${a > 90 && a < 270 ? a - 180 : a} ${x.toFixed(1)} ${y.toFixed(1)})`);
+      if (RS) t.style.fill = RS.num(i);
       t.textContent = n; t.dataset.n = n; svg.append(t);
     }
   });

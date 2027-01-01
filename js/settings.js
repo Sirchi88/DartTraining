@@ -24,6 +24,8 @@ export const SETTINGS_SCHEMA = [
   { section: 'Around the Clock', key: 'atcDoubleLimit', label: 'Fehlwurf-Grenze Doppel', type: 'number', min: 0, max: 500, step: 1, default: 30 },
   { section: 'Around the Clock', key: 'atcBoardLimit', label: 'Fehlwurf-Grenze Uhrzeigersinn', type: 'number', min: 0, max: 500, step: 1, default: 10 },
   { section: 'Around the Clock', key: 'atcTripleLimit', label: 'Fehlwurf-Grenze Triple', type: 'number', min: 0, max: 500, step: 1, default: 30 },
+  { section: 'Around the Clock', key: 'atcLimitOn', label: 'Fehlwurf-Grenze aktiv', hint: 'Aus = ohne Grenze spielen', type: 'toggle', default: true },
+  { section: 'Around the Clock', key: 'atcRetryOffer', label: '„Nochmal“ anbieten', hint: 'Sobald die Grenze überschritten ist, fragt die App, ob du von vorne beginnen willst', type: 'toggle', default: true },
 
   { section: 'Random Checkouts', key: 'coMin', label: 'Range von', hint: 'Empfohlen: 20', type: 'number', min: 2, max: 170, step: 1, default: 20 },
   { section: 'Random Checkouts', key: 'coMax', label: 'Range bis', hint: 'Empfohlen: 90', type: 'number', min: 2, max: 170, step: 1, default: 90 },
@@ -54,17 +56,17 @@ export const SETTINGS_SCHEMA = [
   { section: 'Höher 41 – Tiefer 26', key: 'hlPlayers', label: 'Standard-Spieleranzahl', type: 'number', min: 2, max: 8, step: 1, default: 2 },
   { section: 'Höher 41 – Tiefer 26', key: 'hlInput', label: 'Standard-Eingabe', type: 'choice', options: [['darts', '3 Darts'], ['sum', 'Summe']], default: 'sum' },
 
-  { section: 'Darts lernen', key: 'learnDiff', label: 'Standard-Schwierigkeit', hint: 'Zeit pro Aufgabe', type: 'choice', options: [['relaxed', 'Entspannt 10s'], ['easy', 'Leicht 7s'], ['medium', 'Mittel 5s'], ['hard', 'Hart 3s'], ['leek', 'TheLeek 2s']], default: 'medium' },
-  { section: 'Darts lernen', key: 'learnRounds', label: 'Standard-Runden', type: 'number', min: 1, max: 50, step: 1, default: 10 },
-  { section: 'Darts lernen', key: 'finishMin', label: 'Finish-Wege: Range von', type: 'number', min: 2, max: 170, step: 1, default: 2 },
-  { section: 'Darts lernen', key: 'finishMax', label: 'Finish-Wege: Range bis', type: 'number', min: 2, max: 170, step: 1, default: 170 },
-  { section: 'Darts lernen', key: 'transMin', label: 'Übergänge: Rest von', type: 'number', min: 182, max: 350, step: 1, default: 265 },
-  { section: 'Darts lernen', key: 'transMax', label: 'Übergänge: Rest bis', type: 'number', min: 182, max: 350, step: 1, default: 320 },
-  { section: 'Darts lernen', key: 'transMode', label: 'Übergänge: Modus', type: 'choice', options: [['learn', 'Lernen'], ['train', 'Üben']], default: 'learn' },
-  { section: 'Darts lernen', key: 'callerView', label: 'Caller: Ansicht', type: 'choice', options: [['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], default: 'tv' },
-  { section: 'Darts lernen', key: 'callerMs', label: 'Caller: Abstand der Darts', type: 'choice', options: [[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], default: 1000 },
-  { section: 'Darts lernen', key: 'callerThrower', label: 'Caller: Werfer', type: 'choice', options: [['amateur', 'Amateur'], ['gut', 'Gut'], ['leek', 'The Leek']], default: 'gut' },
-  { section: 'Darts lernen', key: 'quizCount', label: 'Quiz: Fragen pro Runde', type: 'number', min: 1, max: 50, step: 1, default: 10 },
+  { section: 'Darts Theorie', key: 'learnDiff', label: 'Standard-Schwierigkeit', hint: 'Zeit pro Aufgabe', type: 'choice', options: [['relaxed', 'Entspannt 10s'], ['easy', 'Leicht 7s'], ['medium', 'Mittel 5s'], ['hard', 'Hart 3s'], ['leek', 'TheLeek 2s']], default: 'medium' },
+  { section: 'Darts Theorie', key: 'learnRounds', label: 'Standard-Runden', type: 'number', min: 1, max: 50, step: 1, default: 10 },
+  { section: 'Darts Theorie', key: 'finishMin', label: 'Finish-Wege: Range von', type: 'number', min: 2, max: 170, step: 1, default: 2 },
+  { section: 'Darts Theorie', key: 'finishMax', label: 'Finish-Wege: Range bis', type: 'number', min: 2, max: 170, step: 1, default: 170 },
+  { section: 'Darts Theorie', key: 'transMin', label: 'Übergänge: Rest von', type: 'number', min: 182, max: 350, step: 1, default: 265 },
+  { section: 'Darts Theorie', key: 'transMax', label: 'Übergänge: Rest bis', type: 'number', min: 182, max: 350, step: 1, default: 320 },
+  { section: 'Darts Theorie', key: 'transMode', label: 'Übergänge: Modus', type: 'choice', options: [['learn', 'Lernen'], ['train', 'Üben']], default: 'learn' },
+  { section: 'Darts Theorie', key: 'callerView', label: 'Caller: Ansicht', type: 'choice', options: [['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], default: 'tv' },
+  { section: 'Darts Theorie', key: 'callerMs', label: 'Caller: Abstand der Darts', type: 'choice', options: [[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], default: 1000 },
+  { section: 'Darts Theorie', key: 'callerThrower', label: 'Caller: Werfer', type: 'choice', options: [['amateur', 'Amateur'], ['gut', 'Gut'], ['leek', 'The Leek']], default: 'gut' },
+  { section: 'Darts Theorie', key: 'quizCount', label: 'Quiz: Fragen pro Runde', type: 'number', min: 1, max: 50, step: 1, default: 10 },
 
   { section: 'Scoring-Runden', key: 'scRounds', label: 'Aufnahmen', type: 'choice', options: [[10, '10'], [15, '15'], [20, '20'], [30, '30']], default: 15 },
   { section: 'Scoring-Runden', key: 'scTarget', label: 'Ziel', type: 'choice', options: [['T20', 'T20'], ['T19', 'T19'], ['free', 'Frei']], default: 'T20' },
@@ -154,6 +156,9 @@ export function normalizeSettings(raw, knownGameIds) {
   s.quickStarts = s.quickStarts.filter(q => q && q.t).slice(0, 3);
   if (typeof s.fullscreenGames !== 'boolean') s.fullscreenGames = false;
   if (!['classic', 'noir'].includes(s.boardSkin)) s.boardSkin = 'classic';
+  if (typeof s.ringStyle !== 'string') s.ringStyle = 'default';
+  if (typeof s.atcLimitOn !== 'boolean') s.atcLimitOn = true;
+  if (typeof s.atcRetryOffer !== 'boolean') s.atcRetryOffer = true;
   if (!Array.isArray(s.homeKpis) || s.homeKpis.length !== 3) s.homeKpis = [{ m: 'x01avg' }, { m: 'dblq' }, { m: 'streak', goal: 7 }];
   if (!s.playerCard || typeof s.playerCard !== 'object') s.playerCard = {};
   if (!Array.isArray(s.hlNames)) s.hlNames = [];

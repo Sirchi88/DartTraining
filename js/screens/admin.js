@@ -1,5 +1,5 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
-import { setBoardStyle, boardStyle, createBoard } from '../board.js';
+import { setBoardStyle, boardStyle, createBoard, setRingStyle, ringStyle } from '../board.js';
 import { toggleFullscreen } from '../fullscreen.js';
 import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog, ICONS } from '../ui.js';
 import { sound } from '../sound.js';
@@ -222,10 +222,15 @@ export function renderAdmin({ onBack, embedded = false }) {
     const bs = store.settings.boardStyle || 'real';
     const prevBoard = k => { const old = boardStyle(); setBoardStyle(k); const b = createBoard({ className: 'bs-board' }); setBoardStyle(old); return b.el; };
     const fsOn = !!document.fullscreenElement;
+    const RINGS = [['default', 'Standard'], ['bavaria', 'Bayern'], ['graphite', 'Graphit'], ['white', 'Weiß'], ['blue', 'Blau'], ['green', 'Grün'], ['darkgreen', 'Dunkelgrün'], ['rainbow', 'Bunt'], ['darkred', 'Dunkelrot']];
+    const prevRing = k => { const old = ringStyle(); setRingStyle(k); const b = createBoard({ className: 'rs-board' }); setRingStyle(old); return b.el; };
     return h('div', { class: 'card' }, h('h3', {}, 'Darstellung'),
       h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dartboard', h('small', {}, 'Gilt für alle Spiele mit Board – sofort beim nächsten Spiel')),
         h('div', { class: 'bs-grid' }, BOARDS.map(([k, name, desc]) => h('button', { class: `bs-opt${k === bs ? ' on' : ''}`, onClick: () => { update({ boardStyle: k }); setBoardStyle(k); render(); toast(`Board: ${name}`); } },
           prevBoard(k), h('b', {}, name), h('span', {}, desc))))),
+      h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Zahlenring', h('small', {}, 'Farbe des äußeren Rings mit den Zahlen')),
+        h('div', { class: 'rs-grid' }, RINGS.map(([k, name]) => h('button', { class: `rs-opt${k === (store.settings.ringStyle || 'default') ? ' on' : ''}`, onClick: () => { update({ ringStyle: k }); setRingStyle(k); render(); toast(`Zahlenring: ${name}`); } },
+          prevRing(k), h('b', {}, name))))),
       h('div', { class: 'field' }, h('div', { class: 'f-label' }, 'Spiele im Vollbild', h('small', {}, 'Beim Spielstart automatisch Vollbild (Browser). Oben rechts gibt es zusätzlich den Vollbild-Knopf.')),
         toggleSwitch(!!store.settings.fullscreenGames, v => update({ fullscreenGames: v }), 'Spiele im Vollbild')),
       document.fullscreenEnabled ? h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '6px' }, onClick: () => { toggleFullscreen(); setTimeout(render, 300); } }, fsOn ? 'Vollbild beenden' : 'Jetzt Vollbild') : null,

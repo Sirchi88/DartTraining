@@ -64,7 +64,7 @@ export function learnFlow(app) {
   function hub() {
     stopGame();
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Darts lernen', h('span', { class: 'sub' }, 'Rechnen, Wissen, Duelle'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Darts Theorie', h('span', { class: 'sub' }, 'Rechnen, Wissen, Duelle'))),
       h('div', { class: 'scroll' },
         h('div', { class: 'learn-cards' }, Object.entries(LEARN_GAMES).map(([id, g]) => learnCard(id, g))),
         h('button', { class: 'btn ghost', style: { width: '100%', marginTop: '14px' }, onClick: joinByCode }, 'Versus-Code eingeben'))),

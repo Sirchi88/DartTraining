@@ -1,4 +1,4 @@
-import { setBoardStyle } from './board.js';
+import { setBoardStyle, setRingStyle } from './board.js';
 import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode, Countdown, fmtClock } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
@@ -30,6 +30,7 @@ import { newsPill, newsDialog } from './news.js';
 store.init(GAME_IDS);
 applyTheme(store.settings.theme);
 setBoardStyle(store.settings.boardStyle);
+setRingStyle(store.settings.ringStyle);
 const isTsv = () => store.settings.theme === 'tsv';
 export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/app-icon.svg');
 sound.setEnabled(store.settings.sound);
@@ -63,11 +64,15 @@ let curTab = 'home';          // aktiver Reiter der Tab-Leiste     // Rücksprun
 
 function show(screenEl, { back = null } = {}) {
   cleanup?.(); cleanup = null; keyHandler = null;
+  // Fokus zurücksetzen: Tastatur-Eingaben landen direkt im neuen Screen
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur?.();
   document.querySelectorAll('.prog-tl').forEach(e => e.remove());
   backAction = back;
   // Tab-Leiste bleibt in allen Menüs stehen – nur in Spielen, Quiz und laufenden Trainings nicht
   const noTab = session || screenEl.classList.contains('no-tab') || screenEl.classList.contains('home3')
-    || screenEl.querySelector('.game, .ib-close, .pro-tabbar');
+    || screenEl.querySelector('.game, .ib-close, .pro-tabbar')
+    // Screens mit großem Start-Knopf unten: keine Tab-Leiste, damit nichts den Knopf verdeckt
+    || screenEl.querySelector(':scope > .controls .btn.huge');
   app.replaceChildren(screenEl, ...(noTab ? [] : [tabbar(curTab)]));
   app.classList.toggle('with-tabbar', !noTab);
   app.scrollTop = 0;
@@ -88,9 +93,13 @@ window.addEventListener('popstate', () => {
 // Tastenkürzel: zuerst passender Button (data-key) auf dem aktuellen Screen, sonst Spiel-Handler (Ziffern etc.)
 document.addEventListener('keydown', e => {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (document.querySelector('.leek-intro')) { e.preventDefault(); return; }
-  const gi = document.querySelector('.game-intro'); if (gi) { e.preventDefault(); gi.click(); return; }
-  const tag = e.target?.tagName;
+  // Ziffern gehen immer durch – auch während einer Intro-Animation (sonst wird die erste Zahl verschluckt)
+  const isDigit = /^[0-9]$/.test(e.key);
+  if (document.querySelector('.leek-intro') && !isDigit) { e.preventDefault(); return; }
+  const gi = document.querySelector('.game-intro'); if (gi) { gi.click(); if (!isDigit) { e.preventDefault(); return; } }
+  let tag = e.target?.tagName;
+  // Unsichtbares oder entferntes Eingabefeld hat noch den Fokus → ignorieren, Taste geht an das Spiel
+  if ((tag === 'INPUT' || tag === 'TEXTAREA') && (!e.target.isConnected || e.target.offsetParent === null || (document.querySelector('#app .sc-entry, #app .keypad') && !e.target.closest('.modal')))) { e.target.blur?.(); tag = 'BODY'; }
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
     if (e.key === 'Escape') e.target.blur();
     if (e.key !== 'Enter') return;
@@ -146,7 +155,7 @@ function goHomeInner() {
       tile('', h('img', { class: `tile-art ${isTsv() ? 'tsv' : 'thrower'}`, src: isTsv() ? 'icons/tsv.webp' : 'icons/thrower.webp', alt: '' }), 'Einzeltraining', 'Wenn’s auch mal nur eins sein darf.', () => goSingles()),
       s.versus ? tile('versus', isTsv() ? h('span', { class: 'tile-art tsv-duo' }, h('img', { src: 'icons/tsv.webp', alt: '' }), h('img', { src: 'icons/tsv.webp', alt: '' })) : h('img', { class: 'tile-art duel', src: 'icons/duel.webp', alt: '' }), 'Versus', 'Duell auf einem Gerät.', () => versusFlow(appApi()).start()) : null,
       tile('', h('span', { class: 'tile-art svg', html: ICONS.academy }), 'Leek Academy', 'Vom Anfänger zum Profi: Lektionen, Mental-Tipps, Level-Challenges.', () => academyFlow(appApi()).start()),
-      tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start())),
+      tile('', h('span', { class: 'tile-art svg', html: ICONS.learn }), 'Darts Theorie', 'Rechnen, Finish-Wege, Caller, Quiz – auch im Duell.', () => learnFlow(appApi()).start())),
     h('p', { class: 'resume-hint' }, 'Konzentriert aufwärmen – dann ab ins Match. 🎯')));
 }
 
@@ -189,7 +198,7 @@ function proHome(s, st) {
         tile('dart', 'Einzeltraining', `${GAMES.length} Spiele`, () => goSingles()),
         s.versus ? tile('duel', 'Versus', 'Duell auf einem Gerät', () => versusFlow(appApi()).start()) : null,
         tile('academy', 'Leek Academy', 'Lektionen, Theorie, Level', () => academyFlow(appApi()).start()),
-        tile('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Quiz', () => learnFlow(appApi()).start())))));
+        tile('learn', 'Darts Theorie', 'Rechnen, Finish-Wege, Quiz', () => learnFlow(appApi()).start())))));
   countUp(kpiBox);
   cleanup = qs.stop;
 }
@@ -285,7 +294,7 @@ function goMore() {
         row('chart', 'Statistik', 'Dashboard, Verlauf, Rekorde', goStats),
         row('star', 'Neuigkeiten', 'Neue Spiele & Änderungen', () => newsDialog(id => openSingle(id, goMore))),
         row('academy', 'Leek Academy', 'Einstufung, Lektionen, Theorie', () => academyFlow(appApi()).start()),
-        row('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz', () => learnFlow(appApi()).start()),
+        row('learn', 'Darts Theorie', 'Rechnen, Finish-Wege, Caller, Quiz', () => learnFlow(appApi()).start()),
         row('phone', 'App auf den Homescreen', 'Vollbild & offline', () => subPage('App installieren', () => installCard(goMore)))),
       h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'))), { back });
 }
@@ -311,7 +320,7 @@ const HOME_ITEMS = s => [
   { k: 'single', ic: 'dart', title: 'Einzeltraining', sub: `${GAMES.length} Spiele – such dir eins aus`, go: () => goSingles() },
   s.versus ? { k: 'vs', ic: 'duel', title: 'Versus', sub: 'Duell auf einem Gerät', go: () => versusFlow(appApi()).start() } : null,
   { k: 'academy', ic: 'academy', short: 'Academy', title: 'Leek Academy', sub: 'Lektionen, Mental-Tipps, Level-Challenges', go: () => academyFlow(appApi()).start() },
-  { k: 'learn', ic: 'learn', short: 'Lernen', title: 'Darts lernen', sub: 'Rechnen, Finish-Wege, Caller, Quiz', go: () => learnFlow(appApi()).start() },
+  { k: 'learn', ic: 'learn', short: 'Lernen', title: 'Darts Theorie', sub: 'Rechnen, Finish-Wege, Caller, Quiz', go: () => learnFlow(appApi()).start() },
 ].filter(Boolean);
 const lastSession = () => [...store.sessions].sort((a, b) => (b.end || b.start) - (a.end || a.start))[0] || null;
 const weekCount = () => { const d = new Date(); const day = (d.getDay() + 6) % 7; d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - day); return store.sessions.filter(x => x.start >= d.getTime()).length; };
@@ -679,7 +688,8 @@ function runGame(gameId, { autoStart = false, returnTo = null, resumeData = null
   };
   const clockIv = inProgram ? setInterval(() => root.isConnected ? paintClocks() : clearInterval(clockIv), 1000) : null;
 
-  if (store.settings.fullscreenGames) enterFullscreen();
+  // Automatisches Vollbild nur einmal pro Training – wer es verlässt, bleibt draußen
+  if (store.settings.fullscreenGames && !session.fsAuto) { session.fsAuto = true; enterFullscreen(); }
   show(h('section', { class: 'screen' },
     h('div', { class: 'topbar' },
       h('button', { class: 'icon-btn info-btn', 'aria-label': 'Spielerklärung', title: 'So geht’s', html: ICONS.info, onClick: () => showInfo(game) }),
@@ -799,6 +809,7 @@ function goSummary() {
   setTimeout(checkBadges, 600);
   show(renderSummary(session, {
     onAddCheckouts: () => runGame('checkouts', { autoStart: true, returnTo: 'summary' }),
+    onReplay: id => runGame(id, { autoStart: true, returnTo: 'summary' }),
     onDone: () => goHome(),
     onHistory: () => { endSession(); goHistory(); },
   }), { back: () => goHome() });

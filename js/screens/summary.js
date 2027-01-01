@@ -18,7 +18,7 @@ export function readiness(session, settings) {
   return { ready: reasons.length === 0, reasons };
 }
 
-export function renderSummary(session, { onAddCheckouts, onDone, onHistory }) {
+export function renderSummary(session, { onAddCheckouts, onReplay, onDone, onHistory }) {
   const settings = store.settings;
   const total = (session.end || Date.now()) - session.start;
   const { ready, reasons } = readiness(session, settings);
@@ -36,23 +36,24 @@ export function renderSummary(session, { onAddCheckouts, onDone, onHistory }) {
         kpi('Ø pro Spiel', fmtDuration(total / Math.max(1, session.results.length)).replace(/ \d+ s$/, ''))),
       ready
         ? h('div', { class: 'ready yes' }, h('div', { class: 'head' }, 'Bereit fürs Match! 🎯'), h('p', {}, 'Gut eingespielt – viel Erfolg!'))
-        : h('div', { class: 'ready no' },
-            h('div', { class: 'head' }, 'Noch nicht ganz –'),
-            h('p', {}, 'eine Runde Checkouts dranhängen?'),
-            h('p', { class: 'muted small-text' }, reasons.join(' · ')),
-            h('button', { class: 'btn primary', onClick: onAddCheckouts }, 'Checkouts starten')),
+        : null,
       compareCard(session),
       h('div', { class: 'card' },
         h('h3', {}, 'Spiele'),
-        session.results.map(r => {
+        session.results.map((r, i, all) => {
           const g = gameById(r.gameId);
           const sum = g ? g.summary(r.data, settings) : { value: '–' };
-          return h('div', { class: 'result-row sum-row' },
+          const isLast = all.findLastIndex(x => x.gameId === r.gameId) === i;
+          const notYet = sum.bad && isLast ? h('div', { class: 'ready no inline' },
+            h('div', { class: 'head' }, 'Noch nicht ganz –'),
+            h('p', {}, `${sum.value}${sum.note ? ` (${sum.note})` : ''}. Willst du ${g.name} nochmal spielen?`),
+            h('button', { class: 'btn primary small', onClick: () => (onReplay ? onReplay(r.gameId) : onAddCheckouts()) }, 'Nochmal spielen')) : null;
+          return [h('div', { class: 'result-row sum-row' },
             glyphNode(g?.glyph, `sg-ic small${String(g?.glyph).startsWith('@') ? ' ic' : String(g?.glyph).length > 2 ? ' mid' : ''}`),
             h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { class: 'name' }, g?.name ?? r.gameId), h('div', { class: 'muted small-text' }, `Dauer ${fmtDuration(r.durationMs)}`)),
             h('div', { class: 'val' },
               h('div', {}, sum.value, sum.bad === true ? h('span', { class: 'tag bad' }, sum.badTag || 'über') : sum.bad === false ? h('span', { class: 'tag ok' }, sum.okTag || 'ok') : null),
-              sum.note ? h('div', { class: 'muted small-text' }, sum.note) : null));
+              sum.note ? h('div', { class: 'muted small-text' }, sum.note) : null)), notYet];
         }))),
     h('div', { class: 'controls' },
       h('div', { class: 'btn-row' },

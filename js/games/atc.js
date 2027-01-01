@@ -1,5 +1,5 @@
 // Around the Clock (Single/Doppel/Triple) – Modus „Aus dem Kopf“ (selbst zählen) oder „Zum Mitklicken“ (jeden Dart quittieren).
-import { h, icon, segmented, fmtDuration } from '../ui.js';
+import { h, icon, segmented, fmtDuration, confirmDialog } from '../ui.js';
 import { optionCards } from '../setupui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
@@ -59,7 +59,8 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
       ],
     },
     mount(root, ctx) {
-      const limit = ctx.settings[limitKey] ?? 5;
+      const limitOn = ctx.settings.atcLimitOn !== false;
+      const limit = limitOn ? (ctx.settings[limitKey] ?? 5) : Infinity;
       let mode = ctx.settings.atcMode;
       if (varKey) { const vv = ATC_VARIANTS[ctx.settings[varKey]] ? ctx.settings[varKey] : v; V = ATC_VARIANTS[vv]; }
       const revKey = `${id}Rev`;
@@ -90,8 +91,8 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
       }
       const desc = h('p', { class: 'muted small-text', style: { margin: '6px 0 0' } });
       const modeDesc = () => mode === 'simple'
-        ? `Du zählst selbst. Tippe bei jedem Fehlwurf auf „Fehlwurf“ und am Ende auf „Geschafft“. Grenze: ${limit} Fehlwürfe.`
-        : `Das Zielfeld blinkt auf der Scheibe. Jeden Dart mit „Treffer“ oder „Fehlwurf“ quittieren. Grenze: ${limit}.`;
+        ? `Du zählst selbst. Tippe bei jedem Fehlwurf auf „Fehlwurf“ und am Ende auf „Geschafft“. ${limitOn ? `Grenze: ${limit} Fehlwürfe.` : 'Ohne Fehlwurf-Grenze.'}`
+        : `Das Zielfeld blinkt auf der Scheibe. Jeden Dart mit „Treffer“ oder „Fehlwurf“ quittieren. ${limitOn ? `Grenze: ${limit}.` : 'Ohne Grenze.'}`;
       desc.textContent = modeDesc();
 
       function start() {
@@ -112,6 +113,10 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
         if (mode === 'detailed') { const k = targets[idx].key; fieldMiss[k] = (fieldMiss[k] || 0) + 1; }
         sound.play('miss');
         render();
+        if (limitOn && ctx.settings.atcRetryOffer !== false && misses === limit + 1) {
+          confirmDialog({ title: 'Fehlwurf-Grenze überschritten', text: `${misses} Fehlwürfe – deine Grenze liegt bei ${limit}. Willst du nochmal von vorne beginnen?`, ok: 'Nochmal', cancel: 'Weiterspielen' })
+            .then(ok => { if (ok) { store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, misses, limit, repeated: true }); start(); } });
+        }
       };
       const undo = () => {
         const last = history.pop();
@@ -119,10 +124,10 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
         else if (last === 'miss') { misses--; if (mode === 'detailed') { const k = targets[idx].key; fieldMiss[k] = Math.max(0, (fieldMiss[k] || 0) - 1); } }
         render();
       };
-      const result = () => ({ misses, limit, over: misses > limit, attempts, mode, reverse });
+      const result = () => ({ misses, limit: limitOn ? limit : null, over: misses > limit, attempts, mode, reverse });
       const leave = () => {
         // Statistik sichern
-        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, reverse, misses, limit, durationMs: Date.now() - startedAt, ...(mode === 'detailed' ? { fieldMiss: { ...fieldMiss } } : {}) });
+        store.log('atcRuns', { id: uid(), date: Date.now(), game: id, mode, reverse, misses, limit: limitOn ? limit : null, durationMs: Date.now() - startedAt, ...(mode === 'detailed' ? { fieldMiss: { ...fieldMiss } } : {}) });
         if (mode === 'detailed') for (const t of targets) store.addFieldStat(t.key, 1 + (fieldMiss[t.key] || 0), 1);
         ctx.finish(result());
       };
@@ -135,7 +140,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
             h('div', { class: 'stage' },
               h('div', { class: 'label' }, `${name} – geschafft`),
               h('div', { class: `big${over ? '' : ' leek'}` }, misses),
-              h('p', { class: 'hint' }, misses === 1 ? 'Fehlwurf' : 'Fehlwürfe', h('br'), h('span', { class: 'small-text' }, `Grenzwert: ${limit}`)),
+              h('p', { class: 'hint' }, misses === 1 ? 'Fehlwurf' : 'Fehlwürfe', h('br'), h('span', { class: 'small-text' }, limitOn ? `Grenzwert: ${limit}` : 'ohne Grenze')),
               over ? h('div', { class: 'recommend' }, 'Empfehlung: Nochmal machen')
                    : h('div', { class: 'ok-badge' }, 'Im grünen Bereich ✓'),
               h('div', { class: 'statline' },
@@ -158,7 +163,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
               h('div', { class: 'board-wrap small' }, board.el),
               h('div', { class: 'label' }, `${targets.slice(0, 4).map(t => t.label).join(' → ')} … ${targets.at(-1).label}${reverse ? ' · Reverse' : ''}`),
               h('div', { class: `big medium${misses > limit ? ' warn' : ''}` }, misses),
-              h('div', { class: 'label' }, `Fehlwürfe · Grenze ${limit}`)),
+              h('div', { class: 'label' }, limitOn ? `Fehlwürfe · Grenze ${limit}` : 'Fehlwürfe')),
             h('div', { class: 'controls' },
               h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: miss }, 'Fehlwurf'),
               h('div', { class: 'btn-row' },
@@ -173,7 +178,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
           h('div', { class: 'stage' },
             h('div', { class: 'atc-head' },
               h('div', {}, h('div', { class: 'label' }, `Feld ${idx + 1}/${targets.length}`), h('div', { class: 'big medium' }, t.label)),
-              h('div', { class: `stat${misses > limit ? ' red' : ''}` }, h('b', {}, misses), h('span', {}, `Fehl · max ${limit}`))),
+              h('div', { class: `stat${misses > limit ? ' red' : ''}` }, h('b', {}, misses), h('span', {}, limitOn ? `Fehl · max ${limit}` : 'Fehlwürfe'))),
             h('div', { class: 'board-wrap' }, board.el),
             h('p', { class: 'hint', style: { visibility: t.key === 'BULL' ? 'visible' : 'hidden' } }, 'Bull ', h('strong', {}, 'oder'), ' Bullseye – eins reicht')),
           h('div', { class: 'controls' },
@@ -192,6 +197,7 @@ function atcGame({ id, v, limitKey, order = NUMS, title = null, varKey = null })
       ctx.leek ? start() : setup();
     },
     summary(data, settings) {
+      if (data.limit === null) return { value: `${data.misses} Fehlwürfe`, note: 'ohne Grenze' };
       const limit = data.limit ?? settings[limitKey];
       const over = data.misses > limit;
       return { value: `${data.misses} Fehlwürfe`, note: over ? `über Grenze ${limit}` : `unter Grenze ${limit}`, bad: over, badTag: 'über', okTag: 'unter' };
