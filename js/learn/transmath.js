@@ -13,8 +13,11 @@ export const TARGETS = [
   ...[20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(n => `S${n}`),
   ...[20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map(n => `D${n}`),
 ];
-const PS = [0.25, 0.35, 0.5];
-export const SIM_P = 0.35;
+// Trefferquote aufs Triple/Doppel: im Setup wählbar. Ohne Wahl: Mittel über drei Spielstärken.
+const PS_DEFAULT = [0.25, 0.35, 0.5];
+let PS = PS_DEFAULT;
+export let SIM_P = 0.5;
+export function setHitRate(p) { SIM_P = p || 0.5; PS = p ? [p] : PS_DEFAULT; }
 
 // Was passiert, wenn man auf key zielt: [[Wahrscheinlichkeit, Ergebnis-Key], …]
 // Triple verfehlt → Single derselben Zahl. Doppel verfehlt → halb Single, halb daneben.
@@ -22,6 +25,7 @@ export const SIM_P = 0.35;
 // 'S~' = irgendein Single (Ø 10 Punkte) beim verfehlten Bull.
 export function outcomes(key, p) {
   if (key === 'MISS') return [[1, 'MISS']];
+  if (p >= 1) return [[1, key]]; // „Immer treffen“: der Dart landet genau im getippten Feld
   if (key === '50') return [[p * 0.5, '50'], [0.55, '25'], [0.45 - p * 0.5, 'S~']];
   if (key === '25') return [[0.6, '25'], [p * 0.25, '50'], [0.4 - p * 0.25, 'S~']];
   const m = /^([SDT])(\d+)$/.exec(key);
@@ -90,7 +94,7 @@ function follow(r, d, first, pat) {
   let rest = r, t = first;
   for (let i = 0; i < d; i++) {
     if (i > 0) t = bestTarget(rest, d - i).t;
-    const o = outcomes(t, 0.5);
+    const o = outcomes(t, SIM_P >= 1 ? 1 : 0.5);
     const res = o.length === 1 ? o[0][1] : (pat[i] ? o[0][1] : o[1][1]);
     rest -= valOf(res);
     steps.push(res);
@@ -114,6 +118,6 @@ export function whyExample(r, d, best, mine) {
 }
 // Bei letztem Dart: was bleibt bei Treffer / Single?
 export function lastDartView(r, t) {
-  return outcomes(t, 0.5).slice(0, 2).map(([, res]) => ({ res, rest: r - valOf(res), ok: fin(r - valOf(res)) }));
+  return outcomes(t, SIM_P >= 1 ? 1 : 0.5).slice(0, 2).map(([, res]) => ({ res, rest: r - valOf(res), ok: fin(r - valOf(res)) }));
 }
 export const isFinish = fin;

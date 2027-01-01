@@ -5,7 +5,7 @@ import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
 import { rpick, rshuffle } from '../rng.js';
 import { interactiveBoard, pointIn } from './iboard.js';
 import { finishPool, solution, validStatus, conventional } from './finishmath.js';
-import { judge, simulate, whyExample, lastDartView, isFinish } from './transmath.js';
+import { judge, simulate, whyExample, lastDartView, isFinish, setHitRate } from './transmath.js';
 import { BOGEYS } from '../checkouts.js';
 import { DIFFS, timeBar, tracker, fmtSec } from './common.js';
 import { loadQuiz, CAT_COLORS } from './quizdata.js';
@@ -198,6 +198,8 @@ export function runTrans({ root, cfg, rng, onDone, setCleanup }) {
   const lo = Math.max(182, Math.min(cfg.min, cfg.max)), hi = Math.min(350, Math.max(cfg.min, cfg.max));
   const tasks = [];
   for (let n = 0, prev = null; n < cfg.rounds; n++) { let r; do { r = lo + Math.floor(rng() * (hi - lo + 1)); } while (r === prev && hi > lo); tasks.push(r); prev = r; }
+  const hit = [35, 50, 75, 100].includes(Number(cfg.hit)) ? Number(cfg.hit) : 50;
+  setHitRate(hit / 100);
   const tr = tracker(cfg.rounds * 3);
   const ib = interactiveBoard({ onPick: k => pick(k) });
   let i = 0, rest = 0, d = 0, keys = [], phase = 'aim', t0 = 0, finishes = 0;
@@ -257,7 +259,9 @@ export function runTrans({ root, cfg, rng, onDone, setCleanup }) {
     rest -= dartValue(res);
     keys.push(res);
     d++;
-    const thrown = line('res', `Geworfen: `, h('b', {}, dartLabel(res)), ` → Rest ${rest}`);
+    const missed = res !== k;
+    const thrown = line(`res${missed ? ' miss' : ' hit'}`, 'Gezielt ', h('b', {}, dartLabel(k)), ' → geworfen ', h('b', {}, dartLabel(res)),
+      missed ? (k[0] === 'S' ? ' (ins Triple gerutscht)' : res === 'MISS' ? ' (daneben)' : ' (knapp verfehlt)') : ' ✓', ` · Rest ${rest}`);
     el.fb.replaceChildren(explain(before, left, j, k), thrown);
     el.fb.className = `lg-feedback tr-fb ${j.ok ? 'ok' : 'bad'}`;
     if (d >= 3) {

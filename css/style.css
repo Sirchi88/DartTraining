@@ -2554,3 +2554,5 @@ body { bottom: auto; height: var(--app-h, 100%); }
   .game.caller-game .num-pad { width: 100%; }
   .game.caller-game .num-pad button { min-height: clamp(64px, 10dvh, 96px); font-size: 1.8rem; }
 }
+.tr-line.res.miss b:last-of-type { color: #FFD23F; }
+.tr-line.res.hit b:last-of-type { color: var(--leek-light); }
