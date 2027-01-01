@@ -1,3 +1,4 @@
+import { setBoardStyle } from './board.js';
 import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode, Countdown, fmtClock } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
@@ -25,6 +26,7 @@ import { newsPill, newsDialog } from './news.js';
 
 store.init(GAME_IDS);
 applyTheme(store.settings.theme);
+setBoardStyle(store.settings.boardStyle);
 const isTsv = () => store.settings.theme === 'tsv';
 export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/app-icon.svg');
 sound.setEnabled(store.settings.sound);

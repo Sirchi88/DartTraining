@@ -89,7 +89,7 @@ export function spark(values, { w = 120, hgt = 34, color = 'var(--leek-light)' }
 
 // Board-Heatmap aus Feldstatistik { key: [versuche, treffer] } → Quote farbig
 export function boardHeat(stats, { minAttempts = 3 } = {}) {
-  const b = createBoard({ className: 'heat-board', mid: true });
+  const b = createBoard({ className: 'heat-board', mid: true, real: false });
   const tone = q => (q >= 0.5 ? 'heat-4' : q >= 0.35 ? 'heat-3' : q >= 0.2 ? 'heat-2' : q >= 0.1 ? 'heat-1' : 'heat-0');
   for (const [k, [a, c]] of Object.entries(stats || {})) {
     if (a < minAttempts) continue;

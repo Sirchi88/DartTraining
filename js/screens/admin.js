@@ -1,4 +1,5 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
+import { setBoardStyle } from '../board.js';
 import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog } from '../ui.js';
 import { sound } from '../sound.js';
 import { store } from '../store.js';
@@ -43,7 +44,7 @@ export function renderAdmin({ onBack, embedded = false }) {
       h('div', { class: 'card' }, h('h3', {}, 'Zurücksetzen'),
         h('button', { class: 'btn ghost small', style: { width: '100%' }, onClick: async () => {
           if (await confirmDialog({ title: 'Einstellungen zurücksetzen?', text: 'Alle Einstellungen werden auf die Standardwerte gesetzt. Die Statistik bleibt erhalten.', ok: 'Zurücksetzen', danger: true })) {
-            store.saveSettings({ ...defaultSettings(GAME_IDS), playerCard: store.settings.playerCard, migr5: true, migr6: true, migr7: true }); sound.setEnabled(store.settings.sound); applyTheme(store.settings.theme); render(); toast('Standardwerte wiederhergestellt');
+            store.saveSettings({ ...defaultSettings(GAME_IDS), playerCard: store.settings.playerCard, migr5: true, migr6: true, migr7: true }); sound.setEnabled(store.settings.sound); applyTheme(store.settings.theme); setBoardStyle(store.settings.boardStyle); render(); toast('Standardwerte wiederhergestellt');
           }
         } }, 'Einstellungen auf Standard')),
       h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Alle Daten bleiben lokal auf diesem Gerät.'),
@@ -115,6 +116,7 @@ export function renderAdmin({ onBack, embedded = false }) {
       update({ [f.key]: v });
       if (f.key === 'sound') { sound.setEnabled(v); if (v) sound.play('hit'); }
       if (f.key === 'theme') applyTheme(v);
+      if (f.key === 'boardStyle') setBoardStyle(v);
       // z. B. Range-Grenzen getauscht → neu zeichnen
       if (store.settings[f.key] !== v) render();
     };

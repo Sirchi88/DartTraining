@@ -2,6 +2,7 @@ import { DEFAULT_CATS, DEFAULT_GAME_CATS } from './categories.js';
 // Einstellungs-Schema: Neue Einstellungen hier ergänzen – der Admin-Bereich
 // rendert sie automatisch. Typen: choice | number | toggle
 export const SETTINGS_SCHEMA = [
+  { section: 'Allgemein', key: 'boardStyle', label: 'Board-Stil', hint: 'Turnier-Original mit echten Pfeilen oder das flache klassische Board', type: 'choice', options: [['real', 'Turnier-Original'], ['classic', 'Klassisch']], default: 'real' },
   { section: 'Allgemein', key: 'theme', label: 'Design', hint: 'TheLeek-Design oder TSV-Design (TSV 1913 Ettringen)', type: 'choice', options: [['pro', 'Pro'], ['leek', 'TheLeek'], ['diagonal', 'TheLeek Diagonal'], ['clean', 'Clean List'], ['today', 'Heute-Karte'], ['dash', 'Dashboard'], ['tsv', 'TSV']], default: 'pro', custom: true },
   { section: 'Allgemein', key: 'sound', label: 'Töne', hint: 'Kurze Klick-, Treffer- und Timer-Töne', type: 'toggle', default: true },
   { section: 'Allgemein', key: 'versus', label: 'Versus im Startmenü', hint: 'Duell-Modus auf einem Gerät', type: 'toggle', default: true },

@@ -35,6 +35,7 @@ const METRIC = {
   atcx: ['darts', 'Darts', '', true],
   t4d: ['best', 'Erreicht', ''],
   fussball: ['visits', 'Aufnahmen', '', true],
+  uebergang: ['avg', 'Ø Aufnahmen', '', true],
 };
 
 // Alle gespielten Runden eines Spiels aus den gespeicherten Sessions

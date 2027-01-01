@@ -5,9 +5,11 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
-    id: '2027-01-01', date: '01.01.2027', title: 'Darts lernen: Übergänge üben',
-    games: [],
+    id: '2027-01-01b', date: '01.01.2027', title: 'Neues Board, echte Pfeile & Übergänge',
+    games: ['uebergang'],
     notes: [
+      'Neues Board Turnier-Original mit Sisal, Metall-Spinne und TheLeek-Aufdruck – dazu echte 3D-Pfeile (Leek Black). Unter Einstellungen → Board-Stil zurück auf Klassisch.',
+      'Neues Spiel Übergänge: von 250–350 so schnell wie möglich auf ein Finish stellen, endlos.',
       'Neu unter Darts lernen: Übergänge üben. Von 265–320 Rest Dart für Dart ein Finish stellen – mit Erklärung, warum z. B. bei 303 T19 besser ist.',
       'Ich werde Caller: echte 3D-Pfeile, TV-Kamera oder Caller-Sicht von der Seite und Auto-Zoom auf die Gruppe.',
       'Finish-Wege: Treffer leuchten mit Label, dein Weg wird als Linie gezeichnet, bei Fehlern zusätzlich der richtige Weg.',

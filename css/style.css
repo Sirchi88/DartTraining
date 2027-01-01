@@ -2556,3 +2556,23 @@ body { bottom: auto; height: var(--app-h, 100%); }
 }
 .tr-line.res.miss b:last-of-type { color: #FFD23F; }
 .tr-line.res.hit b:last-of-type { color: var(--leek-light); }
+
+/* ===== Board-Stil Turnier-Original ===== */
+.board.real .b-dark { fill: #151515; }
+.board.real .b-light { fill: #E6D6B8; }
+.board.real .b-red { fill: #DC2A1F; }
+.board.real .b-green { fill: #17A056; }
+.board.real .b-tex { opacity: .5; pointer-events: none; }
+.board.real .b-wire circle, .board.real .b-wire line { stroke: #CDD1D4; stroke-width: .5; opacity: 1; }
+.board.real .b-wire-sh circle, .board.real .b-wire-sh line { stroke: #000; stroke-width: .6; opacity: .5; fill: none; pointer-events: none; }
+.board.real .b-num { fill: #fff; font-family: "Rajdhani", var(--head); font-size: 12px; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: .6px; }
+.board.real .b-num.on { fill: var(--leek-light); font-size: 14px; }
+.board.real .b-deco { pointer-events: none; }
+.board.real .b-ring { fill: none; stroke: #F4F4F4; stroke-width: 1.1; }
+.board.real .b-print { fill: #8E8E8E; font-family: "Rajdhani", var(--head); font-weight: 700; font-size: 5.6px; letter-spacing: .4px; }
+.board.real .b-print.s { font-size: 4.8px; }
+.board.real .b-clip { fill: #2E2E2E; stroke: #000; stroke-width: .4; }
+.board.real .b-dart.real { animation: dartIn .25s ease-out; }
+.board.real .fly-dart .fd-inner { animation: dartFlyReal .34s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes dartFlyReal { from { transform: translate(18px, 40px) scale(1.9); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .board.real .fly-dart .fd-inner, .board.real .b-dart.real { animation: none; } }

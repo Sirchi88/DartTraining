@@ -1,4 +1,5 @@
 // Interaktives Dartboard für „Darts lernen“: antippbare Segmente, Lupe (Touch), Hover-Label (PC), fliegende Darts.
+import { dartSVG } from '../dart3d.js';
 import { h } from '../ui.js';
 import { createBoard, ORDER, WIDE } from '../board.js';
 import { dartLabel } from '../pads.js';
@@ -41,6 +42,8 @@ export function pointIn(key, rng = Math.random) {
 
 // view: 'front' (flach, wie bisher) | 'tv' (leicht gekippt, 3D-Pfeile) | 'caller' (seitlich neben dem Board, 3D-Pfeile)
 const VIEWS = { tv: { ry: -12, rx: 10, zs: 1.9 }, caller: { ry: 54, rx: 4, zs: 1.6 } };
+// Pfeil seitlich als Fläche für die 3D-Ansichten (zwei gekreuzte Ebenen)
+const realPlane = spin => `<svg viewBox="0 -13.33 80 26.66" preserveAspectRatio="none" aria-hidden="true">${dartSVG({ a: [1, 0, 0], shadow: false, spin })}</svg>`;
 const dartPlane = (fl, line) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ib-brl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f3f0"/><stop offset=".5" stop-color="#8d928d"/><stop offset="1" stop-color="#3a3e3a"/></linearGradient></defs><path d="M0 10L16 9.3L16 10.7Z" fill="#dcdcdc"/><rect x="16" y="7.6" width="28" height="4.8" rx="2" fill="url(#ib-brl)"/>${[20, 24, 28, 32, 36, 40].map(x => `<rect x="${x}" y="7.6" width="1.1" height="4.8" fill="#000" opacity=".3"/>`).join('')}<rect x="44" y="8.9" width="22" height="2.2" fill="#1a1a1a"/><path d="M60 10L76 .5L100 .5L97 10L100 19.5L76 19.5Z" fill="${fl}"/><path d="M60 10L100 10" stroke="${line}" stroke-width="1"/></svg>`;
 
 export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
@@ -135,15 +138,25 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
       gDarts.append(el('line', { x1: x.toFixed(2), y1: y.toFixed(2), x2: (x + 15).toFixed(2), y2: (y + 9).toFixed(2), class: 'd3-shadow' }),
         el('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: 1.5, class: 'fd-hit' }));
       const L = view === 'caller' ? 30 : 34;
+      const real = board.el.classList.contains('real');
       const node = h('div', { class: 'd3', style: { left: `${((x + 122) / 244) * 100}%`, top: `${((y + 122) / 244) * 100}%`, transform: `rotateX(12deg) rotateY(${(x * 0.04).toFixed(1)}deg)` } });
       const inner = h('div', { class: 'd3i' });
-      inner.innerHTML = `<div class="pl a" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#7CC242', '#3d6b22')}</div><div class="pl b" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#69ad34', '#3d6b22')}</div>`;
+      inner.innerHTML = real
+        ? `<div class="pl a" style="--L:${L}cqw;--h:${L / 3}cqw">${realPlane(0)}</div><div class="pl b" style="--L:${L}cqw;--h:${L / 3}cqw">${realPlane(90)}</div>`
+        : `<div class="pl a" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#7CC242', '#3d6b22')}</div><div class="pl b" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#69ad34', '#3d6b22')}</div>`;
       node.append(inner);
       d3Host.append(node);
       return [x, y];
     }
     const g = el('g', { transform: `translate(${x.toFixed(2)},${y.toFixed(2)})`, class: 'fly-dart' });
     const inner = el('g', { class: 'fd-inner' });
+    if (board.el.classList.contains('real')) {
+      // realistischer Pfeil, leicht unterschiedliche Winkel wie echte Würfe
+      const j = () => (rng() - .5) * .14;
+      inner.innerHTML = dartSVG({ a: [0.38 + j(), -0.5 + j(), 0.78], len: 1.05, spin: 30 + rng() * 30 });
+      g.append(inner); gDarts.append(g);
+      return [x, y];
+    }
     // Großer, klar erkennbarer Pfeil: Schatten, Spitze, Barrel, Schaft, Flights + Einschlagpunkt
     inner.append(
       el('line', { x1: 3, y1: 3, x2: 33, y2: -27, class: 'fd-shadow' }),

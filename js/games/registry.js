@@ -7,6 +7,7 @@ import sequence from './sequence.js';
 import { atcSingle, atcDouble, atcTriple, atcBoard } from './atc.js';
 import pm41 from './pm41.js';
 import score65 from './score65.js';
+import uebergang from './uebergang.js';
 import t4d from './t4d.js';
 import atcx from './atcx.js';
 import fussball from './fussball.js';
@@ -30,7 +31,7 @@ import lucky from './lucky.js';
 import bullhunter from './bullhunter.js';
 import ratingtest from './ratingtest.js';
 
-export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, atcBoard, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave, cricket, pressure, catch40, hundred, lucky, bullhunter, ratingtest, pm41, score65, atcx, t4d, fussball];
+export const GAMES = [warmup, sequence, atcSingle, atcDouble, atcTriple, atcBoard, switchGame, checkouts, doubles, l121, drill, survival, hilo, l170, x01, scoring, d27, setup, leave, cricket, pressure, catch40, hundred, lucky, bullhunter, ratingtest, pm41, score65, atcx, t4d, fussball, uebergang];
 
 // Kachel-Grafik + minimale Erklärung
 const META = {
@@ -64,6 +65,7 @@ const META = {
   atcx: ['3×', 'Jedes Feld 3× treffen – Extreme: sonst zurück.'],
   t4d: ['90+', 'Ab 90: 3 Aufnahmen pro Zahl, +1 oder −1.'],
   fussball: ['@ball', 'Anstoß aufs Bull, dann Tore schießen.'],
+  uebergang: ['@stepDown', '250–350: schnellstmöglich aufs Finish stellen.'],
   x01: ['501', '301/501/701 – allein oder gegen den Computer.'],
 };
 for (const g of GAMES) if (META[g.id]) { g.glyph = META[g.id][0]; g.tile = META[g.id][1]; }
