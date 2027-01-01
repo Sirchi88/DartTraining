@@ -3234,3 +3234,9 @@ body:has(.app.with-tabbar .pro-tabbar)::before {
 .qs-meta { flex-wrap: wrap; row-gap: 4px; }
 .qs-meta i { flex: 1 0 100%; }
 .qs-card { gap: 14px; }
+/* Unschärfe NUR im Streifen zwischen Menüleiste und Bildschirmrand */
+body:has(.app.with-tabbar .pro-tabbar)::before { content: none; display: none; }
+body:has(.app.with-tabbar .pro-tabbar)::after {
+  height: calc(8px + var(--safe-bottom, 0px)); background: rgba(14,18,14,.4);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
