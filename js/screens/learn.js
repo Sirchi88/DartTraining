@@ -1,11 +1,12 @@
 // „Darts lernen“: Hub, Einstellungen, Ergebnis, Versus per Code/Link (gleiche Aufgaben durch Seed).
-import { h, iconBtn, gameTile, segmented, stepper, rangeSlider, confirmDialog, toast, infoDot } from '../ui.js';
+import { h, ICONS, iconBtn, gameTile, segmented, stepper, rangeSlider, confirmDialog, toast, infoDot } from '../ui.js';
 import { createBoard } from '../board.js';
 import { sound } from '../sound.js';
 import { store, uid } from '../store.js';
 import { makeRng } from '../rng.js';
 import { DIFFS, diffOptions, fmtSec } from '../learn/common.js';
 import { runFinish, runCaller, runQuiz, runTrans, THROWERS } from '../learn/games.js';
+import { interactiveBoard } from '../learn/iboard.js';
 import { loadQuiz } from '../learn/quizdata.js';
 import { checkBadges } from '../badges.js';
 
@@ -113,7 +114,7 @@ export function learnFlow(app) {
         segmented(Object.entries(THROWERS).map(([k, t]) => [k, t.label]), c.thrower, v => { c.thrower = v; tDesc.textContent = THROWERS[v].desc; })));
     }
     if (game === 'caller') fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Ansicht', h('small', {}, 'Caller seitlich = du stehst neben dem Board')),
-      segmented([['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], c.view, v => { c.view = v; store.saveSettings({ ...s(), callerView: v }); })));
+      segmented([['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], c.view, v => { c.view = v; store.saveSettings({ ...s(), callerView: v }); viewPreview(v); })));
     if (game === 'caller') fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Abstand der Darts'),
       segmented([[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], c.interval, v => { c.interval = v; })));
     if (game === 'quiz') {
@@ -134,8 +135,20 @@ export function learnFlow(app) {
       h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'card' }, fields)),
       h('div', { class: 'controls' },
         h('button', { class: 'btn huge primary', 'data-key': 'Enter', 'data-snd': 'start', onClick: () => play(game, c, null) }, 'Allein spielen'),
-        h('button', { class: 'btn ghost', onClick: () => createDuel(game, c) }, '⚔️ Versus erstellen'))),
+        h('button', { class: 'btn ghost', onClick: () => createDuel(game, c) }, h('span', { class: 'btn-ic', html: ICONS.duel }), 'Versus erstellen'))),
     { back: hub });
+  }
+
+  // Kurze Vorschau einer Ansicht mit drei steckenden Darts (Tippen oder 3 s → zu)
+  function viewPreview(v) {
+    document.querySelector('.view-prev')?.remove();
+    const ib = interactiveBoard({ view: v });
+    const names = { front: 'Spieler', tv: 'TV-Kamera', caller: 'Caller seitlich' };
+    const ov = h('div', { class: 'view-prev', onClick: () => ov.remove() },
+      h('div', { class: 'vp-card' }, h('div', { class: 'vp-title' }, `Vorschau · ${names[v]}`), h('div', { class: 'vp-board' }, ib.el)));
+    document.body.append(ov);
+    ['T20', 'S20', 'T1'].forEach((k, i) => setTimeout(() => { if (ov.isConnected) { ib.throwDart(k); } }, 250 + i * 380));
+    setTimeout(() => { ov.classList.add('out'); setTimeout(() => ov.remove(), 250); }, 3400);
   }
 
   // ---------- Versus ----------

@@ -264,7 +264,7 @@ function editQuickStart() {
   const progs = [{ id: '__leek', glyph: '@leaf', name: 'TheLeek WarmUp', tile: 'Dein Standard-Programm' }, ...store.settings.plans.map(p => ({ id: p.id, glyph: '@list', name: p.name, tile: `${p.games.length} Spiele` }))];
   const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
     h('div', { class: 'modal fav-modal', role: 'dialog', 'aria-modal': 'true' },
-      h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart wählen'), h('button', { class: 'btn ghost small', 'data-key': 'Escape', onClick: () => back.remove() }, 'Schließen')),
+      h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart wählen'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', 'data-key': 'Escape', html: ICONS.close, onClick: () => back.remove() })),
       h('p', { class: 'muted small-text' }, 'Was soll mit einem Tipp auf der Startseite losgehen?'),
       gameList({ items: progs, cats: [{ id: 'prog', name: 'Programme' }], catOf: () => 'prog', mark: it => (it.id === '__leek' ? isCur('leek') : isCur('plan', it.id)),
         onPick: it => set(it.id === '__leek' ? { t: 'leek' } : { t: 'plan', id: it.id }) }),

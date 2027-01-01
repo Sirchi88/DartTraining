@@ -2,7 +2,7 @@
 // Optionen: Legs/Sets zum Sieg, Single/Double-In, Single/Double-Out, Eingabe per Ziffern, Feldern oder Dartboard,
 // Ausbullen, Sprach-Eingabe (Mikro), Computergegner mit wählbarem Average.
 import { cpuPicker, cpuLabel } from './cpu.js';
-import { h, icon, segmented, stepper, toggleSwitch, confetti, toast, fastTap, pick } from './ui.js';
+import { h, icon, ICONS, segmented, stepper, toggleSwitch, confetti, toast, fastTap, pick } from './ui.js';
 import { caller } from './caller.js';
 import { playerIntro } from './playercard.js';
 import { minDarts } from './learn/finishmath.js';
@@ -257,7 +257,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   const okBtn = fastTap(h('button', { class: 'x01-ok', 'data-snd': 'none', 'data-key': 'Enter' }, 'OK'), () => submit(Number(input || 0)));
   const inputRow = h('div', { class: 'x01-input big' }, h('div', { class: 'x01-in-main' }, inLbl, inVal), diBtn, okBtn);
   const slots = h('div', { class: 'dart-slots' });
-  const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon', 'data-snd': 'none' }, '🎤');
+  const micBtn = h('button', { class: 'btn ghost small mic-btn', 'aria-label': 'Mikrofon', 'data-snd': 'none', html: ICONS.mic });
   const undoBtn = h('button', { class: 'btn ghost undo-btn small undo-btn', onClick: () => undo() }, icon('undo'), 'Undo');
   const checkBtn = h('button', { 'data-key': 'c', class: 'btn check', 'data-snd': 'none', onClick: () => check() });
   const doneBtn = h('button', { class: 'btn primary', 'data-snd': 'none', onClick: () => submitDarts() }, 'Aufnahme fertig');
@@ -270,7 +270,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   const fPad = fieldPad({ miss: true, onDart: k => addDart(k) });
   const board = interactiveBoard({ onPick: k => addDart(k) });
 
-  const voice = makeVoice(alts => onVoice(alts), (on, err) => { micBtn.classList.toggle('on', on); micBtn.textContent = on ? '🎤 an' : '🎤'; if (err) toast(err); });
+  const voice = makeVoice(alts => onVoice(alts), (on, err) => { micBtn.classList.toggle('on', on); micBtn.innerHTML = ICONS.mic + (on ? ' an' : ''); if (err) toast(err); });
   if (voice) micBtn.addEventListener('click', () => { const on = voice.toggle(); toast(on ? 'Mikro an – sag z. B. „hundertvierzig“, „Check“ oder „zurück“' : 'Mikro aus'); });
   else micBtn.hidden = true;
   onExitVoice?.(() => voice?.stop());
@@ -647,7 +647,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
       if (left === 0) { const min = Math.min(3, Math.max(1, minDarts(v) === Infinity ? 3 : minDarts(v))); return legWon(p, v, { d: min + Math.floor(Math.random() * (4 - min)) }); }
       if (left < 0 || (outOf(p) === 'double' && left === 1)) return bust(p);
       scoreVisit(p, v, v);
-    }, 750);
+    }, 3500);
   }
   function undo() {
     if (busy) return;

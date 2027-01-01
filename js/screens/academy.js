@@ -243,7 +243,7 @@ export function academyFlow(app) {
         next.hidden = false;
       }, 'data-v': o }, h('span', { class: 'ac-opt-n' }, k + 1), o));
       app.show(h('section', { class: 'screen' },
-        h('div', { class: 'topbar' }, iconBtn('close', 'Abbrechen', after), h('h2', {}, `Theorie · ${st.name}`, h('span', { class: 'sub' }, `Frage ${i + 1} von ${qs.length} · ${score} richtig`))),
+        h('div', { class: 'topbar' }, h('h2', {}, `Theorie · ${st.name}`, h('span', { class: 'sub' }, `Frage ${i + 1} von ${qs.length} · ${score} richtig`)), iconBtn('close', 'Abbrechen', after)),
         h('div', { class: 'scroll ac-quiz' },
           h('div', { class: 'ac-qbar' }, qs.map((_, k) => h('span', { class: k < i ? 'done' : k === i ? 'cur' : '' }))),
           h('div', { class: 'ac-q' }, q.q),
@@ -281,7 +281,7 @@ export function academyFlow(app) {
     };
     const fail = () => { tries++; sound.play('miss'); count.textContent = `Versuch ${tries + 1}`; };
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('close', 'Abbrechen', () => stage(st.id)), h('h2', {}, c.name, h('span', { class: 'sub' }, `${st.name} · Challenge`))),
+      h('div', { class: 'topbar' }, h('h2', {}, c.name, h('span', { class: 'sub' }, `${st.name} · Challenge`)), iconBtn('close', 'Abbrechen', () => stage(st.id))),
       h('div', { class: 'game' },
         h('div', { class: 'stage' }, count, h('div', { class: 'ac-goal' }, c.goal), h('p', { class: 'muted small-text' }, 'Ehrlich bleiben – die Academy glaubt dir. 😉')),
         h('div', { class: 'controls' }, h('div', { class: 'btn-row' },

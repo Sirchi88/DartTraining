@@ -8,7 +8,7 @@ export const DIFFS = {
   hard: { label: 'Hart', sec: 3 },
   leek: { label: 'TheLeek', sec: 2 },
 };
-export const diffOptions = () => Object.entries(DIFFS).map(([k, d]) => [k, `${d.label} ${d.sec}s`]);
+export const diffOptions = () => Object.entries(DIFFS).map(([k, d]) => [k, h('span', { class: 'seg2' }, h('b', {}, d.label), h('small', {}, `${d.sec} s`))]);
 
 // Ablaufender Zeit-Balken
 export function timeBar() {

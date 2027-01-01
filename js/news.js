@@ -8,6 +8,9 @@ export const RELEASES = [
     id: '2027-01-02', date: '02.01.2027', title: '3 neue Spiele & schnellere Eingabe',
     games: ['shanghai', 'halveit', 'jdc'],
     notes: [
+      'x01 gegen den Computer: Er wirft erst 3,5 Sekunden nach dir – keine überlappenden Ansagen mehr.',
+      'Ich werde Caller: Caller-Ansicht jetzt von rechts (über die rechte Schulter), Vorschau beim Wählen der Ansicht, Treffer-Punkt erst wenn der Dart steckt.',
+      'Einheitliche Symbole: alle Schließen-X rot und oben rechts.',
       'Neue Leek-Stimme für den Caller: rau und rauchig, alle Scores von 0 bis 180 plus Game on, Game shot und Bust – auch offline. Umschaltbar unter Einstellungen → Caller-Stimme.',
       'Neu: Shanghai (Single, Double & Triple = Sofortsieg), Halve It (Ziel verfehlt → Punkte halbiert) und die JDC Challenge.',
       'x01: Checkout-Abfrage in einem Fenster – Darts gesamt und Darts aufs Doppel mit einem Tipp. Der Computer-Wurf wird nicht mehr extra eingeblendet.',

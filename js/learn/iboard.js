@@ -43,7 +43,7 @@ export function pointIn(key, rng = Math.random) {
 }
 
 // view: 'front' (flach, wie bisher) | 'tv' (leicht gekippt, 3D-Pfeile) | 'caller' (seitlich neben dem Board, 3D-Pfeile)
-const VIEWS = { tv: { ry: -12, rx: 10, zs: 1.9 }, caller: { ry: 54, rx: 4, zs: 1.6 } };
+const VIEWS = { tv: { ry: -12, rx: 10, zs: 1.9 }, caller: { ry: -54, rx: 4, zs: 1.6 } };
 // Pfeil seitlich als Fläche für die 3D-Ansichten (zwei gekreuzte Ebenen)
 const realPlane = spin => `<svg viewBox="0 -13.33 80 26.66" preserveAspectRatio="none" aria-hidden="true">${dartSVG({ a: [1, 0, 0], shadow: false, spin })}</svg>`;
 const dartPlane = (fl, line) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ib-brl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f3f0"/><stop offset=".5" stop-color="#8d928d"/><stop offset="1" stop-color="#3a3e3a"/></linearGradient></defs><path d="M0 10L16 9.3L16 10.7Z" fill="#dcdcdc"/><rect x="16" y="7.6" width="28" height="4.8" rx="2" fill="url(#ib-brl)"/>${[20, 24, 28, 32, 36, 40].map(x => `<rect x="${x}" y="7.6" width="1.1" height="4.8" fill="#000" opacity=".3"/>`).join('')}<rect x="44" y="8.9" width="22" height="2.2" fill="#1a1a1a"/><path d="M60 10L76 .5L100 .5L97 10L100 19.5L76 19.5Z" fill="${fl}"/><path d="M60 10L100 10" stroke="${line}" stroke-width="1"/></svg>`;
@@ -206,7 +206,7 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
   function zoomToDarts() {
     if (!v3 || !darts.length) return;
     let cx = darts.reduce((a, d) => a + d.x, 0) / darts.length, cy = darts.reduce((a, d) => a + d.y, 0) / darts.length;
-    if (view === 'caller') cx = cx * 0.6 + 14; else cy -= 14;
+    if (view === 'caller') cx = cx * 0.6 - 14; else cy -= 14;
     const clamp = (vv, m) => Math.max(-m, Math.min(m, vv));
     cx = clamp(cx, 70); cy = clamp(cy, 70);
     // weit gestreute Darts → weniger zoomen, damit alle im Bild bleiben

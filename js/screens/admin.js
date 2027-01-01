@@ -1,6 +1,6 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
 import { setBoardStyle } from '../board.js';
-import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog } from '../ui.js';
+import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog, ICONS } from '../ui.js';
 import { sound } from '../sound.js';
 import { store } from '../store.js';
 import { SETTINGS_SCHEMA, defaultSettings, DEFAULT_SHORTCUTS } from '../settings.js';
@@ -309,7 +309,7 @@ export function profileCard(onChange = () => {}) {
     others.length ? h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Benutzer wechseln', h('small', {}, 'Jeder Spieler hat eigene Statistiken und Einstellungen')),
       h('div', { class: 'prof-list' }, others.map(p => h('div', { class: 'prof' },
         h('button', { class: 'btn ghost small', onClick: () => sw(p.id) }, p.name || 'Ohne Name'),
-        p.id !== 'main' ? h('button', { class: 'icon-btn', 'aria-label': 'Spieler löschen', title: 'Spieler löschen', onClick: async () => { if (await confirmDialog({ title: `${p.name || 'Spieler'} löschen?`, text: 'Alle Daten dieses Spielers werden auf diesem Gerät gelöscht.', ok: 'Löschen', danger: true })) { profiles.remove(p.id); onChange(); } } }, '✕') : null)))) : null,
+        p.id !== 'main' ? h('button', { class: 'icon-btn', 'aria-label': 'Spieler löschen', title: 'Spieler löschen', onClick: async () => { if (await confirmDialog({ title: `${p.name || 'Spieler'} löschen?`, text: 'Alle Daten dieses Spielers werden auf diesem Gerät gelöscht.', ok: 'Löschen', danger: true })) { profiles.remove(p.id); onChange(); } }, html: ICONS.close }) : null)))) : null,
     h('button', { class: 'btn ghost small', style: { width: '100%', marginTop: '8px' }, onClick: () => {
       const name = prompt('Name des neuen Spielers:');
       if (!name || !name.trim()) return;
