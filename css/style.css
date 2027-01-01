@@ -3240,3 +3240,4 @@ body:has(.app.with-tabbar .pro-tabbar)::after {
   height: calc(8px + var(--safe-bottom, 0px)); background: rgba(14,18,14,.4);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
 }
+.btn .btn-ic { display: inline-flex; width: 20px; height: 20px; flex: none; margin-right: 6px; } .btn .btn-ic svg { width: 100%; height: 100%; }
