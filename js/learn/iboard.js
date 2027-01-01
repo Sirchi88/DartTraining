@@ -39,15 +39,31 @@ export function pointIn(key, rng = Math.random) {
   return polar(r, ang);
 }
 
-export function interactiveBoard({ onPick = null } = {}) {
+// view: 'front' (flach, wie bisher) | 'tv' (leicht gekippt, 3D-Pfeile) | 'caller' (seitlich neben dem Board, 3D-Pfeile)
+const VIEWS = { tv: { ry: -12, rx: 10, zs: 1.9 }, caller: { ry: 54, rx: 4, zs: 1.6 } };
+const dartPlane = (fl, line) => `<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ib-brl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f3f0"/><stop offset=".5" stop-color="#8d928d"/><stop offset="1" stop-color="#3a3e3a"/></linearGradient></defs><path d="M0 10L16 9.3L16 10.7Z" fill="#dcdcdc"/><rect x="16" y="7.6" width="28" height="4.8" rx="2" fill="url(#ib-brl)"/>${[20, 24, 28, 32, 36, 40].map(x => `<rect x="${x}" y="7.6" width="1.1" height="4.8" fill="#000" opacity=".3"/>`).join('')}<rect x="44" y="8.9" width="22" height="2.2" fill="#1a1a1a"/><path d="M60 10L76 .5L100 .5L97 10L100 19.5L76 19.5Z" fill="${fl}"/><path d="M60 10L100 10" stroke="${line}" stroke-width="1"/></svg>`;
+
+export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
   const board = createBoard({ className: 'iboard', wide: true });
   const svg = board.el;
+  const v3 = VIEWS[view] || null;
   const label = h('div', { class: 'ib-label' });
   const loupeSvg = svg.cloneNode(true);
   loupeSvg.setAttribute('class', 'board ib-loupe-svg');
   const loupe = h('div', { class: 'ib-loupe' }, loupeSvg, h('i', { class: 'ib-cross' }));
-  const wrap = h('div', { class: `ib-wrap${onPick ? ' pickable' : ''}` }, svg, label, loupe);
+  // Ebenen: Wege unter den Pfeilen, Labels obendrauf
+  const gPath = el('g', { class: 'ib-paths' }), gDarts = el('g', { class: 'ib-darts' }), gLbl = el('g', { class: 'ib-lbls' });
+  board.layer.append(gPath, gDarts, gLbl);
+  let d3Host = null, zoomEl = null, content = svg;
+  if (v3) {
+    d3Host = h('div', { class: 'ib-d3host' });
+    const bw = h('div', { class: 'ib-bw', style: { transform: `rotateY(${v3.ry}deg) rotateX(${v3.rx}deg)` } }, svg, d3Host);
+    zoomEl = h('div', { class: 'ib-zoom' }, bw);
+    content = h('div', { class: `ib-scene v-${view}` }, zoomEl);
+  }
+  const wrap = h('div', { class: `ib-wrap${onPick ? ' pickable' : ''}${v3 ? ' is3d' : ''}` }, content, label, loupe);
   let hoverKey = null;
+  const darts = []; // { key, x, y }
 
   const toBoard = (cx, cy) => {
     const pt = svg.createSVGPoint(); pt.x = cx; pt.y = cy;
@@ -110,9 +126,22 @@ export function interactiveBoard({ onPick = null } = {}) {
     setTimeout(() => nodes.forEach(n => n.classList.remove('ib-picked')), 450);
   }
 
-  // Fliegender Dart, steckt danach im Segment
+  // Fliegender Dart, steckt danach im Segment. Gibt die Position zurück.
   function throwDart(key, rng = Math.random) {
     const [x, y] = pointIn(key, rng);
+    darts.push({ key, x, y });
+    if (v3) {
+      // Schatten + Einschlag im Board, Pfeil als echte 3D-Ebenen (Barrel, Schaft, gekreuzte Flights)
+      gDarts.append(el('line', { x1: x.toFixed(2), y1: y.toFixed(2), x2: (x + 15).toFixed(2), y2: (y + 9).toFixed(2), class: 'd3-shadow' }),
+        el('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: 1.5, class: 'fd-hit' }));
+      const L = view === 'caller' ? 30 : 34;
+      const node = h('div', { class: 'd3', style: { left: `${((x + 122) / 244) * 100}%`, top: `${((y + 122) / 244) * 100}%`, transform: `rotateX(12deg) rotateY(${(x * 0.04).toFixed(1)}deg)` } });
+      const inner = h('div', { class: 'd3i' });
+      inner.innerHTML = `<div class="pl a" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#7CC242', '#3d6b22')}</div><div class="pl b" style="--L:${L}cqw;--h:${L * 0.2}cqw">${dartPlane('#69ad34', '#3d6b22')}</div>`;
+      node.append(inner);
+      d3Host.append(node);
+      return [x, y];
+    }
     const g = el('g', { transform: `translate(${x.toFixed(2)},${y.toFixed(2)})`, class: 'fly-dart' });
     const inner = el('g', { class: 'fd-inner' });
     // Großer, klar erkennbarer Pfeil: Schatten, Spitze, Barrel, Schaft, Flights + Einschlagpunkt
@@ -126,13 +155,63 @@ export function interactiveBoard({ onPick = null } = {}) {
       el('path', { d: 'M24 -24 L26 -38 L29 -33 Z', class: 'fd-flight b' }),
       el('circle', { r: 1.8, class: 'fd-hit' }));
     g.append(inner);
-    board.layer.append(g);
+    gDarts.append(g);
+    return [x, y];
   }
 
+  // Treffer-Glühen + Label unter dem Dart i
+  function markHit(i, text = null) {
+    const d = darts[i];
+    if (!d) return;
+    if (d.key !== 'MISS') board.nodes(d.key).forEach(n => n.classList.add('ib-hit'));
+    const t = text ?? dartLabel(d.key);
+    const w = Math.max(18, t.length * 5.6 + 8);
+    const g = el('g', { class: 'ib-chip', transform: `translate(${(d.x - 4).toFixed(1)},${(d.y + 11).toFixed(1)})` });
+    const r = el('rect', { x: -w / 2, y: -6.5, width: w, height: 13, rx: 6.5 });
+    const tx = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }); tx.textContent = t;
+    g.append(r, tx);
+    gLbl.append(g);
+  }
+
+  // Weg als gestrichelte Linie mit Nummern; pts: [[x,y],…]; alt = zweiter (richtiger) Weg
+  function drawPath(pts, { alt = false } = {}) {
+    if (!pts.length) return;
+    const g = el('g', { class: `ib-path${alt ? ' alt' : ''}` });
+    if (pts.length > 1) g.append(el('polyline', { points: pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ') }));
+    pts.forEach(([x, y], i) => {
+      const c = el('g', { class: `ib-pn${i === pts.length - 1 ? ' last' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` });
+      const t = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = i + 1;
+      c.append(el('circle', { r: 6.5 }), t);
+      g.append(c);
+    });
+    gPath.append(g);
+  }
+
+  // Kamera fährt auf die Gruppe (nur 3D-Ansichten)
+  function zoomToDarts() {
+    if (!v3 || !darts.length) return;
+    let cx = darts.reduce((a, d) => a + d.x, 0) / darts.length, cy = darts.reduce((a, d) => a + d.y, 0) / darts.length;
+    if (view === 'caller') cx = cx * 0.6 + 14; else cy -= 14;
+    const clamp = (vv, m) => Math.max(-m, Math.min(m, vv));
+    cx = clamp(cx, 70); cy = clamp(cy, 70);
+    // weit gestreute Darts → weniger zoomen, damit alle im Bild bleiben
+    const xs = darts.map(d => d.x), ys = darts.map(d => d.y);
+    const spread = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 80;
+    const sc = Math.max(1, Math.min(v3.zs, 244 / spread));
+    if (sc < 1.15) return;
+    zoomEl.style.transform = `scale(${sc.toFixed(2)}) translate(${(-cx / 244 * 100).toFixed(2)}%, ${(-cy / 244 * 100).toFixed(2)}%)`;
+  }
+  const zoomReset = () => { if (zoomEl) zoomEl.style.transform = ''; };
+
   return {
-    el: wrap, board,
-    throwDart,
-    clearDarts() { board.layer.replaceChildren(); },
+    el: wrap, board, darts,
+    throwDart, markHit, drawPath, zoomToDarts, zoomReset,
+    clearPaths() { gPath.replaceChildren(); },
+    clearDarts() {
+      gPath.replaceChildren(); gDarts.replaceChildren(); gLbl.replaceChildren(); d3Host?.replaceChildren();
+      darts.length = 0;
+      svg.querySelectorAll('.ib-hit').forEach(n => n.classList.remove('ib-hit'));
+    },
     mark(key, cls = 'ib-good') { board.nodes(key).forEach(n => n.classList.add(cls)); },
     unmarkAll() { svg.querySelectorAll('.ib-good,.ib-bad').forEach(n => n.classList.remove('ib-good', 'ib-bad')); },
   };

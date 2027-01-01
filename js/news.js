@@ -5,6 +5,15 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-01', date: '01.01.2027', title: 'Darts lernen: Übergänge üben',
+    games: [],
+    notes: [
+      'Neu unter Darts lernen: Übergänge üben. Von 265–320 Rest Dart für Dart ein Finish stellen – mit Erklärung, warum z. B. bei 303 T19 besser ist.',
+      'Ich werde Caller: echte 3D-Pfeile, TV-Kamera oder Caller-Sicht von der Seite und Auto-Zoom auf die Gruppe.',
+      'Finish-Wege: Treffer leuchten mit Label, dein Weg wird als Linie gezeichnet, bei Fehlern zusätzlich der richtige Weg.',
+    ],
+  },
+  {
     id: '2026-12-22', date: '22.12.2026', title: '4 neue Spiele',
     games: ['score65', 'atcx', 't4d', 'fussball'],
     notes: [

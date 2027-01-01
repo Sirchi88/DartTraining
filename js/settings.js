@@ -57,6 +57,9 @@ export const SETTINGS_SCHEMA = [
   { section: 'Darts lernen', key: 'learnRounds', label: 'Standard-Runden', type: 'number', min: 1, max: 50, step: 1, default: 10 },
   { section: 'Darts lernen', key: 'finishMin', label: 'Finish-Wege: Range von', type: 'number', min: 2, max: 170, step: 1, default: 2 },
   { section: 'Darts lernen', key: 'finishMax', label: 'Finish-Wege: Range bis', type: 'number', min: 2, max: 170, step: 1, default: 170 },
+  { section: 'Darts lernen', key: 'transMin', label: 'Übergänge: Rest von', type: 'number', min: 182, max: 350, step: 1, default: 265 },
+  { section: 'Darts lernen', key: 'transMax', label: 'Übergänge: Rest bis', type: 'number', min: 182, max: 350, step: 1, default: 320 },
+  { section: 'Darts lernen', key: 'callerView', label: 'Caller: Ansicht', type: 'choice', options: [['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], default: 'tv' },
   { section: 'Darts lernen', key: 'callerMs', label: 'Caller: Abstand der Darts', type: 'choice', options: [[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], default: 1000 },
   { section: 'Darts lernen', key: 'callerThrower', label: 'Caller: Werfer', type: 'choice', options: [['amateur', 'Amateur'], ['gut', 'Gut'], ['leek', 'The Leek']], default: 'gut' },
   { section: 'Darts lernen', key: 'quizCount', label: 'Quiz: Fragen pro Runde', type: 'number', min: 1, max: 50, step: 1, default: 10 },
@@ -81,7 +84,7 @@ export const SETTINGS_SCHEMA = [
 // Diese Werte wählt man direkt vor dem Spiel bzw. beim Plan-Erstellen → nicht doppelt im Admin zeigen
 const AT_START = ['warmupMin', 'switchMin', 'seqMode', 'seqHits', 'seqBullHits', 'atcMode', 'coMin', 'coMax', 'coMode', 'coCount', 'coMinutes', 'coShowPath',
   'dblMode', 'dblRounds', 'dblMinutes', 'dblHits', 'l121GrobDarts', 'l121Variant', 'drillMin', 'svDifficulty', 'hlUpper', 'hlLower', 'hlPlayers', 'hlInput',
-  'learnDiff', 'learnRounds', 'finishMin', 'finishMax', 'callerMs', 'callerThrower', 'quizCount', 'scRounds', 'scTarget', 'd27Mode', 'd27Bull', 'suRange', 'suRounds', 'lvCount'];
+  'learnDiff', 'learnRounds', 'finishMin', 'finishMax', 'transMin', 'transMax', 'callerView', 'callerMs', 'callerThrower', 'quizCount', 'scRounds', 'scTarget', 'd27Mode', 'd27Bull', 'suRange', 'suRounds', 'lvCount'];
 for (const f of SETTINGS_SCHEMA) if (AT_START.includes(f.key)) f.hidden = true;
 export const DEFAULT_SHORTCUTS = [41, 45, 58, 59, 60, 100];
 
@@ -127,6 +130,7 @@ export function normalizeSettings(raw, knownGameIds) {
   }
   if (s.coMin > s.coMax) [s.coMin, s.coMax] = [s.coMax, s.coMin];
   if (s.finishMin > s.finishMax) [s.finishMin, s.finishMax] = [s.finishMax, s.finishMin];
+  if (s.transMin > s.transMax) [s.transMin, s.transMax] = [s.transMax, s.transMin];
   // Einmalige Umstellung: ATC Doppel nicht mehr im TheLeek-Standardprogramm
   if (raw && !raw.migr5 && Array.isArray(s.leekOrder)) s.leekOrder = s.leekOrder.map(o => o.id === 'atcDouble' ? { ...o, on: false } : o);
   s.migr5 = true;

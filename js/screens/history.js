@@ -143,7 +143,7 @@ export function renderHistory({ onBack }) {
 let current = 'dash';
 
 // ---------- Darts lernen ----------
-const LEARN_NAMES = { finish: 'Finish-Wege', caller: 'Ich werde Caller' };
+const LEARN_NAMES = { finish: 'Finish-Wege', trans: 'Übergänge üben', caller: 'Ich werde Caller' };
 const DIFF_NAMES = { relaxed: 'Entspannt', easy: 'Leicht', medium: 'Mittel', hard: 'Hart', leek: 'TheLeek' };
 const sec = ms => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 function learnTab() {
@@ -160,13 +160,13 @@ function learnTab() {
         h('div', { class: 'sg' }, h('b', {}, sec(avg)), h('span', {}, 'Ø Antwortzeit')),
         h('div', { class: 'sg' }, h('b', {}, Math.max(...rs.map(r => r.bestStreak))), h('span', {}, 'Beste Serie')),
         h('div', { class: 'sg' }, h('b', {}, rs.length), h('span', {}, 'Runden'))),
-      h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Pro Schwierigkeit'),
-      h('div', { class: 'stat-grid' }, Object.entries(DIFF_NAMES).map(([d, l]) => {
+      g === 'trans' ? '' : h('div', { class: 'label', style: { margin: '12px 0 6px' } }, 'Pro Schwierigkeit'),
+      g === 'trans' ? '' : h('div', { class: 'stat-grid' }, Object.entries(DIFF_NAMES).map(([d, l]) => {
         const x = rs.filter(r => r.diff === d); const p = x.reduce((a, r) => a + r.points, 0), t = x.reduce((a, r) => a + r.total, 0);
         return h('div', { class: 'sg' }, h('b', {}, t ? `${pct(p, t)}%` : '–'), h('span', {}, `${l}${x.length ? ` · ${x.length}×` : ''}`));
       })),
       rs.length > 1 ? lineChart([{ label: 'Quote', color: '#7CC242', points: rs.slice(-20).map(r => ({ y: r.quote, tip: `${fmtDate(r.date)}: ${r.quote}%` })) }], { yMax: 100, ySuffix: '%', xLabels: rs.slice(-20).map(r => shortDate(r.date)), height: 160 }) : null);
-    if (g === 'finish') {
+    if (g === 'finish' || g === 'trans') {
       const err = {};
       rs.forEach(r => Object.entries(r.errors || {}).forEach(([n, c]) => { err[n] = (err[n] || 0) + c; }));
       const top = Object.entries(err).sort((a, b) => b[1] - a[1]).slice(0, 10);

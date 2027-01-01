@@ -1,10 +1,12 @@
-// Die drei Lernspiele: Finish-Wege, Ich werde Caller, Dart-Quiz.
+// Die Lernspiele: Finish-Wege, Übergänge üben, Ich werde Caller, Dart-Quiz.
 import { h, icon } from '../ui.js';
 import { sound } from '../sound.js';
 import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
 import { rpick, rshuffle } from '../rng.js';
-import { interactiveBoard } from './iboard.js';
+import { interactiveBoard, pointIn } from './iboard.js';
 import { finishPool, solution, validStatus, conventional } from './finishmath.js';
+import { judge, simulate, whyExample, lastDartView, isFinish } from './transmath.js';
+import { BOGEYS } from '../checkouts.js';
 import { DIFFS, timeBar, tracker, fmtSec } from './common.js';
 import { loadQuiz, CAT_COLORS } from './quizdata.js';
 
@@ -23,7 +25,7 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
   const el = {
     head: h('div', { class: 'lg-head' }), rest: h('div', { class: 'big lg-rest' }),
     chips: h('div', { class: 'lg-chips' }), fb: h('div', { class: 'lg-feedback' }),
-    undo: h('button', { class: 'btn ghost undo-btn small', 'data-key': 'Backspace', onClick: () => { if (!done && keys.length) { keys.pop(); ib.clearDarts(); keys.forEach(k => ib.throwDart(k)); paint(); } } }, icon('undo'), 'Undo'),
+    undo: h('button', { class: 'btn ghost undo-btn small', 'data-key': 'Backspace', onClick: () => { if (!done && keys.length) { keys.pop(); ib.clearDarts(); keys.forEach((k, n) => { ib.throwDart(k); ib.markHit(n); }); userPath(); paint(); } } }, icon('undo'), 'Undo'),
     next: h('button', { class: 'btn primary small', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
   };
   root.replaceChildren(h('div', { class: 'game learn-game finish-game fit-screen' },
@@ -46,10 +48,14 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
     paint();
     bar.start(DIFFS[cfg.diff].sec * 1000, () => finishTask(false, true));
   }
+  // Treffer-Glühen + Label und eigener Weg als Linie
+  const userPath = () => { ib.clearPaths(); ib.drawPath(ib.darts.map(d => [d.x, d.y])); };
   function pick(k) {
     if (done) return;
     keys.push(k);
     ib.throwDart(k);
+    ib.markHit(keys.length - 1);
+    userPath();
     const st = validStatus(tasks[i], keys);
     if (st === 'ok') finishTask(true);
     else if (st === 'wrong') finishTask(false);
@@ -70,7 +76,7 @@ export function runFinish({ root, cfg, rng, onDone, setCleanup }) {
     el.fb.replaceChildren(
       h('div', { class: 'fin-verdict' }, ok ? `Richtig! ✓ ${fmtSec(ms)}${keys.length > fast.length ? ' – geht auch schneller' : ''}` : timeout ? 'Zeit abgelaufen' : 'Leider kein gültiger Weg'),
       same ? way('Schnellster & konventioneller Weg', fast, 'fast') : [way('Schnellster Weg', fast, 'fast'), way('Konventionell', conv, 'conv')]);
-    if (!ok) conv.forEach(k => ib.mark(k, 'ib-good'));
+    if (!ok) { conv.forEach(k => ib.mark(k, 'ib-good')); ib.drawPath(conv.map(k => pointIn(k)), { alt: true }); }
     paint();
     autoT = setTimeout(next, ok ? 2200 : 4000);
   }
@@ -121,7 +127,7 @@ export function runCaller({ root, cfg, rng, onDone, setCleanup }) {
   const tasks = Array.from({ length: cfg.rounds }, () => [callerDart(rng, cfg.thrower), callerDart(rng, cfg.thrower), callerDart(rng, cfg.thrower)]);
   const tr = tracker(cfg.rounds);
   const bar = timeBar();
-  const ib = interactiveBoard();
+  const ib = interactiveBoard({ view: cfg.view || 'front' });
   let i = 0, input = '', phase = 'throw', timers = [], autoT = null;
 
   const el = {
@@ -146,10 +152,11 @@ export function runCaller({ root, cfg, rng, onDone, setCleanup }) {
   }
   function startTask() {
     phase = 'throw'; input = ''; clearTimeout(autoT);
-    ib.clearDarts(); ib.unmarkAll(); bar.idle();
+    ib.zoomReset(); ib.clearDarts(); ib.unmarkAll(); bar.idle();
     el.fb.className = 'lg-feedback'; el.fb.textContent = ' ';
     paint();
     tasks[i].forEach((k, n) => timers.push(setTimeout(() => { ib.throwDart(k, rng); sound.play('tap'); }, 350 + n * cfg.interval)));
+    timers.push(setTimeout(() => ib.zoomToDarts(), 350 + 2 * cfg.interval + 380));
     timers.push(setTimeout(() => {
       phase = 'input'; paint();
       bar.start(DIFFS[cfg.diff].sec * 1000, () => answer(true));
@@ -164,7 +171,7 @@ export function runCaller({ root, cfg, rng, onDone, setCleanup }) {
     const ok = !timeout && Number(input || -1) === total;
     tr.add(ok, ms, { total });
     sound.play(ok ? 'hit' : 'miss');
-    tasks[i].forEach(k => { if (k !== 'MISS') ib.mark(k, 'ib-good'); });
+    ib.darts.forEach((_, n) => ib.markHit(n));
     el.fb.className = `lg-feedback ${ok ? 'ok' : 'bad'}`;
     el.fb.replaceChildren(h('span', {}, ok ? `Richtig! ${fmtSec(ms)} · ` : timeout ? 'Zeit abgelaufen · ' : `Falsch (${input || '–'}) · `),
       h('b', {}, `${total}`), h('span', {}, ` = ${tasks[i].map(dartLabel).join(' + ')}`), el.next);
@@ -179,6 +186,99 @@ export function runCaller({ root, cfg, rng, onDone, setCleanup }) {
     startTask();
   }
   setCleanup(() => { timers.forEach(clearTimeout); bar.stop(); clearTimeout(autoT); });
+  startTask();
+}
+
+
+// ======================= Übergänge üben =======================
+// Rest über 170 (Standard 265–320): Mit drei Darts ein Finish stellen. Du tippst dein Ziel,
+// die App würfelt Treffer oder Single derselben Zahl. Jede Entscheidung wird bewertet und erklärt.
+const stepsTxt = st => st.map(dartLabel).join(' · ');
+export function runTrans({ root, cfg, rng, onDone, setCleanup }) {
+  const lo = Math.max(182, Math.min(cfg.min, cfg.max)), hi = Math.min(350, Math.max(cfg.min, cfg.max));
+  const tasks = [];
+  for (let n = 0, prev = null; n < cfg.rounds; n++) { let r; do { r = lo + Math.floor(rng() * (hi - lo + 1)); } while (r === prev && hi > lo); tasks.push(r); prev = r; }
+  const tr = tracker(cfg.rounds * 3);
+  const ib = interactiveBoard({ onPick: k => pick(k) });
+  let i = 0, rest = 0, d = 0, keys = [], phase = 'aim', t0 = 0, finishes = 0;
+  const errors = {};
+
+  const el = {
+    head: h('div', { class: 'lg-head' }), rest: h('div', { class: 'big lg-rest' }),
+    chips: h('div', { class: 'lg-chips' }), fb: h('div', { class: 'lg-feedback tr-fb' }),
+    next: h('button', { class: 'btn primary small', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
+  };
+  root.replaceChildren(h('div', { class: 'game learn-game finish-game trans-game fit-screen' },
+    h('div', { class: 'stage lg-stage' }, el.head,
+      h('div', { class: 'fin-row' }, h('div', { class: 'fin-lbl' }, 'Rest'), el.rest, el.chips), el.fb),
+    h('div', { class: 'fin-board' }, ib.el),
+    h('div', { class: 'btn-row fin-btns' }, el.next)));
+
+  function paint() {
+    el.head.replaceChildren(h('span', {}, `Aufgabe ${i + 1}/${cfg.rounds}`), h('span', { class: 'lg-score' }, `✓ ${tr.correct}/${tr.done}`), h('span', {}, phase === 'done' ? 'Aufnahme fertig' : `Dart ${d + 1}/3`));
+    el.rest.textContent = rest;
+    el.chips.textContent = chipsOf(keys);
+    el.next.style.visibility = phase === 'done' ? 'visible' : 'hidden';
+  }
+  const line = (cls, ...kids) => h('div', { class: `tr-line ${cls}` }, ...kids);
+  function startTask() {
+    rest = tasks[i]; d = 0; keys = []; phase = 'aim'; t0 = performance.now();
+    ib.clearDarts(); ib.unmarkAll();
+    el.fb.className = 'lg-feedback tr-fb';
+    el.fb.replaceChildren(line('ask', 'Worauf gehst du mit dem ', h('b', {}, '1. Dart'), '? Ziel: nach 3 Darts ein Finish stehen haben.'));
+    paint();
+  }
+  function explain(r, left, j, pick) {
+    const best = j.best.t;
+    if (j.ok) return line('ok', h('b', {}, `✓ ${dartLabel(pick)}`), ' – richtig gedacht.', j.alts.length ? ` Genauso gut: ${j.alts.map(dartLabel).join(', ')}.` : '');
+    const kids = [h('b', {}, `✗ Besser ${dartLabel(best)}`)];
+    if (left === 1) {
+      const v = t => lastDartView(r, t).map(o => `${dartLabel(o.res)} → ${o.rest}${o.ok ? ' ✓' : ' ✗'}`).join(' · ');
+      kids.push(h('span', { class: 'tr-why' }, `${dartLabel(best)}: ${v(best)}`), h('span', { class: 'tr-why dim' }, `${dartLabel(pick)}: ${v(pick)}`));
+    } else {
+      kids.push(h('span', { class: 'tr-why' }, `Finish-Chance ${dartLabel(best)} ${Math.round(j.best.c * 100)} % · ${dartLabel(pick)} ${Math.round(j.mine.c * 100)} %`));
+      const ex = whyExample(r, left, best, pick);
+      if (ex) kids.push(h('span', { class: 'tr-why dim' }, `z. B. ${stepsTxt(ex.best.steps)} → ${ex.best.rest} ✓${ex.mine ? `, aber ${stepsTxt(ex.mine.steps)} → ${ex.mine.rest}${BOGEYS.has(ex.mine.rest) ? ' (Bogey)' : ''} ✗` : ''}`));
+    }
+    return line('bad', ...kids);
+  }
+  function pick(k) {
+    if (phase !== 'aim') return;
+    const ms = performance.now() - t0;
+    const left = 3 - d;
+    const j = judge(rest, left, k);
+    tr.add(j.ok, ms, { n: tasks[i] });
+    if (!j.ok) errors[tasks[i]] = (errors[tasks[i]] || 0) + 1;
+    sound.play(j.ok ? 'hit' : 'miss');
+    const res = simulate(k, rng);
+    ib.throwDart(res, rng);
+    ib.markHit(keys.length);
+    const before = rest;
+    rest -= dartValue(res);
+    keys.push(res);
+    d++;
+    const thrown = line('res', `Geworfen: `, h('b', {}, dartLabel(res)), ` → Rest ${rest}`);
+    el.fb.replaceChildren(explain(before, left, j, k), thrown);
+    el.fb.className = `lg-feedback tr-fb ${j.ok ? 'ok' : 'bad'}`;
+    if (d >= 3) {
+      phase = 'done';
+      const okFin = isFinish(rest);
+      if (okFin) finishes++;
+      el.fb.append(line(okFin ? 'fin ok' : 'fin bad', okFin ? h('b', {}, `Finish gestellt ✓ ${rest}: ${conventional(rest).map(dartLabel).join(' · ')}`) : h('b', {}, `Kein Finish – Rest ${rest}${BOGEYS.has(rest) ? ' ist ein Bogey' : rest > 170 ? ' ist zu hoch' : ''}`)));
+      sound.play(okFin ? 'finish' : 'miss');
+    } else {
+      el.fb.append(line('ask', 'Worauf gehst du mit dem ', h('b', {}, `${d + 1}. Dart`), '?'));
+    }
+    t0 = performance.now();
+    paint();
+  }
+  function next() {
+    if (phase !== 'done') return;
+    i++;
+    if (i >= tasks.length) return onDone({ points: tr.correct, total: tr.total, avgMs: tr.avgMs(), totalMs: tr.totalMs(), bestStreak: tr.bestStreak, errors, finishes });
+    startTask();
+  }
+  setCleanup(() => {});
   startTask();
 }
 

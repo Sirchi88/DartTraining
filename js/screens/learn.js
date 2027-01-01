@@ -5,12 +5,13 @@ import { sound } from '../sound.js';
 import { store, uid } from '../store.js';
 import { makeRng } from '../rng.js';
 import { DIFFS, diffOptions, fmtSec } from '../learn/common.js';
-import { runFinish, runCaller, runQuiz, THROWERS } from '../learn/games.js';
+import { runFinish, runCaller, runQuiz, runTrans, THROWERS } from '../learn/games.js';
 import { loadQuiz } from '../learn/quizdata.js';
 import { checkBadges } from '../badges.js';
 
 export const LEARN_GAMES = {
   finish: { name: 'Finish-Wege', glyph: '@checkTarget', desc: 'Restzahl auschecken – jeder gültige Weg zählt.', run: runFinish, timed: true },
+  trans: { name: 'Übergänge üben', glyph: '@stepDown', desc: 'Rest 265–320: Worauf wirfst du, um ein Finish zu stellen?', run: runTrans, timed: false },
   caller: { name: 'Ich werde Caller', glyph: '@mic', desc: '3 Darts fliegen ein – Summe ansagen.', run: runCaller, timed: true },
   quiz: { name: 'Dart-Quiz', glyph: '@question', desc: 'Spieler, Turniere, Regeln, Checkouts.', run: runQuiz, timed: false },
 };
@@ -19,7 +20,7 @@ export const LEARN_GAMES = {
 const toParams = (game, c) => {
   const p = { spiel: game, runden: c.rounds };
   if (game !== 'quiz') p.stufe = c.diff;
-  if (game === 'finish') { p.von = c.min; p.bis = c.max; }
+  if (game === 'finish' || game === 'trans') { p.von = c.min; p.bis = c.max; }
   if (game === 'caller') { p.takt = c.interval; p.werfer = c.thrower; }
   if (game === 'quiz' && c.cats?.length) p.kat = c.cats.join(',');
   return p;
@@ -34,6 +35,7 @@ const fromParams = (p, s) => ({
     thrower: THROWERS[p.get('werfer')] ? p.get('werfer') : s.callerThrower,
     cats: p.get('kat') ? p.get('kat').split(',') : [],
     input: s.finishInput,
+    view: s.callerView,
   },
 });
 const seedKey = (code, game, cfg) => [code, ...Object.entries(toParams(game, cfg)).map(([k, v]) => `${k}=${v}`)].join('|');
@@ -73,10 +75,11 @@ export function learnFlow(app) {
     else {
       const b = createBoard({ numbers: false, className: 'lc-board' });
       if (id === 'finish') b.highlight(['T20', 'D20'], 'steady');
+      else if (id === 'trans') { b.highlight(['T19', 'S19'], 'steady'); ['T19', 'S19'].forEach(k => b.dart(k, true)); }
       else { b.highlight(['SEG20', 'SEG1', 'SEG5'], 'steady'); ['T20', 'S1', 'S5'].forEach(k => b.dart(k, true)); }
       art = b.el;
     }
-    const more = { finish: 'Restzahl ansagen und den Weg aufs Board tippen. Jeder gültige Weg zählt – danach siehst du den schnellsten und den konventionellen Weg.', caller: 'Drei Darts fliegen ins Board – du rechnest die Summe aus. Drei Werfer-Typen von Amateur bis The Leek.', quiz: 'Multiple Choice rund um Spieler, Turniere, Regeln und Checkouts.' }[id];
+    const more = { finish: 'Restzahl ansagen und den Weg aufs Board tippen. Jeder gültige Weg zählt – danach siehst du den schnellsten und den konventionellen Weg.', trans: 'Du stehst zwischen 265 und 320 Rest. Tipp aufs Board, worauf du wirfst – die App würfelt Triple oder Single. Nach jedem Dart siehst du, ob deine Wahl die beste Finish-Chance hatte und warum. Beispiel 303: T19, denn T19 · 19 · T19 stellt dich auf 170.', caller: 'Drei Darts fliegen ins Board – du rechnest die Summe aus. Drei Werfer-Typen von Amateur bis The Leek.', quiz: 'Multiple Choice rund um Spieler, Turniere, Regeln und Checkouts.' }[id];
     return h('button', { class: `learn-card lc-${id}`, onClick: () => setup(id) },
       h('span', { class: 'lc-art' }, art),
       h('span', { class: 'lc-txt' }, h('b', {}, g.name), h('span', {}, g.desc), h('span', { class: 'lc-go' }, 'Los →')),
@@ -87,10 +90,15 @@ export function learnFlow(app) {
   async function setup(game, preset = null) {
     const st = s();
     const c = preset || { diff: st.learnDiff, rounds: game === 'quiz' ? st.quizCount : st.learnRounds, min: st.finishMin, max: st.finishMax, interval: st.callerMs, thrower: st.callerThrower, input: st.finishInput, cats: [...st.quizCats] };
+    if (game === 'trans' && !preset) { c.min = st.transMin; c.max = st.transMax; }
+    c.view = c.view || st.callerView;
     const g = LEARN_GAMES[game];
     const fields = [];
     if (g.timed) fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schwierigkeit', h('small', {}, 'Zeit pro Aufgabe')), segmented(diffOptions(), c.diff, v => { c.diff = v; })));
     fields.push(h('div', { class: 'field' }, h('div', { class: 'f-label' }, game === 'quiz' ? 'Fragen' : 'Runden', h('small', {}, 'bis 50')), stepper(c.rounds, { min: 1, max: 50 }, v => { c.rounds = v; })));
+    if (game === 'trans') {
+      fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Start-Rest', h('small', {}, 'Empfohlen 265–320')), rangeSlider({ min: 182, max: 350, from: c.min, to: c.max, onChange: (a, b) => { c.min = a; c.max = b; store.saveSettings({ ...s(), transMin: a, transMax: b }); } })));
+    }
     if (game === 'finish') {
       fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Zahlenbereich'), rangeSlider({ min: 2, max: 170, from: c.min, to: c.max, onChange: (a, b) => { c.min = a; c.max = b; } })));
     }
@@ -99,6 +107,8 @@ export function learnFlow(app) {
       fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Werfer', tDesc),
         segmented(Object.entries(THROWERS).map(([k, t]) => [k, t.label]), c.thrower, v => { c.thrower = v; tDesc.textContent = THROWERS[v].desc; })));
     }
+    if (game === 'caller') fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Ansicht', h('small', {}, 'Caller seitlich = du stehst neben dem Board')),
+      segmented([['front', 'Spieler'], ['tv', 'TV-Kamera'], ['caller', 'Caller seitlich']], c.view, v => { c.view = v; store.saveSettings({ ...s(), callerView: v }); })));
     if (game === 'caller') fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Abstand der Darts'),
       segmented([[300, '0,3s'], [600, '0,6s'], [1000, '1s'], [1500, '1,5s'], [2000, '2s'], [3000, '3s']], c.interval, v => { c.interval = v; })));
     if (game === 'quiz') {
@@ -189,7 +199,7 @@ export function learnFlow(app) {
   function result(game, cfg, duel, res) {
     const g = LEARN_GAMES[game];
     const quote = res.total ? Math.round((res.points / res.total) * 100) : 0;
-    store.log('learnRuns', { id: uid(), date: Date.now(), game, diff: g.timed ? cfg.diff : null, rounds: cfg.rounds, points: res.points, total: res.total, quote, avgMs: res.avgMs, totalMs: res.totalMs, bestStreak: res.bestStreak, errors: res.errors, perCat: res.perCat, duel: duel?.code || null });
+    store.log('learnRuns', { id: uid(), date: Date.now(), game, diff: g.timed ? cfg.diff : null, rounds: cfg.rounds, points: res.points, total: res.total, quote, avgMs: res.avgMs, totalMs: res.totalMs, bestStreak: res.bestStreak, errors: res.errors, perCat: res.perCat, finishes: res.finishes ?? null, duel: duel?.code || null });
     sound.play(quote >= 80 ? 'record' : 'finish');
     setTimeout(checkBadges, 800);
     let duelInfo = null;
@@ -205,7 +215,7 @@ export function learnFlow(app) {
       h('div', { class: 'scroll' },
         h('div', { class: 'stage', style: { flex: 'none' } },
           h('div', { class: 'big medium leek' }, `${res.points}/${res.total}`),
-          h('div', { class: 'label' }, `Trefferquote ${quote}%`),
+          h('div', { class: 'label' }, game === 'trans' ? `Richtige Entscheidungen ${quote}% · Finish gestellt ${res.finishes}/${cfg.rounds}` : `Trefferquote ${quote}%`),
           h('div', { class: 'statline', style: { marginTop: '10px' } },
             h('div', { class: 'stat' }, h('b', {}, fmtSec(res.avgMs)), h('span', {}, 'Ø Antwortzeit')),
             h('div', { class: 'stat green' }, h('b', {}, res.bestStreak), h('span', {}, 'Beste Serie')),
