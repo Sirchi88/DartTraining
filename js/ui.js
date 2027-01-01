@@ -20,6 +20,8 @@ export function h(tag, props = {}, ...children) {
 
 const svg = (path, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${path}</svg>`;
 export const ICONS = {
+  trash: svg('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>'),
+  pencil: svg('<path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/>'),
   gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
   stats: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   close: svg('<path d="M18 6 6 18M6 6l12 12"/>', 'class="ic-close"'),
@@ -203,8 +205,108 @@ export function download(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
+// Schwebendes Verschieben: Element hebt sich ab, die anderen rutschen live zur Seite
+export function dragLift(list, item, handle, i, onDrop) {
+  let lpT = null;
+  const begin = e => {
+    e.preventDefault();
+    try { item.setPointerCapture(e.pointerId); } catch {}
+    const kids = [...list.children];
+    const rects = kids.map(el => el.getBoundingClientRect());
+    const gap = kids.length > 1 ? rects[1].top - rects[0].bottom : 8;
+    const hgt = rects[i].height + gap;
+    const startY = e.clientY; let to = i;
+    navigator.vibrate?.(12);
+    item.classList.add('dragging', 'lifted');
+    list.classList.add('drag-on');
+    kids.forEach(k => { if (k !== item) k.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; });
+    const onMove = ev => {
+      const dy = Math.max(rects[0].top - rects[i].top, Math.min(rects.at(-1).top - rects[i].top, ev.clientY - startY));
+      item.style.transform = `translateY(${dy}px) scale(1.035) rotate(-.6deg)`;
+      const mid = rects[i].top + rects[i].height / 2 + dy;
+      to = rects.findIndex(r => mid < r.bottom); if (to === -1) to = rects.length - 1;
+      kids.forEach((k, j) => {
+        if (k === item) return;
+        const shift = i < to && j > i && j <= to ? -hgt : i > to && j < i && j >= to ? hgt : 0;
+        k.style.transform = shift ? `translateY(${shift}px)` : '';
+      });
+    };
+    const onUp = () => {
+      item.removeEventListener('pointermove', onMove); item.removeEventListener('pointerup', onUp); item.removeEventListener('pointercancel', onUp);
+      const dyTo = rects[to].top - rects[i].top;
+      item.style.transition = 'transform .2s cubic-bezier(.2,.8,.2,1)';
+      item.style.transform = `translateY(${dyTo}px)`;
+      item.classList.remove('lifted');
+      setTimeout(() => {
+        kids.forEach(k => { k.style.transition = ''; k.style.transform = ''; });
+        item.classList.remove('dragging'); list.classList.remove('drag-on');
+        if (to !== i) onDrop(to);
+      }, 200);
+    };
+    item.addEventListener('pointermove', onMove); item.addEventListener('pointerup', onUp); item.addEventListener('pointercancel', onUp);
+  };
+  handle.addEventListener('pointerdown', begin);
+  handle.style.touchAction = 'none';
+  // Lange drücken auf das ganze Element startet ebenfalls das Verschieben
+  item.addEventListener('pointerdown', e => {
+    if (e.target.closest('button, .handle')) return;
+    const sx = e.clientX, sy = e.clientY;
+    const mv = ev => { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8) cancel(); };
+    const cancel = () => { clearTimeout(lpT); item.removeEventListener('pointermove', mv); item.removeEventListener('pointerup', cancel); };
+    item.addEventListener('pointermove', mv); item.addEventListener('pointerup', cancel);
+    lpT = setTimeout(() => { cancel(); if (!item.classList.contains('sw-moving')) begin(e); }, 380);
+  });
+}
+
+// Wisch-Aktionen: nach links wischen → Buttons (z. B. Löschen) erscheinen; ganz durchwischen = erste Aktion
+export function swipeRow(content, actions) {
+  const wrap = h('div', { class: 'sw-wrap' }, content);
+  swipeRow.attach(content, actions, wrap);
+  return wrap;
+}
+swipeRow.attach = (front, actions, wrap = null) => {
+  if (!wrap) { wrap = h('div', { class: 'sw-wrap inline' }); front.replaceWith?.(wrap); }
+  const acts = h('div', { class: 'sw-acts' }, actions.map(a => h('button', { class: `sw-act ${a.cls || ''}`, onClick: e => { e.stopPropagation(); close(); a.onClick(); } },
+    a.icon && ICONS[a.icon] ? h('span', { class: 'sw-ic', html: ICONS[a.icon] }) : null, h('small', {}, a.label))));
+  if (!wrap.contains(front)) wrap.append(front);
+  wrap.prepend(acts);
+  front.classList.add('sw-front');
+  const W = () => acts.offsetWidth || 84 * actions.length;
+  let x = 0, open = false;
+  const set = (v, anim = true) => { x = v; front.style.transition = anim ? 'transform .25s cubic-bezier(.2,.8,.2,1)' : 'none'; front.style.transform = v ? `translateX(${v}px)` : ''; acts.style.opacity = v ? Math.min(1, -v / 40) : 0; };
+  const close = () => { open = false; set(0); };
+  front.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    const sx = e.clientX, sy = e.clientY, base = x; let mode = null;
+    const mv = ev => {
+      const dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!mode) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.3) { mode = 'x'; front.classList.add('sw-moving'); try { front.setPointerCapture(ev.pointerId); } catch {} document.querySelectorAll('.sw-front').forEach(f => f !== front && f._swClose?.()); } else if (Math.abs(dy) > 10) { mode = 'y'; return end(); } else return; }
+      let v = Math.min(0, base + dx);
+      const full = wrap.offsetWidth * .72;
+      if (v < -W()) v = -W() + (v + W()) * .55;
+      set(v, false);
+      wrap.classList.toggle('sw-full', -v > full);
+    };
+    const end = () => {
+      front.removeEventListener('pointermove', mv); front.removeEventListener('pointerup', up); front.removeEventListener('pointercancel', up);
+    };
+    const up = () => {
+      end();
+      if (mode !== 'x') return;
+      front._swJust = true; setTimeout(() => { front.classList.remove('sw-moving'); front._swJust = false; }, 60);
+      if (wrap.classList.contains('sw-full')) { wrap.classList.remove('sw-full'); close(); actions[0].onClick(); return; }
+      if (-x > W() / 2) { open = true; set(-W()); } else close();
+    };
+    front.addEventListener('pointermove', mv); front.addEventListener('pointerup', up); front.addEventListener('pointercancel', up);
+  });
+  // Klick nach dem Wischen nicht als Antippen werten
+  front.addEventListener('click', e => { if (front._swJust || front.classList.contains('sw-moving')) { e.stopPropagation(); e.preventDefault(); return; } if (open) { e.stopPropagation(); e.preventDefault(); close(); } }, true);
+  front._swClose = close;
+  return wrap;
+};
+
 // Liste mit Haken + Reihenfolge (Pfeile & Drag am Griff)
-export function orderEditor(getOrder, setOrder, nameOf) {
+export function orderEditor(getOrder, setOrder, nameOf, { removable = false } = {}) {
   const list = h('div', { class: 'order-list' });
   const move = (arr, from, to) => { const a = arr.map(x => ({ ...x })); const [it] = a.splice(from, 1); a.splice(Math.max(0, Math.min(a.length, to)), 0, it); return a; };
   const save = order => { setOrder(order); paint(); };
@@ -220,26 +322,9 @@ export function orderEditor(getOrder, setOrder, nameOf) {
         h('span', { class: 'arrows' },
           h('button', { 'aria-label': 'nach oben', disabled: i === 0, html: ICONS.up, onClick: () => save(move(order, i, i - 1)) }),
           h('button', { 'aria-label': 'nach unten', disabled: i === order.length - 1, html: ICONS.down, onClick: () => save(move(order, i, i + 1)) })));
-      handle.addEventListener('pointerdown', e => {
-        e.preventDefault();
-        handle.setPointerCapture(e.pointerId);
-        const rects = [...list.children].map(el => el.getBoundingClientRect());
-        const startY = e.clientY; let to = i;
-        item.classList.add('dragging');
-        const onMove = ev => {
-          const dy = ev.clientY - startY;
-          item.style.transform = `translateY(${dy}px)`;
-          const mid = rects[i].top + rects[i].height / 2 + dy;
-          to = rects.findIndex(r => mid < r.bottom); if (to === -1) to = rects.length - 1;
-        };
-        const onUp = () => {
-          handle.removeEventListener('pointermove', onMove); handle.removeEventListener('pointerup', onUp); handle.removeEventListener('pointercancel', onUp);
-          item.classList.remove('dragging'); item.style.transform = '';
-          if (to !== i) save(move(getOrder(), i, to));
-        };
-        handle.addEventListener('pointermove', onMove); handle.addEventListener('pointerup', onUp); handle.addEventListener('pointercancel', onUp);
-      });
-      return item;
+      const node = removable && order.length > 1 ? swipeRow(item, [{ label: 'Entfernen', icon: 'trash', cls: 'del', onClick: () => save(order.filter((_, k) => k !== i)) }]) : item;
+      dragLift(list, node, handle, i, to => save(move(getOrder(), i, to)));
+      return node;
     }));
   }
   paint();

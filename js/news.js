@@ -5,6 +5,18 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-06', date: '06.01.2027', title: 'Verschieben, Wischen & neuer Abschluss',
+    games: [],
+    notes: [
+      'Reihenfolge im Plan: gedrückt halten und ziehen – das Spiel schwebt, die anderen rutschen zur Seite',
+      'Nach links wischen zum Löschen oder Bearbeiten: eigene Pläne, Wochenpläne, Schnellstart, Plan-Spiele, Quizfragen',
+      'Training geschafft: Kreis schließt sich, Haken zeichnet sich, dazu PORRO',
+      'x01: unter dem Rest immer Leg-Ø, Match-Ø und First-9-Ø',
+      'Schnellstart: Zahnrad an der Überschrift öffnet die Verwaltung der 3 Plätze',
+      'Splash etwas ruhiger und nach Updates nicht mehr doppelt; Startseite scrollt komplett über die Leiste',
+    ],
+  },
+  {
     id: '2027-01-05', date: '05.01.2027', title: 'Die App heißt jetzt PORRO',
     games: [],
     notes: [

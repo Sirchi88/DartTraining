@@ -246,7 +246,7 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
   // --- feste Bausteine (werden nur aktualisiert → nichts verspringt) ---
   const cards = players.map(() => {
     const c = { rem: h('div', { class: 'rem' }), co: h('div', { class: 'co' }), meta: h('button', { class: 'meta x01-stat', 'data-snd': 'tap', 'aria-label': 'Statistik' }), head: h('div', { class: 'meta head' }), fx: h('div', { class: 'x01-fx' }) };
-    c.el = h('div', { class: 'x01-card' }, c.head, c.rem, c.co, c.fx, c.meta);
+    c.el = h('div', { class: 'x01-card' }, c.head, c.rem, c.meta, c.co, c.fx);
     return c;
   });
   cards.forEach((c, i) => c.meta.addEventListener('click', () => statsPopup(i)));
@@ -395,6 +395,9 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     root.append(back);
   }
   const avg = i => { const d = st.log[i].reduce((a, v) => a + (v.d || 3), 0); return d ? ((st.scored[i] / d) * 3).toFixed(1) : '–'; };
+  const avgOf = es => { const d = es.reduce((a, v) => a + (v.d || 3), 0); return d ? ((es.reduce((a, v) => a + (v.b ? 0 : v.s || 0), 0) / d) * 3).toFixed(1) : '–'; };
+  const legEs = i => st.log[i].filter(v => (v.g ?? 0) === (st.legNo ?? 0));
+  const f9 = i => avgOf([...new Set(st.log[i].map(v => v.g ?? 0))].flatMap(g => st.log[i].filter(v => (v.g ?? 0) === g).slice(0, 3)));
   // Live-Abzug: was gerade eingetippt wird, ist schon vom Rest abgezogen (bestätigt wird mit OK)
   function livePreview(i) {
     if (i !== st.cur || players[i].cpu || busy) return null;
@@ -422,8 +425,12 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
       const fx = st.fx[i];
       c.fx.replaceChildren(...[fx.task ? h('span', { class: 'bad' }, `⚠ ${fx.task.label}`) : null, fx.bonusOut ? h('span', { class: 'good' }, '★ Single-Out') : null, fx.shield ? h('span', { class: 'good' }, '🛡 Joker') : null].filter(Boolean));
       c.fx.hidden = !c.fx.childElementCount;
-      c.meta.replaceChildren(...[h('span', {}, 'Ø ', h('b', {}, avg(i))), h('span', {}, 'Letzte ', h('b', {}, String(st.last[i] ?? '–'))),
-        !st.isIn[i] ? h('small', {}, 'noch nicht eröffnet') : null, funOn && P[i].start !== opts.start ? h('small', {}, `Start ${P[i].start}`) : null].filter(Boolean));
+      // Fest unter dem Rest: Leg-Ø groß, Match-Ø klein darunter, rechts First-9-Ø
+      c.meta.replaceChildren(
+        h('div', { class: 'xm-avg' },
+          h('div', { class: 'xm-main' }, h('span', { class: 'xm-lg' }, h('small', {}, 'Leg Ø'), h('b', {}, avgOf(legEs(i)))), h('span', { class: 'xm-match' }, 'Match Ø ', h('b', {}, avg(i)))),
+          h('div', { class: 'xm-f9' }, h('small', {}, 'First 9 Ø'), h('b', {}, f9(i)))),
+        ...[!st.isIn[i] ? h('small', {}, 'noch nicht eröffnet') : null, funOn && P[i].start !== opts.start ? h('small', {}, `Start ${P[i].start}`) : null].filter(Boolean));
     });
     legsLine.textContent = setsToWin
       ? `First to ${setsToWin} Sets · Sets ${st.sets.join(' : ')} · Legs ${st.legs.join(' : ')}`

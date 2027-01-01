@@ -1,5 +1,5 @@
 import { setBoardStyle, setRingStyle } from './board.js';
-import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode, Countdown, fmtClock } from './ui.js';
+import { h, iconBtn, ICONS, confirmDialog, choiceDialog, toast, gameTile, glyphNode, Countdown, fmtClock, swipeRow } from './ui.js';
 import { store, uid, resume } from './store.js';
 import { GAMES, GAME_IDS, gameById } from './games/registry.js';
 import { wakeLock } from './wakelock.js';
@@ -246,8 +246,7 @@ function quickStartBar() {
       h('button', { class: 'qs-card', 'data-snd': 'start', onClick: () => q.go() },
         glyphNode(q.glyph, `qs-glyph${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' mid' : ''}`),
         h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name), h('span', {}, q.sub)),
-        hIc('play', 'qs-go')),
-      h('button', { class: 'qs-edit', onClick: () => edit(i), 'aria-label': `Schnellstart ${i + 1} ändern`, html: ICONS.gear }))),
+        hIc('play', 'qs-go')))),
     list.length < 3 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
   const n = track.children.length;
   const dots = h('div', { class: 'qs-dots' }, Array.from({ length: n }, (_, i) => h('button', { class: 'qs-dot', 'aria-label': `Platz ${i + 1}`, onClick: () => { go(i); pause(); } })));
@@ -266,7 +265,7 @@ function quickStartBar() {
   if (rotN > 1) timer = setInterval(() => { if (!track.isConnected) return clearInterval(timer); if (Date.now() < resumeAt || document.hidden) return; go(cur + 1 >= rotN ? 0 : cur + 1); }, 5000);
   mark();
   return { stop: () => clearInterval(timer), el: h('section', { class: 'qs-bar', style: { '--qs-n': n } },
-    h('div', { class: 'qs-head' }, h('span', { class: 'label' }, 'Schnellstart'), n > 1 ? dots : null), track) };
+    h('div', { class: 'qs-head' }, h('span', { class: 'label qs-lbl' }, 'Schnellstart', h('button', { class: 'qs-gear', 'aria-label': 'Schnellstart einstellen', html: ICONS.gear, onClick: quickManager })), n > 1 ? dots : null), track) };
 }
 // Stats als eigener Reiter (Pro-Design)
 function goStats() {
@@ -339,6 +338,32 @@ function quickItem(q) {
   return null;
 }
 const quickStart = () => quickItem(store.settings.quickStarts[0]) || quickItem({ t: 'leek' });
+// Schnellstart verwalten: 3 Plätze, antippen = ändern, nach links wischen = leeren
+function quickManager() {
+  const root = document.getElementById('modal-root');
+  const paint = () => {
+    const qs = store.settings.quickStarts;
+    body.replaceChildren(...[0, 1, 2].map(i => {
+      const q = qs[i] ? quickItem(qs[i]) : null;
+      if (i > qs.length) return null;
+      const row = h('button', { class: `qm-row${q ? '' : ' empty'}`, onClick: () => { back.remove(); editQuickStart(i); } },
+        h('span', { class: 'qm-n' }, i + 1),
+        q ? glyphNode(q.glyph, `qm-g${String(q.glyph).startsWith('@') ? ' ic' : ''}`) : h('span', { class: 'qm-g plus', html: ICONS.plus }),
+        h('span', { class: 'qm-t' }, h('b', {}, q ? q.name : 'Platz hinzufügen'), h('small', {}, q ? q.sub : 'Spiel oder Training wählen')),
+        h('span', { class: 'qm-chev', html: ICONS.back }));
+      return q ? swipeRow(row, [{ label: 'Leeren', icon: 'trash', cls: 'del', onClick: () => { const a = [...store.settings.quickStarts]; a.splice(i, 1); store.saveSettings({ ...store.settings, quickStarts: a }); paint(); rerender(); } }]) : row;
+    }));
+  };
+  const rerender = () => { if (curTab === 'home' || !curTab) goHome(); };
+  const body = h('div', { class: 'qm-list' });
+  const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
+    h('div', { class: 'modal qm-modal', role: 'dialog', 'aria-modal': 'true' },
+      h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', html: ICONS.close, onClick: () => back.remove() })),
+      h('p', { class: 'muted small-text' }, 'Bis zu 3 Plätze. Antippen = ändern · nach links wischen = leeren.'),
+      body));
+  paint();
+  root.append(back);
+}
 function editQuickStart(idx = 0) {
   const root = document.getElementById('modal-root');
   const qs = [...store.settings.quickStarts];
@@ -783,21 +808,20 @@ function leekFinished(next) {
     setTimeout(() => { el.remove(); next(); }, 2250);
     return;
   }
-  const leaves = Array.from({ length: 12 }, (_, i) => h('i', { class: 'tf-leaf', style: { '--a': `${i * 30 + (i % 2) * 12}deg`, '--d': `${70 + (i % 3) * 30}px` } }));
-  const el = h('div', { class: 'train-fin', role: 'status', 'aria-label': 'Training geschafft' },
-    h('div', { class: 'tf-stage' },
-      h('div', { class: 'tf-board' }),
-      h('div', { class: 'tf-dart', html: '<svg viewBox="0 0 60 12"><path d="M0 6h14" stroke="#e6e8e1" stroke-width="2"/><rect x="14" y="3.5" width="20" height="5" rx="2" fill="#9aa096"/><path d="M34 6h6" stroke="#5c625a" stroke-width="3"/><path d="M40 6 60 0v12z" fill="#7CC242"/></svg>' }),
-      h('div', { class: 'tf-ring' }),
-      h('div', { class: 'tf-leaves' }, leaves),
-      h('img', { class: 'tf-leek', src: 'icons/mascot.webp', alt: '' })));
+  // Ladekreis → Kreis schließt sich → Haken zeichnet sich, darunter PORRO
+  const el = h('div', { class: 'train-fin ck', role: 'status', 'aria-label': 'Training geschafft' },
+    h('div', { class: 'ck-stage' },
+      h('div', { class: 'ck-svg', html: '<svg viewBox="0 0 120 120"><circle class="ck-track" cx="60" cy="60" r="46"/><circle class="ck-spin" cx="60" cy="60" r="46"/><circle class="ck-full" cx="60" cy="60" r="46"/><path class="ck-mark" d="M38 61l15 15 30-32"/></svg>' }),
+      h('i', { class: 'ck-halo' }),
+      h('img', { class: 'ck-word', src: 'icons/porro-wort.svg', alt: 'PORRO' }),
+      h('b', { class: 'ck-txt' }, 'Training geschafft')));
   document.body.append(el);
-  setTimeout(() => sound.play('hit'), 520);
-  setTimeout(() => sound.play('record'), 900);
+  setTimeout(() => sound.play('hit'), 1050);
+  setTimeout(() => sound.play('record'), 1350);
   let done = false;
   const finish = () => { if (done) return; done = true; el.classList.add('out'); setTimeout(() => { el.remove(); next(); }, 320); };
   el.addEventListener('click', finish);
-  setTimeout(finish, 2200);
+  setTimeout(finish, 2700);
 }
 
 function goSummary() {
@@ -883,13 +907,26 @@ if (profiles.isNew) goWelcome(); else goHome();
 syncAwake();
 const splash = document.getElementById('splash');
 // Splash: PORRO baut sich in gut 1,1 s auf und steht dann kurz; TSV wie bisher 1,5 s
-setTimeout(() => splash.classList.add('hide'), isTsv() ? 1150 : 1600);
-setTimeout(() => splash.remove(), isTsv() ? 1500 : 1900);
+// Nach einem automatischen Update-Neuladen kein zweites Mal zeigen
+let skipSplash = false;
+try { skipSplash = sessionStorage.getItem('porro-upd') === '1'; sessionStorage.removeItem('porro-upd'); } catch {}
+if (skipSplash) splash.remove();
+else {
+  setTimeout(() => splash.classList.add('hide'), isTsv() ? 1700 : 2200);
+  setTimeout(() => splash.remove(), isTsv() ? 2050 : 2500);
+}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));
   // Neue Version aktiv → einmal neu laden, damit keine alten Dateien gemischt werden
   let reloaded = false;
   const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloaded) return;
+    reloaded = true;
+    try { sessionStorage.setItem('porro-upd', '1'); } catch {}
+    // Läuft der Splash noch, erst danach neu laden – dann sieht man ihn genau einmal
+    const go = () => location.reload();
+    if (document.getElementById('splash')) setTimeout(go, 2600); else go();
+  });
 }

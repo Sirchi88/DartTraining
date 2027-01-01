@@ -1,5 +1,5 @@
 // Individuelles Trainingsprogramm: gespeicherte Pläne + Plan-Baukasten in 3 Schritten.
-import { ICONS } from '../ui.js';
+import { ICONS, swipeRow } from '../ui.js';
 import { PLAN_ICONS, planGlyph } from '../planicons.js';
 import { h, iconBtn, gameTile, orderEditor, segmented, stepper, toggleSwitch, rangeSlider, confirmDialog, toast, glyphNode } from '../ui.js';
 import { store, uid } from '../store.js';
@@ -44,6 +44,12 @@ export function programPreview(app, { title, sub, games, params, onStart, onEdit
   { back });
 }
 
+async function delPlan(plan, after) {
+  if (!(await confirmDialog({ title: 'Plan löschen?', text: `„${plan.name}“ wird gelöscht.`, ok: 'Löschen', danger: true }))) return after();
+  store.saveSettings({ ...store.settings, plans: store.settings.plans.filter(p => p.id !== plan.id), quickStarts: (store.settings.quickStarts || []).filter(q => !(q.t === 'plan' && q.id === plan.id)) });
+  after();
+}
+
 export function customFlow(app) {
   // ---------- Übersicht: Meine Pläne ----------
   function overview() {
@@ -66,10 +72,13 @@ export function customFlow(app) {
         h('div', { class: 'cat-head' }, 'Feste Trainings'),
         h('div', { class: 'bt-grid' }, (app.fixedPrograms?.() || []).map(fp => bigTile({ glyph: fp.glyph, title: fp.name, desc: fp.desc, onClick: fp.open, cls: 'accent' }))),
         h('div', { class: 'cat-head' }, 'Eigene Pläne'),
-        plans.length ? h('div', { class: 'bt-grid' }, plans.map(p => bigTile({
+        plans.length ? h('div', { class: 'bt-grid' }, plans.map(p => swipeRow(bigTile({
           glyph: planGlyph(p), title: p.name, desc: `${p.games.length} Spiele · ${p.games.map(id => gameById(id).name).slice(0, 3).join(', ')}${p.games.length > 3 ? ' …' : ''}`,
           onClick: () => preview(p),
-        }))) : h('div', { class: 'empty card' }, 'Noch keine eigenen Pläne. Stell dir jetzt deinen ersten zusammen!'),
+        }), [
+          { label: 'Löschen', icon: 'trash', cls: 'del', onClick: () => delPlan(p, overview) },
+          { label: 'Bearbeiten', icon: 'pencil', cls: 'edit', onClick: () => step1(JSON.parse(JSON.stringify(p))) },
+        ]))) : h('div', { class: 'empty card' }, 'Noch keine eigenen Pläne. Stell dir jetzt deinen ersten zusammen!'),
         h('button', { class: 'btn huge primary', style: { width: '100%', marginTop: '14px' }, onClick: () => step1({ id: null, name: '', games: [], params: {} }) }, '+ Neuen Plan erstellen'))),
     { back: app.home });
   }
@@ -80,11 +89,7 @@ export function customFlow(app) {
       back: overview,
       onStart: () => app.startProgram('custom', plan.games, plan.params, plan.name),
       onEdit: () => step1(JSON.parse(JSON.stringify(plan))),
-      onDelete: async () => {
-        if (!(await confirmDialog({ title: 'Plan löschen?', text: `„${plan.name}“ wird gelöscht.`, ok: 'Löschen', danger: true }))) return;
-        store.saveSettings({ ...store.settings, plans: store.settings.plans.filter(p => p.id !== plan.id) });
-        overview();
-      },
+      onDelete: () => delPlan(plan, overview),
     });
   }
 
@@ -115,10 +120,10 @@ export function customFlow(app) {
   // ---------- Schritt 2: Reihenfolge ----------
   function step2(plan) {
     let order = plan.games.map(id => ({ id, on: true }));
-    const editor = orderEditor(() => order, o => { order = o.map(x => ({ ...x, on: true })); }, id => gameById(id).name);
+    const editor = orderEditor(() => order, o => { order = o.map(x => ({ ...x, on: true })); }, id => gameById(id).name, { removable: true });
     editor.classList.add('order-only');
     app.show(h('section', { class: 'screen' },
-      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', () => step1(plan)), h('h2', {}, 'Reihenfolge', h('span', { class: 'sub' }, 'Schritt 2 von 3 · Pfeile oder am Griff ziehen'))),
+      h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', () => step1(plan)), h('h2', {}, 'Reihenfolge', h('span', { class: 'sub' }, 'Schritt 2 von 3 · gedrückt halten & ziehen · nach links wischen = entfernen'))),
       h('div', { class: 'scroll' }, editor),
       h('div', { class: 'controls' }, h('button', { class: 'btn huge primary', onClick: () => { plan.games = order.map(o => o.id); step3(plan); } }, 'Weiter'))),
     { back: () => step1(plan) });

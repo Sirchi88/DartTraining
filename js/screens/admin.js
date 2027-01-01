@@ -1,7 +1,7 @@
 // Admin-Bereich: rendert die Einstellungen aus dem Schema + TheLeek-Reihenfolge + Daten.
 import { setBoardStyle, boardStyle, createBoard, setRingStyle, ringStyle } from '../board.js';
 import { toggleFullscreen } from '../fullscreen.js';
-import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog, ICONS } from '../ui.js';
+import { h, iconBtn, segmented, stepper, toggleSwitch, confirmDialog, toast, download, fmtDate, orderEditor, numpadDialog, ICONS, swipeRow } from '../ui.js';
 import { sound } from '../sound.js';
 import { getAvatar, setAvatar, readAvatar } from '../avatar.js';
 import { store } from '../store.js';
@@ -439,13 +439,15 @@ function quizCard() {
         if (!(await confirmDialog({ title: 'Standard-Fragen wiederherstellen?', text: 'Eigene Änderungen am Fragenpool gehen verloren.', ok: 'Wiederherstellen', danger: true }))) return;
         store.saveQuiz(null); data = JSON.parse(JSON.stringify(await defaultQuiz())); paint();
       } }, 'Standard-Fragen wiederherstellen') : null);
-    list.replaceChildren(...qs.map(q => h('div', { class: 'quiz-admin-item' },
+    list.replaceChildren(...qs.map(q => swipeRow(h('div', { class: 'quiz-admin-item' },
       h('div', { class: 'qa-txt' }, h('b', {}, q.q), h('span', { class: 'muted' }, `✓ ${q.a} · ✗ ${q.wrong.join(' · ')}`)),
       h('button', { onClick: () => edit(q) }, 'Bearbeiten'),
       h('button', { onClick: async () => {
         if (!(await confirmDialog({ title: 'Frage löschen?', text: q.q, ok: 'Löschen', danger: true }))) return;
         data.questions = data.questions.filter(x => x.id !== q.id); save();
-      } }, '🗑'))));
+      } }, '🗑')), [{ label: 'Löschen', icon: 'trash', cls: 'del', onClick: async () => {
+        if (!(await confirmDialog({ title: 'Frage löschen?', text: q.q, ok: 'Löschen', danger: true }))) return;
+        data.questions = data.questions.filter(x => x.id !== q.id); save(); } }, { label: 'Bearbeiten', icon: 'pencil', cls: 'edit', onClick: () => edit(q) }])));
   };
   function edit(q) {
     const cur = q ? { ...q, wrong: [...q.wrong] } : { id: `u${Date.now().toString(36)}`, cat: filter === 'all' ? 'regeln' : filter, q: '', a: '', wrong: ['', '', ''] };

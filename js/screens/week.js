@@ -1,6 +1,6 @@
 // Wochentraining: automatische Wochenpläne (Scoring, Doppel, Spielwissen, Gemischt) oder eigene Wochenpläne.
 // Jeder Trainingstag ist ein Programm (Spiele + Einstellungen). Erledigte Tage werden pro Kalenderwoche gezählt.
-import { h, iconBtn, gameTile, segmented, confirmDialog, toast } from '../ui.js';
+import { h, iconBtn, gameTile, segmented, confirmDialog, toast, swipeRow } from '../ui.js';
 import { store, uid } from '../store.js';
 import { GAMES, gameById } from '../games/registry.js';
 import { defaultParams } from '../plans.js';
@@ -142,7 +142,9 @@ export function weekTab(app, refresh) {
   const others = s.weekPlans.filter(w => w.id !== s.weekActive);
   if (others.length) {
     out.push(h('div', { class: 'cat-head' }, 'Weitere Wochenpläne'),
-      h('div', { class: 'tile-grid' }, others.map(w => gameTile({ glyph: '@calendar', title: w.name, desc: `${plannedDays(w).length} Trainingstage · antippen zum Aktivieren`, onClick: () => { store.saveSettings({ ...store.settings, weekActive: w.id }); toast(`„${w.name}“ aktiv ✓`); refresh(); } }))));
+      h('div', { class: 'tile-grid' }, others.map(w => swipeRow(gameTile({ glyph: '@calendar', title: w.name, desc: `${plannedDays(w).length} Trainingstage · antippen zum Aktivieren`, onClick: () => { store.saveSettings({ ...store.settings, weekActive: w.id }); toast(`„${w.name}“ aktiv ✓`); refresh(); } }), [
+        { label: 'Löschen', icon: 'trash', cls: 'del', onClick: async () => { if (await confirmDialog({ title: 'Plan löschen?', text: `„${w.name}“ wird gelöscht.`, ok: 'Löschen', danger: true })) store.saveSettings({ ...store.settings, weekPlans: store.settings.weekPlans.filter(x => x.id !== w.id) }); refresh(); } },
+        { label: 'Bearbeiten', icon: 'pencil', cls: 'edit', onClick: () => editor(app, JSON.parse(JSON.stringify(w)), refresh) }]))));
   }
   out.push(h('div', { class: 'cat-head' }, 'Neuer Wochenplan'),
     h('div', { class: 'tile-grid' },
