@@ -1,5 +1,5 @@
 // 121 – 9 Darts pro Zahl. Varianten: Klassisch, Leek (Einloggen), GROB Boys (Leben).
-import { optionCards, setupHead } from '../setupui.js';
+import { optionCards } from '../setupui.js';
 import { h, icon, fmtDuration, segmented, heartImg, heartText, fastTap, infoDot } from '../ui.js';
 import { sound } from '../sound.js';
 import { checkoutPath, BOGEYS } from '../checkouts.js';
@@ -125,7 +125,7 @@ export function make121Game({ id, name, start: START, dir: DIR, logKey, short, s
       };
       paint();
       root.replaceChildren(h('div', { class: 'game' },
-        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, setupHead({ id, name: game0.name, glyph: S, info: game0.info, short: game0.short }), h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
+        h('div', { class: 'scroll stack', style: { paddingTop: '6px' } }, h('div', { class: 'label' }, 'Variante wählen'), cards, grobBox),
         h('div', { class: 'controls' }, h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: start }, `Start bei ${S}`))));
     }
 

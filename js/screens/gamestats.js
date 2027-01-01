@@ -36,6 +36,9 @@ const METRIC = {
   t4d: ['best', 'Erreicht', ''],
   fussball: ['visits', 'Aufnahmen', '', true],
   uebergang: ['avg', 'Ø Aufnahmen', '', true],
+  shanghai: ['total', 'Punkte', ''],
+  halveit: ['total', 'Punkte', ''],
+  jdc: ['total', 'Punkte', ''],
 };
 
 // Alle gespielten Runden eines Spiels aus den gespeicherten Sessions

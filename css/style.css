@@ -2629,3 +2629,69 @@ body { bottom: auto; height: var(--app-h, 100%); }
 .trans-game .tr-line.tr-tip b { color: #FFD23F; font-size: 1.1rem; }
 .trans-learn .tr-line.pro { flex-direction: column; gap: 1px; background: rgba(124,194,66,.12); border: 1px solid rgba(124,194,66,.35); border-radius: 10px; padding: 5px 10px; font-size: .84rem; }
 .trans-learn .tr-line.pro small { color: var(--leek-light); font-weight: 700; font-size: .72rem; }
+
+/* Spielkacheln: Name immer oben links, Beschreibung mittig im Rest der Kachel */
+.bt { justify-content: flex-start; min-height: 136px; }
+.bt-name { padding-right: 4px; }
+.bt-desc { margin-block: auto; padding-top: 4px; }
+.bt-badge { top: auto; bottom: 10px; left: auto; right: 10px; }
+.bt.pickable .bt-name { padding-right: 34px; }
+/* x01: Checkout-Abfrage in einem Fenster */
+.xa-grid .xg-head { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 14px; font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cream-dim); text-align: left; }
+.xa-grid .xg-row { display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center; margin-top: 8px; }
+.xa-grid .xg-row > b { font-family: var(--head); font-size: 1.35rem; text-align: left; }
+.xa-grid .xg-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.xa-grid .xg-btns .btn { min-height: 60px; font-family: var(--head); font-size: 1.6rem; padding: 0; }
+/* Einheitliche Punkte-Eingabe (wie x01) für alle Spiele mit Zahleneingabe */
+.sc-entry { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.sc-entry .x01-input.big { display: flex; align-items: stretch; gap: 8px; height: max(64px, 9dvh); padding: 4px 4px 4px 14px; border-color: rgba(124,194,66,.45); overflow: hidden; }
+.sc-entry .x01-input.big .x01-in-main { flex: 1; }
+.sc-entry .x01-input.big .lbl { font-size: .68rem; line-height: 1; }
+.sc-entry .x01-input.big .val { font-size: clamp(2.6rem, 7dvh, 4.2rem); height: 1em; line-height: 1; text-align: center; color: var(--cream); min-width: 0; }
+.sc-entry .x01-input.big .val.empty { color: rgba(243,238,220,.3); }
+.sc-entry .x01-ok { flex: 0 0 40%; }
+.sc-entry .keypad { grid-auto-rows: minmax(46px, 1fr); }
+.sc-entry .keypad button { min-height: max(46px, 6.4dvh); font-size: clamp(1.6rem, 4.2dvh, 2.4rem); }
+@media (max-height: 760px) { .sc-entry .x01-input.big { height: 58px; } }
+@media (max-height: 640px) { .sc-entry .x01-input.big { height: 50px; } .sc-entry .x01-input.big .val { font-size: 2.2rem; } }
+/* Übergänge: Ziel-Pop-up */
+.ue-game { position: relative; }
+.ue-done .xa-card { display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 40px); overflow: auto; }
+.ue-kick { font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--leek-light); }
+.ue-path { display: flex; justify-content: center; align-items: baseline; gap: 12px; font-family: var(--head); font-weight: 700; font-size: 2.6rem; line-height: 1; }
+.ue-path span { color: var(--cream-dim); } .ue-path i { font-style: normal; font-size: 1.6rem; color: var(--cream-dim); } .ue-path b { color: var(--leek-light); }
+.ue-q { margin-top: 6px; font-weight: 600; }
+.ue-known { font-size: .85rem; color: var(--cream-dim); }
+.ue-darts { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 6px; align-items: center; }
+.ue-darts span { height: 40px; border-radius: 10px; border: 1px dashed rgba(243,238,220,.25); display: grid; place-items: center; font-family: var(--head); font-weight: 700; font-size: 1.3rem; color: var(--cream-dim); }
+.ue-darts span.on { border-style: solid; border-color: var(--leek); color: var(--cream); }
+.ue-darts b { font-family: var(--head); font-size: 1.1rem; padding: 0 4px; color: var(--cream-dim); } .ue-darts b.ok { color: var(--leek-light); } .ue-darts b.bad { color: #ff8a80; }
+.ue-done .field-pad .fp-grid button { min-height: 38px; }
+.ue-warn { margin: 0; font-size: .85rem; color: #ff8a80; }
+.ue-mine { margin: 0; font-size: .85rem; color: var(--cream-dim); } .ue-mine b { color: var(--leek-light); }
+.ue-ways .gs-row { display: flex; gap: 12px; align-items: baseline; }
+.uw-from { font-family: var(--head); font-size: 1.3rem; min-width: 3ch; color: var(--leek-light); }
+.uw-way { font-weight: 600; } .uw-way small { color: var(--cream-dim); font-weight: 400; }
+/* Runden-Spiele: Shanghai, Halve It, JDC */
+.rd-rounds { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; width: 100%; padding-bottom: 2px; }
+.rd-rounds::-webkit-scrollbar { display: none; }
+.rd-rounds span { flex: none; min-width: 30px; height: 26px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center; font-family: var(--head); font-weight: 700; font-size: .85rem; background: rgba(243,238,220,.06); color: var(--cream-dim); }
+.rd-rounds span.done { background: rgba(124,194,66,.22); color: var(--leek-light); }
+.rd-rounds span.sh { background: #FFC56E; color: #141414; }
+.rd-rounds span.bad { background: rgba(215,38,43,.25); color: #ff8a80; }
+.rd-rounds span.cur { background: var(--leek); color: var(--bg); }
+.rd-target { font-size: clamp(4rem, 16dvh, 7rem) !important; line-height: 1; }
+.rd-darts { display: grid; grid-template-columns: repeat(3, 56px) auto; gap: 8px; align-items: center; justify-content: center; }
+.rd-darts span { height: 44px; border-radius: 12px; border: 1px dashed rgba(243,238,220,.25); display: grid; place-items: center; font-family: var(--head); font-weight: 700; font-size: 1.3rem; }
+.rd-darts span.on { border: 2px solid var(--leek-light); color: var(--leek-light); }
+.rd-darts span.miss { border-style: solid; color: var(--cream-dim); }
+.rd-darts b { font-family: var(--head); font-size: 1.4rem; color: var(--leek-light); min-width: 3ch; }
+.rd-pad { display: grid; gap: 8px; }
+.rd-pad.n4 { grid-template-columns: repeat(4, 1fr); } .rd-pad.n3 { grid-template-columns: repeat(3, 1fr); } .rd-pad.n2 { grid-template-columns: 1fr 1fr; }
+.rd-pad .btn { min-height: max(84px, 12dvh); padding: 4px; font-size: 1.05rem; }
+.rd-pad .btn span { display: flex; flex-direction: column; align-items: center; line-height: 1; gap: 4px; }
+.rd-pad .btn small { font-family: var(--text); font-size: .7rem; font-weight: 600; opacity: .75; }
+.rd-pad .btn b { font-family: var(--head); font-size: 1.8rem; }
+.rd-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.rd-grid .btn { min-height: 46px; padding: 0; font-family: var(--head); font-size: 1.15rem; }
+.rd-grid .btn.fail { grid-column: span 2; }

@@ -301,6 +301,25 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     });
   }
   let keyAsk = null;
+  // Checkout-Abfrage in einem Fenster: je Zeile die Darts gesamt, Knöpfe = Darts aufs Doppel
+  function askGrid(title, rows) {
+    return new Promise(res => {
+      const flat = rows.flatMap(([t, ds]) => ds.map(x => [t, x]));
+      const done = v => { ov.remove(); keyAsk = null; res(v); };
+      const cancel = () => done(CANCEL);
+      let n = 0;
+      const ov = h('div', { class: 'x01-ask' }, h('div', { class: 'xa-card xa-grid' },
+        h('button', { class: 'xa-x', 'aria-label': 'Abbrechen', 'data-key': 'Escape', html: icon('close').innerHTML, onClick: cancel }),
+        h('div', { class: 'xa-title' }, title),
+        h('div', { class: 'xa-sub' }, 'Darts gesamt – und wie viele davon aufs Doppel?'),
+        h('div', { class: 'xg-head' }, h('span', {}, 'Gesamt'), h('span', {}, 'davon aufs Doppel')),
+        rows.map(([t, ds]) => h('div', { class: 'xg-row' },
+          h('b', {}, `${t} ${t === 1 ? 'Dart' : 'Darts'}`),
+          h('div', { class: 'xg-btns' }, ds.map(x => { n++; return h('button', { class: `btn ${x === 1 ? 'primary' : 'ghost'}`, 'data-snd': 'tap', 'data-key': String(n), onClick: () => done([t, x]) }, String(x)); }))))));
+      keyAsk = e => { if (e.key === 'Escape') { e.preventDefault(); return cancel(); } const i = Number(e.key) - 1; if (flat[i]) { e.preventDefault(); done(flat[i]); } };
+      gameEl.append(ov);
+    });
+  }
   const CANCEL = Symbol('cancel');
   // Abfrage mit X weggeklickt → Aufnahme zurücknehmen, Eingabe bleibt stehen
   function abortTurn(restore = '') { hist.pop(); busy = false; input = restore; paint(); }
@@ -521,13 +540,16 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
     if (ask && !players[p].cpu) {
       const min = outOf(p) === 'double' ? Math.max(1, minDarts(v)) : 1;
       busy = true; paint();
-      if (min < 3) d = await askOverlay(`Checkout ${v}! 🎯`, 'Mit wie vielen Darts?', Array.from({ length: 4 - min }, (_, i) => [min + i, `${min + i} ${min + i === 1 ? 'Dart' : 'Darts'}`]));
-      if (d === CANCEL) return abortTurn(restore);
       if (outOf(p) === 'double') {
-        const maxDd = d - (min - 1);
-        dd = maxDd <= 1 ? 1 : await askOverlay('Darts aufs Doppel?', `inklusive Treffer · Checkout ${v}`, Array.from({ length: maxDd }, (_, i) => [i + 1, String(i + 1)]));
-        if (dd === CANCEL) return abortTurn(restore);
-        dh = 1;
+        // Eine Abfrage: Zeile = Darts gesamt, Knopf = davon aufs Doppel
+        const rows = [];
+        for (let t = min; t <= 3; t++) rows.push([t, Array.from({ length: t - (min - 1) }, (_, i) => i + 1)]);
+        const a = rows.length === 1 && rows[0][1].length === 1 ? [rows[0][0], 1] : await askGrid(`Checkout ${v}! 🎯`, rows);
+        if (a === CANCEL) return abortTurn(restore);
+        [d, dd] = a; dh = 1;
+      } else if (min < 3) {
+        d = await askOverlay(`Checkout ${v}! 🎯`, 'Mit wie vielen Darts?', Array.from({ length: 4 - min }, (_, i) => [min + i, `${min + i} ${min + i === 1 ? 'Dart' : 'Darts'}`]));
+        if (d === CANCEL) return abortTurn(restore);
       }
       busy = false;
     }
@@ -622,7 +644,6 @@ export function mountX01(root, { players, opts, restore = null, onSave = () => {
       hist.push(JSON.stringify(st));
       if (!st.isIn[p]) { if (v > 0) st.isIn[p] = true; else return scoreVisit(p, 0, 0); }
       const left = st.rem[p] - v;
-      toast(`${players[p].name}: ${v}${left === 0 ? ' – Checkout!' : ''}`);
       if (left === 0) { const min = Math.min(3, Math.max(1, minDarts(v) === Infinity ? 3 : minDarts(v))); return legWon(p, v, { d: min + Math.floor(Math.random() * (4 - min)) }); }
       if (left < 0 || (outOf(p) === 'double' && left === 1)) return bust(p);
       scoreVisit(p, v, v);

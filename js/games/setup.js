@@ -2,7 +2,7 @@
 // dass ein guter Checkout bleibt (kein Bogey!) – dann den Checkout versuchen.
 import { h, icon, segmented, stepper, fmtDuration, pct } from '../ui.js';
 import { sound } from '../sound.js';
-import { numPad } from '../pads.js';
+import { scoreEntry } from '../pads.js';
 import { store, uid } from '../store.js';
 import { leaveRating, leaveValue, possibleVisit, LEAVE_COLORS } from '../leave.js';
 
@@ -107,16 +107,14 @@ export default {
         msg ? h('div', { class: `su-msg ${msg.cls}` }, msg.text) : h('div', { class: 'su-msg empty' }, ' '),
         h('div', { class: 'label' }, phase === 'check' ? 'Checkout-Versuch' : visits ? `Start ${start} · Aufnahme ${visits + 1}` : 'Stell dir einen guten Rest'),
         h('div', { class: 'big' }, rest),
-        phase === 'check'
-          ? h('p', { class: 'hint big-hint' }, rating.path || '')
-          : h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Geworfen'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0')));
+        phase === 'check' ? h('p', { class: 'hint big-hint' }, rating.path || '') : null);
       const controls = phase === 'check'
         ? h('div', { class: 'controls' },
             h('div', { class: 'btn-row' },
               h('button', { 'data-key': 'Space', class: 'btn huge fail', 'data-snd': 'none', onClick: () => checked(false) }, 'Nicht gecheckt'),
               h('button', { 'data-key': 'Enter', class: 'btn huge check', 'data-snd': 'none', onClick: () => checked(true) }, 'Gecheckt ✓')))
         : h('div', { class: 'controls' },
-            numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: undo, onOk: submit }));
+            scoreEntry({ label: 'Geworfen', value: digits, onDigit: (d, v) => { digits = v; render(); }, onBack: undo, onOk: submit }));
       root.replaceChildren(h('div', { class: 'game' }, top, controls));
     }
 

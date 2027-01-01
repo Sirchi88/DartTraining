@@ -27,9 +27,8 @@ export function enhanceSetups(root, game) {
   const apply = () => {
     root.querySelectorAll('.setup-card').forEach(card => {
       const stage = card.closest('.stage') || card.parentElement;
-      if (!stage || stage.querySelector(':scope > .su-head')) return;
-      stage.classList.add('su-stage');
-      stage.prepend(setupHead(game));
+      // Erklärung nicht mehr automatisch zeigen – sie öffnet sich über das „i“ oben links
+      if (stage) stage.classList.add('su-stage');
     });
   };
   apply();

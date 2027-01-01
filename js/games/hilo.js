@@ -2,7 +2,7 @@
 import { h, icon, segmented, stepper, toast } from '../ui.js';
 import { sound } from '../sound.js';
 import { store, uid, resume } from '../store.js';
-import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
+import { fieldPad, scoreEntry, dartValue, dartLabel } from '../pads.js';
 
 const IMPOSSIBLE = new Set([163, 166, 169, 172, 173, 175, 176, 178, 179]);
 
@@ -119,8 +119,7 @@ export default {
               h('button', { class: 'btn ghost undo-btn small', 'data-key': 'Backspace', onClick: back }, icon('undo'), 'Undo'),
               h('button', { class: 'btn primary', 'data-key': 'Enter', 'data-snd': 'none', disabled: darts.length < 3, onClick: () => submit(sum, [...darts]) }, `Bestätigen (${sum})`)))
         : h('div', { class: 'stack', style: { gap: '8px' } },
-            h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Summe'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0')),
-            numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: back, onOk: () => submit(Number(digits || 0)) }));
+            scoreEntry({ label: 'Summe', value: digits, onDigit: (d, v) => { digits = v; render(); }, onBack: back, onOk: () => submit(Number(digits || 0)) }));
 
       root.replaceChildren(h('div', { class: 'game hilo' },
         h('div', { class: 'scroll' },

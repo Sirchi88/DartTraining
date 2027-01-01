@@ -5,6 +5,18 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-02', date: '02.01.2027', title: '3 neue Spiele & schnellere Eingabe',
+    games: ['shanghai', 'halveit', 'jdc'],
+    notes: [
+      'Neu: Shanghai (Single, Double & Triple = Sofortsieg), Halve It (Ziel verfehlt → Punkte halbiert) und die JDC Challenge.',
+      'x01: Checkout-Abfrage in einem Fenster – Darts gesamt und Darts aufs Doppel mit einem Tipp. Der Computer-Wurf wird nicht mehr extra eingeblendet.',
+      'Alle Spiele mit Punkte-Eingabe haben jetzt dieselbe Eingabe wie x01.',
+      'Übergänge: Pop-up beim Ziel (Start → Rest) und auf Wunsch deine Darts eintragen. Die App merkt sich, wie du jeden Rest meistens spielst – unter Stats → Spiele → Übergänge.',
+      'Spielkacheln: Name immer oben links, Beschreibung mittig. Die Spiel-Erklärung öffnet sich nur noch über das „i“.',
+      'Übergänge üben: Profi-Wege für 268, 273, 302, 306, 308 und 309.',
+    ],
+  },
+  {
     id: '2027-01-01b', date: '01.01.2027', title: 'Neues Board, echte Pfeile & Übergänge',
     games: ['uebergang'],
     notes: [

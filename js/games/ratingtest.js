@@ -3,7 +3,7 @@ import { h, icon, fmtDuration, confetti } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard, pathKeys } from '../board.js';
 import { checkoutPath } from '../checkouts.js';
-import { numPad } from '../pads.js';
+import { scoreEntry } from '../pads.js';
 import { possibleVisit } from '../leave.js';
 import { store, uid } from '../store.js';
 import { resultScreen, radar, bars, card, spark } from '../dash.js';
@@ -91,8 +91,7 @@ export default {
       let ctrl;
       if (x.type === 'visits') {
         ctrl = h('div', { class: 'controls' },
-          h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, `Aufnahme ${visits.length + 1}/${x.n}`), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0')),
-          numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: () => { if (digits) digits = digits.slice(0, -1); else visits.pop(); render(); }, onOk: addVisit }));
+          scoreEntry({ label: `Aufnahme ${visits.length + 1}/${x.n}`, value: digits, onDigit: (d, v) => { digits = v; render(); }, onBack: () => { if (digits) digits = digits.slice(0, -1); else visits.pop(); render(); }, onOk: addVisit }));
       } else {
         ctrl = h('div', { class: 'controls' },
           h('div', { class: 'd27-hits' }, Array.from({ length: x.max + 1 }, (_, n) => h('button', { class: `btn huge ${n ? 'check' : 'fail'}`, 'data-key': x.max === 1 ? (n ? 'Enter' : 'Space') : String(n), 'data-snd': 'none', onClick: () => addHits(n) }, x.max === 1 ? (n ? 'Geschafft' : 'Nicht') : String(n)))),

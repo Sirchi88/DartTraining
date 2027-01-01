@@ -7,7 +7,7 @@ import { checkoutPath, BOGEYS } from '../checkouts.js';
 import { minDarts } from '../learn/finishmath.js';
 import { leaveRating, leaveValue, possibleVisit } from '../leave.js';
 import { analyzeWeaknesses } from '../weakness.js';
-import { numPad } from '../pads.js';
+import { scoreEntry } from '../pads.js';
 import { store, uid } from '../store.js';
 import { resultScreen, bars, card, ring } from '../dash.js';
 
@@ -162,9 +162,8 @@ export default {
             feedback.strafe ? h('div', { class: 'pr-strafe' }, h('small', {}, 'Strafaufgabe'), h('span', {}, feedback.strafe)) : null),
           h('button', { 'data-key': 'Enter', class: 'btn huge primary', onClick: advance }, lives <= 0 ? 'Auswertung' : 'Nächste Situation'));
       } else if (sc.type === 'setup' || sc.type === 'score') {
-        const val = h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, sc.type === 'setup' ? 'Geworfen' : 'Punkte'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0'));
-        controls = h('div', { class: 'controls' }, val,
-          numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: () => { digits = digits.slice(0, -1); render(); }, onOk: submitScore }));
+        controls = h('div', { class: 'controls' },
+          scoreEntry({ label: sc.type === 'setup' ? 'Geworfen' : 'Punkte', value: digits, onDigit: (d, v) => { digits = v; render(); }, onBack: () => { digits = digits.slice(0, -1); render(); }, onOk: submitScore }));
       } else {
         controls = h('div', { class: 'controls' },
           h('div', { class: 'btn-row' },

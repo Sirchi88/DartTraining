@@ -2,7 +2,7 @@
 import { h, icon, segmented, fmtDuration, confetti } from '../ui.js';
 import { sound } from '../sound.js';
 import { createBoard } from '../board.js';
-import { numPad } from '../pads.js';
+import { scoreEntry } from '../pads.js';
 import { store, uid } from '../store.js';
 import { possibleVisit } from '../leave.js';
 
@@ -74,10 +74,9 @@ export default {
             h('div', { class: 'stat' }, h('b', {}, visits.length ? visits[visits.length - 1] : '–'), h('span', {}, 'Letzte')),
             h('div', { class: 'stat' }, h('b', {}, visits.filter(v => v >= 100).length), h('span', {}, '100+'))),
           h('div', { class: 'chip-row sc-last' }, visits.slice(-8).map(v => h('span', { class: `pill${v >= 100 ? ' on' : ''}` }, v))),
-          msg ? h('p', { class: 'muted small-text' }, msg) : null,
-          h('div', { class: 'x01-input' }, h('span', { class: 'lbl' }, 'Punkte'), h('span', { class: `val${digits ? '' : ' empty'}` }, digits || '0'))),
+          msg ? h('p', { class: 'muted small-text' }, msg) : null),
         h('div', { class: 'controls' },
-          numPad({ onDigit: d => { if ((digits + d).length <= 3 && Number(digits + d) <= 180) { digits = (digits + d).replace(/^0+(?=\d)/, ''); render(); } }, onBack: back, onOk: submit }),
+          scoreEntry({ label: 'Punkte', value: digits, onDigit: (d, v) => { digits = v; render(); }, onBack: back, onOk: submit }),
           h('button', { class: 'btn ghost undo-btn small', disabled: !visits.length && !digits, onClick: back }, icon('undo'), 'Undo'))));
     }
 
