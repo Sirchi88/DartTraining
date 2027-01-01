@@ -223,7 +223,7 @@ export function renderAdmin({ onBack, embedded = false }) {
     const prevBoard = k => { const old = boardStyle(); setBoardStyle(k); const b = createBoard({ className: 'bs-board' }); setBoardStyle(old); return b.el; };
     const fsOn = !!document.fullscreenElement;
     const RINGS = [['default', 'Standard'], ['bavaria', 'Bayern'], ['graphite', 'Graphit'], ['white', 'Weiß'], ['blue', 'Blau'], ['green', 'Grün'], ['darkgreen', 'Dunkelgrün'], ['rainbow', 'Bunt'], ['darkred', 'Dunkelrot']];
-    const prevRing = k => { const old = ringStyle(); setRingStyle(k); const b = createBoard({ className: 'rs-board' }); setRingStyle(old); return b.el; };
+    const prevRing = k => { const old = ringStyle(); setRingStyle(k); const b = createBoard({ className: 'rs-board' }); setRingStyle(old); b.el.setAttribute('viewBox', '-62 -124 124 50'); b.el.setAttribute('preserveAspectRatio', 'xMidYMin slice'); return b.el; };
     return h('div', { class: 'card' }, h('h3', {}, 'Darstellung'),
       h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Dartboard', h('small', {}, 'Gilt für alle Spiele mit Board – sofort beim nächsten Spiel')),
         h('div', { class: 'bs-grid' }, BOARDS.map(([k, name, desc]) => h('button', { class: `bs-opt${k === bs ? ' on' : ''}`, onClick: () => { update({ boardStyle: k }); setBoardStyle(k); render(); toast(`Board: ${name}`); } },

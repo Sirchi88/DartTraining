@@ -8,7 +8,8 @@ export const RELEASES = [
     id: '2027-01-04', date: '04.01.2027', title: 'Zahlenringe, größere Zielzahlen & Lieblingsdoppel-Zoom',
     games: [],
     notes: [
-      'Zahlenring in 9 Farben wählbar (Einstellungen → Darstellung): Bayern, Graphit, Weiß, Blau, Grün, Dunkelgrün, Bunt, Dunkelrot',
+      'Zahlenring in 9 Farben wählbar (Einstellungen → Darstellung) – wie bei Precise: nur Zahlen und Zahlendraht, das Board bleibt original',
+      'Schnellstart auf der Startseite: bis zu 3 Plätze, Ändern über das kleine Zahnrad',
       'Zielzahlen in allen Spielen mit Board größer und gleich groß',
       'Lieblingsdoppel: 3 Zoom-Ausschnitte neben dem Board, Doppel leuchten deutlicher',
       'Around the Clock: Fehlwurf-Grenze abschaltbar, „Nochmal“-Angebot beim Überschreiten',

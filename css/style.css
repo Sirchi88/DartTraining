@@ -3049,3 +3049,20 @@ body:has(.screen.welcome) { background: radial-gradient(40% 50% at 20% 20%, rgba
 @media (min-width: 700px) {
   .topbar .sub .sess-total, .topbar .sess-total { font-size: 2.6rem !important; padding: 4px 26px; line-height: 1.1; opacity: 1; }
 }
+.board .b-numring { stroke-width: 1.3; pointer-events: none; }
+.board:has(.b-numring) .b-ring { display: none; }
+/* Zahlenring-Auswahl kompakt */
+.rs-grid { grid-auto-rows: auto; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.rs-opt { height: auto; min-height: 0; }
+.rs-opt svg.rs-board { width: 72px !important; height: 72px !important; max-height: 72px; }
+/* Schnellstart: kleines Zahnrad */
+.qs-slide { position: relative; }
+.qs-slide .qs-edit { position: absolute; top: 10px; right: 10px; left: auto; width: 30px; height: 30px; padding: 0; gap: 0; border-radius: 50%; font-size: 0; display: grid; place-items: center; background: rgba(15,20,15,.35); border: 1px solid rgba(15,20,15,.25); color: #0F140F; z-index: 2; }
+.qs-slide .qs-edit svg { width: 16px; height: 16px; }
+.rs-opt { contain: layout; } .rs-opt svg.rs-board { min-width: 0; min-height: 0; }
+.rs-grid { grid-template-rows: none; grid-auto-rows: 112px; align-content: start; } .rs-opt { height: 112px; overflow: hidden; }
+.field.col { flex-wrap: nowrap; }
+.rs-grid { grid-auto-rows: 96px; }
+.rs-opt { height: 96px; padding: 0 0 8px; gap: 6px; }
+.rs-opt svg.rs-board { width: 100% !important; height: 62px !important; max-height: none; border-radius: 12px 12px 0 0; background: #111; }
+.rs-opt svg.rs-board .b-num { font-size: 9px; }

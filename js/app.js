@@ -245,7 +245,7 @@ function quickStartBar() {
         glyphNode(q.glyph, `qs-glyph${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' mid' : ''}`),
         h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name), h('span', {}, q.sub)),
         hIc('play', 'qs-go')),
-      h('button', { class: 'qs-edit', onClick: () => edit(i), 'aria-label': `Schnellstart ${i + 1} ändern`, html: ICONS.sliders }))),
+      h('button', { class: 'qs-edit', onClick: () => edit(i), 'aria-label': `Schnellstart ${i + 1} ändern`, html: ICONS.gear }))),
     list.length < 3 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
   const n = track.children.length;
   const dots = h('div', { class: 'qs-dots' }, Array.from({ length: n }, (_, i) => h('button', { class: 'qs-dot', 'aria-label': `Platz ${i + 1}`, onClick: () => { go(i); pause(); } })));
@@ -395,11 +395,7 @@ function templateHome(s, st) {
   return show(h('section', { class: 'screen hx hx-dash' },
     h('header', { class: 'hx-top' }, brand, streakEl),
     h('div', { class: 'hx-kpis' }, kpi('Serie', st.days || 0, 'flame'), kpi('Diese Woche', weekCount(), 'calendar'), kpi('x01 Ø', x01Avg, 'chart'), kpi('Checkout', coQ, 'checkTarget')),
-    h('div', { class: 'qs-wrap' },
-      h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => qs.go() },
-        h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, qs.name), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : qs.sub)),
-        hIc('play', 'hx-play')),
-      h('button', { class: 'qs-edit', onClick: () => editQuickStart(0), 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }), 'Ändern')),
+    quickStartBar().el,
     h('div', { class: 'hx-list' }, items.map(row))));
 }
 

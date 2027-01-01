@@ -20,14 +20,14 @@ let RING = 'default';
 const HUES = i => `hsl(${(i * 360 / 20 + 90) % 360} 80% 60%)`;
 export const RING_STYLES = {
   default: null,
-  bavaria: { ring: i => (i % 2 ? '#F4F4F4' : '#1E7FD0'), num: i => (i % 2 ? '#1E7FD0' : '#FFFFFF') },
-  graphite: { ring: () => '#3A3D40', num: () => '#E8E8E8' },
-  white: { ring: () => '#ECECEC', num: () => '#151515' },
-  blue: { ring: () => '#174A9C', num: () => '#FFFFFF' },
-  green: { ring: () => '#2E9E3E', num: () => '#FFFFFF' },
-  darkgreen: { ring: () => '#123F23', num: () => '#E6F2DD' },
-  rainbow: { ring: () => '#0E0E0E', num: HUES },
-  darkred: { ring: () => '#6B1014', num: () => '#F6E7E7' },
+  bavaria: { ring: () => '#F4F4F4', num: i => (i % 2 ? '#2F8FE0' : '#F4F4F4') },
+  graphite: { ring: () => '#7E8287', num: () => '#9DA1A6' },
+  white: { ring: () => '#FFFFFF', num: () => '#FFFFFF' },
+  blue: { ring: () => '#2F78D0', num: () => '#3D8BE6' },
+  green: { ring: () => '#3FAE4F', num: () => '#4CC25C' },
+  darkgreen: { ring: () => '#2A6E41', num: () => '#3C8A55' },
+  rainbow: { ring: () => '#E9E3CF', num: HUES },
+  darkred: { ring: () => '#9C2128', num: () => '#C0323A' },
 };
 export const setRingStyle = v => { RING = RING_STYLES[v] ? v : 'default'; };
 export const ringStyle = () => RING;
@@ -74,12 +74,6 @@ export function createBoard({ numbers = true, className = '', wide = false, mid 
   const parts = {};
   const add = (key, node) => { (parts[key] ||= []).push(node); svg.append(node); };
   const RS = RING_STYLES[RING];
-  if (RS && numbers) {
-    const rg = el('g', { class: 'b-ringseg' });
-    ORDER.forEach((n, i) => rg.append(el('path', { d: sector(R.dOut, 121, i * 18 - 9, i * 18 + 9), fill: RS.ring(i), style: `fill:${RS.ring(i)}` })));
-    svg.append(rg);
-  }
-
   ORDER.forEach((n, i) => {
     const a1 = i * 18 - 9, a2 = i * 18 + 9;
     const dark = i % 2 === 0;
@@ -113,6 +107,8 @@ export function createBoard({ numbers = true, className = '', wide = false, mid 
     [45, 135, 225, 315].forEach(a => { const [x, y] = pt(119.5, a); deco.append(el('rect', { x: -5, y: -2.4, width: 10, height: 4.8, rx: .8, class: 'b-clip', transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a})` })); });
     svg.append(deco);
   } else svg.append(wire);
+  // Precise-Stil: nur Zahlen + dünner Zahlenring eingefärbt, Board bleibt original
+  if (RS && numbers) svg.append(el('circle', { r: 118.6, fill: 'none', class: 'b-numring', style: `stroke:${RS.ring(0)}` }));
   const marks = el('g', { class: 'b-marks' });
   svg.append(marks);
 
