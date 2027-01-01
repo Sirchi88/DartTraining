@@ -34,7 +34,7 @@ setRingStyle(store.settings.ringStyle);
 const isTsv = () => store.settings.theme === 'tsv';
 // Kopfzeile: TSV behält seinen Titel, sonst Wortmarke PORRO
 const brandTitle = () => (isTsv() ? ['Darttraining', h('small', {}, 'mit PORRO')] : [h('img', { class: 'po-name', src: 'icons/porro-wort.svg', alt: 'PORRO', width: 300, height: 33 }), h('small', {}, 'Dein Darttraining')]);
-export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/app-icon.svg');
+export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/porro-icon.svg');
 sound.setEnabled(store.settings.sound);
 // Display immer an (Einstellung) – sonst nur während eines Trainings
 const syncAwake = () => (store.settings.keepAwake || session) ? wakeLock.on() : wakeLock.off();
@@ -185,7 +185,7 @@ function proHome(s, st) {
   show(h('section', { class: 'screen pro' },
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
-        h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, ...(isTsv() ? [h('b', {}, 'Darttraining'), h('small', {}, 'mit PORRO')] : brandTitle()))),
+        h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/porro-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, ...(isTsv() ? [h('b', {}, 'Darttraining'), h('small', {}, 'mit PORRO')] : brandTitle()))),
         h('div', { class: 'pro-top-r' }, fullscreenBtn('icon-btn fs-btn'), getAvatar() ? null : h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, avatarInner(name, hIc('user', 'pa-ic'))))),
       h('div', { class: 'pro-hello' },
         getAvatar() ? h('button', { class: 'ph-av', onClick: () => subPage('Profil', () => profileCard(goMore)), 'aria-label': 'Profilbild' }, h('img', { src: getAvatar(), alt: '' })) : null,

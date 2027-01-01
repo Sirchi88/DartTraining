@@ -1,5 +1,5 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v51';
+const CACHE = 'leek-darttraining-v52';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js', 'js/avatar.js', 'js/planicons.js', 'js/fullscreen.js',
@@ -10,7 +10,7 @@ const ASSETS = [
   'js/dash.js', 'js/cpu.js', 'js/profile.js', 'js/screens/dashboard.js', 'js/screens/academy.js', 'js/games/cricket.js', 'js/games/pressure.js', 'js/games/catch40.js', 'js/games/hundred.js', 'js/games/lucky.js', 'js/games/bullhunter.js', 'js/games/ratingtest.js',
   'fonts/bebas-neue.woff2', 'fonts/rajdhani-600.woff2', 'fonts/rajdhani-700.woff2', 'fonts/sora-600.woff2', 'fonts/inter-400.woff2', 'fonts/inter-600.woff2',
   'media/awake.mp4', 'icons/porro-wort.svg', 'icons/mascot.webp', 'icons/duel.webp', 'icons/thrower.webp', 'icons/tsv.webp', 'icons/heart.webp', 'icons/mascot-learn.webp', 'icons/mascot-board.webp',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/app-icon.svg',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/porro-icon.svg',
 ];
 
 // Caller-Stimme: eigener Cache, bleibt über App-Updates erhalten und wird im Hintergrund geladen
@@ -19,7 +19,7 @@ const VOICE_KEYS = [...Array.from({ length: 181 }, (_, n) => `n${n}`), 'gameon',
 const fillVoice = () => caches.open(VOICE).then(async c => { for (const k of VOICE_KEYS) { const u = `voice/leek/${k}.mp3`; if (!(await c.match(u))) await c.add(u).catch(() => {}); } });
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
   fillVoice();
 });
 
