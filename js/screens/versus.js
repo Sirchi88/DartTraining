@@ -38,7 +38,7 @@ export const CHARACTERS = [
 ];
 
 export const archWhen = ts => new Date(ts).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const DUELS = [
+export const DUELS = [
   { id: 'x01', glyph: '501', name: 'x01', desc: '301/501/701 – Legs, Sets, Double-In/Out, Ausbullen.', kind: 'x01' },
   ...Object.entries(ATC_VARIANTS).map(([v, V]) => ({ id: `atc${v}`, glyph: v === 'S' ? '@clockRun' : v, name: `ATC ${V.label}`, desc: `Wer ist zuerst durch? ${V.show(1)}–${V.show(20)} + Bull.`, kind: 'atc', v })),
   { id: 'l121classic', glyph: '121', name: '121 Klassisch', desc: 'Höchste Zahl gewinnt.', kind: 'l121', v: 'classic' },
@@ -74,7 +74,8 @@ export function versusFlow(app) {
   }
 
   // ---------- Namen ----------
-  function names() {
+  function names(pre = null) {
+  if (pre && typeof pre !== 'object') pre = null;
     const [n1, n2] = store.settings.vsNames;
     const i1 = h('input', { class: 'text-input', placeholder: 'Spieler 1', value: n1, maxlength: 20, autocomplete: 'off' });
     const i2 = h('input', { class: 'text-input', placeholder: 'Spieler 2', value: n2, maxlength: 20, autocomplete: 'off' });
@@ -93,7 +94,7 @@ export function versusFlow(app) {
       store.saveSettings({ ...store.settings, vsNames: [i1.value.trim(), i2.value.trim()], vsCharacters: withChars, vsPlayers });
       const [c1, c2] = shuffle(CHARACTERS);
       players = [{ name: a, ch: withChars ? c1 : null }, { name: b, ch: withChars ? c2 : null }];
-      withChars ? reveal() : choose();
+      withChars ? reveal() : pre ? startDuel(pre) : choose();
     };
     const ini = n => String(n || '').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
     const av = [h('span', { class: 'vs-av' }), h('span', { class: 'vs-av' })], nm = [h('span', { class: 'vs-nm' }), h('span', { class: 'vs-nm' })];
@@ -101,7 +102,7 @@ export function versusFlow(app) {
     const hero = h('div', { class: 'vs-hero' }, h('div', { class: 'vs-side p0' }, av[0], nm[0]), h('div', { class: 'vs-mid' }, 'VS'), h('div', { class: 'vs-side p1' }, av[1], nm[1]));
     [i1, i2].forEach(inp => inp.addEventListener('input', paintHero));
     paintHero();
-    const goBtn = h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: go }, withChars ? 'Charaktere auslosen' : 'Weiter zur Spielwahl');
+    const goBtn = h('button', { 'data-key': 'Enter', class: 'btn huge primary', 'data-snd': 'start', onClick: go }, withChars ? 'Charaktere auslosen' : pre ? `${pre.name} starten` : 'Weiter zur Spielwahl');
     app.show(h('section', { class: 'screen' },
       h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', app.home), h('h2', {}, 'Versus', h('span', { class: 'sub' }, 'Duell auf einem Gerät'))),
       h('div', { class: 'scroll stack' },
@@ -485,5 +486,7 @@ export function versusFlow(app) {
     else coDuel(duel, r.state);
   }
 
-  return { start: names, resume: resumeDuel };
+  // Schnellstart: direkt ein bestimmtes Duell – nur noch Namen bestätigen
+  const quick = id => { const d = DUELS.find(x => x.id === id); names(d || null); };
+  return { start: names, resume: resumeDuel, quick };
 }

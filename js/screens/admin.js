@@ -336,7 +336,7 @@ export function profileCard(onChange = () => {}) {
   };
   file.addEventListener('change', async () => {
     const f = file.files?.[0]; if (!f) return;
-    try { setAvatar(await readAvatar(f)); paintAv(); toast('Profilbild gespeichert'); } catch { toast('Das Bild konnte nicht gelesen werden'); }
+    try { const url = await readAvatar(f); if (!url) return; setAvatar(url); paintAv(); toast('Profilbild gespeichert'); } catch { toast('Das Bild konnte nicht gelesen werden'); }
     file.value = '';
   });
   paintAv();

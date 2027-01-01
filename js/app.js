@@ -14,7 +14,7 @@ import { enhanceSetups } from './setupui.js';
 import { gameIntro } from './gameintro.js';
 import { skillProfile } from './screens/dashboard.js';
 import { renderSummary, readiness } from './screens/summary.js';
-import { versusFlow } from './screens/versus.js';
+import { versusFlow, DUELS } from './screens/versus.js';
 import { customFlow, programPreview } from './screens/custom.js';
 import { learnFlow } from './screens/learn.js';
 import { academyFlow } from './screens/academy.js';
@@ -56,7 +56,12 @@ function fitViewport() {
 }
 fitViewport();
 ['resize', 'orientationchange', 'pageshow'].forEach(ev => window.addEventListener(ev, () => { fitViewport(); setTimeout(fitViewport, 300); }));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fitViewport(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { requestAnimationFrame(fitViewport); return; }
+  // Beim Wechsel in eine andere App: Sprachausgabe & Audio stoppen (iOS blockiert sonst beim Zurückkehren)
+  try { window.speechSynthesis?.cancel(); } catch { /* egal */ }
+  document.querySelectorAll('audio, video').forEach(m => { try { m.pause(); } catch { /* egal */ } });
+});
 let cleanup = null;          // Aufräumfunktion des aktuellen Screens
 let keyHandler = null;       // Tastatur-Handler des aktiven Spiels
 let backAction = null;       // Was „Zurück“ (Android/Browser) tun soll
@@ -239,7 +244,7 @@ function quickStartBar() {
       h('div', { class: 'qs-head' }, h('span', { class: 'label' }, 'Schnellstart')),
       h('button', { class: 'qs-empty', onClick: () => edit(0) },
         h('span', { class: 'qs-plus', html: ICONS.plus }),
-        h('span', { class: 'qs-et' }, h('b', {}, 'Leg deinen Schnellstart fest'), h('small', {}, 'Bis zu 3 Spiele oder Trainings – auf der Startseite mit einem Tipp starten.')))) };
+        h('span', { class: 'qs-et' }, h('b', {}, 'Leg deinen Schnellstart fest'), h('small', {}, 'Bis zu 5 Spiele, Trainings oder Versus-Duelle – auf der Startseite mit einem Tipp starten.')))) };
   }
   const track = h('div', { class: 'qs-track' },
     list.map((q, i) => h('div', { class: 'qs-slide' },
@@ -247,7 +252,7 @@ function quickStartBar() {
         glyphNode(q.glyph, `qs-glyph${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' mid' : ''}`),
         h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name), h('span', {}, q.sub)),
         hIc('play', 'qs-go')))),
-    list.length < 3 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
+    list.length < 5 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
   const n = track.children.length;
   const dots = h('div', { class: 'qs-dots' }, Array.from({ length: n }, (_, i) => h('button', { class: 'qs-dot', 'aria-label': `Platz ${i + 1}`, onClick: () => { go(i); pause(); } })));
   let cur = 0, timer = null, resumeAt = 0;
@@ -334,16 +339,17 @@ function quickItem(q) {
   if (!q) return null;
   if (q.t === 'game') { const g = gameById(q.id); return g ? { name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) } : null; }
   if (q.t === 'plan') { const p = store.settings.plans.find(x => x.id === q.id); return p ? { name: p.name, sub: `Eigener Plan · ${p.games.length} Spiele`, glyph: planGlyph(p), go: () => startProgram('custom', p.games, p.params, p.name, { icon: p.icon }) } : null; }
+  if (q.t === 'vs') { const d = DUELS.find(x => x.id === q.id); return d ? { name: d.name, sub: 'Versus-Duell', glyph: d.glyph || '@duel', go: () => versusFlow(appApi()).quick(d.id) } : null; }
   if (q.t === 'leek' || q.t === 'fixed') { const k = q.id || 'leek'; const F = FIXED[k]; return F ? { name: F.name, sub: 'TheLeek-Programm', glyph: F.glyph || '@leaf', go: () => fixedPreview(k, goHome) } : null; }
   return null;
 }
 const quickStart = () => quickItem(store.settings.quickStarts[0]) || quickItem({ t: 'leek' });
-// Schnellstart verwalten: 3 Plätze, antippen = ändern, nach links wischen = leeren
+// Schnellstart verwalten: 5 Plätze, antippen = ändern, nach links wischen = leeren
 function quickManager() {
   const root = document.getElementById('modal-root');
   const paint = () => {
     const qs = store.settings.quickStarts;
-    body.replaceChildren(...[0, 1, 2].map(i => {
+    body.replaceChildren(...[0, 1, 2, 3, 4].map(i => {
       const q = qs[i] ? quickItem(qs[i]) : null;
       if (i > qs.length) return null;
       const row = h('button', { class: `qm-row${q ? '' : ' empty'}`, onClick: () => { back.remove(); editQuickStart(i); } },
@@ -359,7 +365,7 @@ function quickManager() {
   const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
     h('div', { class: 'modal qm-modal', role: 'dialog', 'aria-modal': 'true' },
       h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', html: ICONS.close, onClick: () => back.remove() })),
-      h('p', { class: 'muted small-text' }, 'Bis zu 3 Plätze. Antippen = ändern · nach links wischen = leeren.'),
+      h('p', { class: 'muted small-text' }, 'Bis zu 5 Plätze. Antippen = ändern · nach links wischen = leeren.'),
       body));
   paint();
   root.append(back);
@@ -368,7 +374,7 @@ function editQuickStart(idx = 0) {
   const root = document.getElementById('modal-root');
   const qs = [...store.settings.quickStarts];
   const cur = qs[idx] || {};
-  const set = q => { back.remove(); if (q) qs[idx] = q; else qs.splice(idx, 1); store.saveSettings({ ...store.settings, quickStarts: qs.filter(Boolean).slice(0, 3) }); if (q) toast(`Schnellstart ${Math.min(idx + 1, qs.length)}: ${quickItem(q)?.name || ''}`); goHome(); };
+  const set = q => { back.remove(); if (q) qs[idx] = q; else qs.splice(idx, 1); store.saveSettings({ ...store.settings, quickStarts: qs.filter(Boolean).slice(0, 5) }); if (q) toast(`Schnellstart ${Math.min(idx + 1, qs.length)}: ${quickItem(q)?.name || ''}`); goHome(); };
   const isCur = (t, id) => cur.t === t && cur.id === id;
   const progs = [...Object.entries(FIXED).map(([k, F]) => ({ id: `__${k}`, k, glyph: F.glyph || '@leaf', name: F.name, tile: 'TheLeek-Programm' })), ...store.settings.plans.map(p => ({ id: p.id, glyph: planGlyph(p), name: p.name, tile: `${p.games.length} Spiele` }))];
   const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
@@ -378,7 +384,8 @@ function editQuickStart(idx = 0) {
       qs[idx] ? h('button', { class: 'btn ghost small danger-text', style: { marginBottom: '8px' }, onClick: () => set(null) }, 'Platz leeren') : null,
       gameList({ items: progs, cats: [{ id: 'prog', name: 'Trainingsprogramme' }], catOf: () => 'prog', mark: it => (it.k ? (cur.t === 'leek' || cur.t === 'fixed') && (cur.id || 'leek') === it.k : isCur('plan', it.id)),
         onPick: it => set(it.k ? { t: 'fixed', id: it.k } : { t: 'plan', id: it.id }) }),
-      gameList({ items: GAMES, cats: sortCats(store.settings.categories), catOf: gameCatOf(store.settings), mark: g => isCur('game', g.id), onPick: g => set({ t: 'game', id: g.id }) })));
+      gameList({ items: GAMES, cats: sortCats(store.settings.categories), catOf: gameCatOf(store.settings), mark: g => isCur('game', g.id), onPick: g => set({ t: 'game', id: g.id }) }),
+      gameList({ items: DUELS.map(d => ({ ...d, desc: String(d.desc || '').replace('X', store.settings.vsChecks) })), cats: [{ id: 'vs', name: 'Versus-Duelle' }], catOf: () => 'vs', mark: d => isCur('vs', d.id), onPick: d => set({ t: 'vs', id: d.id }) })));
   root.append(back);
 }
 function templateHome(s, st) {
@@ -423,7 +430,11 @@ function templateHome(s, st) {
     h('header', { class: 'hx-top' }, brand, streakEl),
     h('div', { class: 'hx-kpis' }, kpi('Serie', st.days || 0, 'flame'), kpi('Diese Woche', weekCount(), 'calendar'), kpi('x01 Ø', x01Avg, 'chart'), kpi('Checkout', coQ, 'checkTarget')),
     quickStartBar().el,
-    h('div', { class: 'hx-list' }, items.map(row))));
+    // Kacheln im Einzeltraining-Stil: großes Symbol im Eck, nach hinten versetzt
+    h('div', { class: 'bt-grid hx-tiles' }, items.map((it, k) => h('button', { class: `bt${k === 0 ? ' accent' : ''}`, onClick: it.go },
+      h('span', { class: 'bt-wm ic', html: ICONS[it.ic] || '' }),
+      h('b', { class: 'bt-name' }, it.title === 'Trainingsprogramm' ? 'Trainings\u00ADprogramm' : it.title),
+      h('small', { class: 'bt-desc' }, it.sub))))));
 }
 
 // Design „TheLeek Diagonal“: der ganze Bildschirm wird durch schräge Lime-Linien in Flächen geteilt.
@@ -912,8 +923,23 @@ let skipSplash = false;
 try { skipSplash = sessionStorage.getItem('porro-upd') === '1'; sessionStorage.removeItem('porro-upd'); } catch {}
 if (skipSplash) splash.remove();
 else {
-  setTimeout(() => splash.classList.add('hide'), isTsv() ? 1700 : 2200);
-  setTimeout(() => splash.remove(), isTsv() ? 2050 : 2500);
+  setTimeout(() => {
+    // PORRO: Logo fliegt zum Schluss nach oben links an seinen Platz im App-Kopf
+    const mark = splash.querySelector('.po-mark');
+    const target = !isTsv() && [...document.querySelectorAll('#app img')].find(i => /porro-icon/.test(i.src) && i.getBoundingClientRect().width > 0);
+    if (!mark || !target) { splash.classList.add('hide'); setTimeout(() => splash.remove(), 350); return; }
+    const m = mark.getBoundingClientRect(), t = target.getBoundingClientRect();
+    const u = m.width / 120, cx = m.left + 53.26 * u, cy = m.top + 56.86 * u;
+    const sc = (t.width * 0.86) / m.width;
+    mark.style.transformOrigin = `${53.26 * u}px ${56.86 * u}px`;
+    mark.style.transition = 'transform .62s cubic-bezier(.6,-0.05,.25,1)';
+    splash.classList.add('fly');
+    target.style.opacity = '0';
+    requestAnimationFrame(() => { mark.style.transform = `translate(${t.left + t.width / 2 - cx}px, ${t.top + t.height / 2 - cy}px) scale(${sc})`; });
+    setTimeout(() => { target.style.transition = 'opacity .15s'; target.style.opacity = ''; splash.classList.add('hide'); }, 640);
+    setTimeout(() => splash.remove(), 900);
+  }, isTsv() ? 1700 : 2200);
+  if (isTsv()) setTimeout(() => splash.remove(), 2050);
 }
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

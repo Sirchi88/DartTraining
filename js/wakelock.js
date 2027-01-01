@@ -27,7 +27,10 @@ function playVideo() {
   if (video.paused) video.play().catch(() => {});
 }
 
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acquire(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') setTimeout(acquire, 350);
+  else video?.pause();
+});
 // Manche Browser erlauben Wake Lock / Video erst nach einer Berührung
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (wanted && !sentinel) acquire(); }, { passive: true }));
 

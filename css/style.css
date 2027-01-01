@@ -3162,3 +3162,25 @@ html:not([data-theme="tsv"]) .splash :is(.logo-stack, .sp-stripes, .sp-load) { d
 .xm-f9 b { font-family: var(--head); font-size: 1.3rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .x01-card.active .xm-lg b { color: var(--leek-light); }
 .train-fin.ck { background: #0E120E; }
+.cat-head + .bt-grid, .cat-head + .tile-grid { margin-top: 12px; } .bt-grid + .cat-head { margin-top: 18px; }
+/* Profilbild zuschneiden */
+.cr-modal { display: grid; justify-items: center; gap: 10px; }
+.cr-view { position: relative; overflow: hidden; border-radius: 18px; background: #000; touch-action: none; cursor: grab; user-select: none; }
+.cr-img { position: absolute; left: 50%; top: 50%; max-width: none; height: auto; transform-origin: center; pointer-events: none; }
+.cr-mask { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgba(0,0,0,.6); outline: 2px solid rgba(255,255,255,.85); outline-offset: -2px; pointer-events: none; }
+.cr-zrow { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 340px; color: var(--cream-dim); font-size: 1.2rem; }
+.cr-zoom { flex: 1; accent-color: var(--leek-light); }
+.cr-modal .btn-row { width: 100%; }
+/* Splash: Logo fliegt nach oben links in den Kopf */
+html:not([data-theme="tsv"]) .splash { transition: background-color .5s ease, opacity .2s ease, visibility .2s; }
+html:not([data-theme="tsv"]) .splash.fly { background-color: rgba(18,22,18,0); background: transparent; }
+.splash.fly .po-floor, .splash.fly .po-oche, .splash.fly .po-word, .splash.fly .po-slogan { opacity: 0; transition: opacity .25s ease; }
+.splash.fly .po-stage { animation: none; }
+/* Startseite (Dashboard): Kacheln wie im Einzeltraining, Titel etwas größer */
+.hx-tiles { margin-top: 12px; }
+.hx-tiles .bt { min-height: 132px; justify-content: flex-end; }
+.hx-tiles .bt-name { font-size: clamp(1.5rem, 6.4vw, 1.85rem); hyphens: manual; }
+.hx-tiles .bt-desc { font-size: .8rem; }
+@media (min-width: 700px) { .hx-tiles { grid-template-columns: repeat(3, 1fr); } }
+.cat-head + .bt-grid, .cat-head + .tile-grid { margin-top: 16px !important; } .cat-head { margin-bottom: 0; }
+.cat-head + .empty, .cat-head + .card { margin-top: 12px; }

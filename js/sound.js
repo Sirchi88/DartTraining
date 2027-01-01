@@ -9,9 +9,17 @@ function ac() {
     if (!AC) return null;
     ctx = new AC();
   }
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
   return ctx;
 }
+// iOS: nach App-Wechsel bleibt der AudioContext oft „interrupted“ hängen → anhalten und beim Zurückkehren neu aufsetzen
+document.addEventListener('visibilitychange', () => {
+  if (!ctx) return;
+  if (document.visibilityState === 'hidden') { ctx.suspend?.().catch(() => {}); return; }
+  const old = ctx;
+  old.resume().catch(() => {});
+  setTimeout(() => { if (ctx === old && old.state !== 'running') { try { old.close(); } catch { /* egal */ } ctx = null; } }, 600);
+});
 
 // Ein einzelner Ton: f = Frequenz, d = Dauer (s), t = Startversatz (s)
 function tone(f, d, { t = 0, type = 'sine', vol = 0.18, slide = null } = {}) {

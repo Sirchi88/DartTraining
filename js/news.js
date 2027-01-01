@@ -5,6 +5,18 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-07', date: '07.01.2027', title: 'Neue Startkacheln, 5 Schnellstarts & Profilbild ausrichten',
+    games: [],
+    notes: [
+      'Startseite: große Kacheln im Einzeltraining-Stil',
+      'Schnellstart mit bis zu 5 Plätzen – jetzt auch Versus-Duelle',
+      'Profilbild im Kreis verschieben und zoomen wie bei WhatsApp',
+      'Splash: das Logo fliegt zum Schluss nach oben links an seinen Platz',
+      'Stabiler nach App-Wechsel am iPhone (Ton, Sprache und Display-an werden sauber pausiert)',
+      'Trainingsprogramm: mehr Abstand unter den Überschriften',
+    ],
+  },
+  {
     id: '2027-01-06', date: '06.01.2027', title: 'Verschieben, Wischen & neuer Abschluss',
     games: [],
     notes: [

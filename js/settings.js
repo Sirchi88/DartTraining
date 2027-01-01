@@ -153,7 +153,7 @@ export function normalizeSettings(raw, knownGameIds) {
   s.migr8 = true;
   // Schnellstart: bis zu 3 Plätze (Spiel, TheLeek-Programm oder eigener Plan)
   if (!Array.isArray(s.quickStarts)) s.quickStarts = raw && raw.quickStart ? [raw.quickStart] : [];
-  s.quickStarts = s.quickStarts.filter(q => q && q.t).slice(0, 3);
+  s.quickStarts = s.quickStarts.filter(q => q && q.t).slice(0, 5);
   if (typeof s.fullscreenGames !== 'boolean') s.fullscreenGames = false;
   if (!['classic', 'noir'].includes(s.boardSkin)) s.boardSkin = 'classic';
   if (typeof s.ringStyle !== 'string') s.ringStyle = 'default';
