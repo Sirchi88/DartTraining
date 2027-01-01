@@ -5,7 +5,7 @@ import { fieldPad, numPad, dartValue, dartLabel } from '../pads.js';
 import { rpick, rshuffle } from '../rng.js';
 import { interactiveBoard, pointIn } from './iboard.js';
 import { finishPool, solution, validStatus, conventional } from './finishmath.js';
-import { judge, whyExample, isFinish, setHitRate, rankTargets, bestTarget, plan, rescue } from './transmath.js';
+import { judge, whyExample, isFinish, setHitRate, rankTargets, bestTarget, plan, rescue, expertAim, EXPERT_NOTE } from './transmath.js';
 import { BOGEYS } from '../checkouts.js';
 import { DIFFS, timeBar, tracker, fmtSec } from './common.js';
 import { loadQuiz, CAT_COLORS } from './quizdata.js';
@@ -245,14 +245,16 @@ function transLearn({ root, cfg, rng, onDone, setCleanup }) {
       return layout();
     }
     const rank = rankTargets(r, 3);
-    best = rank[0];
-    const p = plan(r, 3, best.t);
+    const ex = expertAim(r);
+    best = ex ? (rank.find(x => x.t === ex) || rank[0]) : rank[0];
+    const p = plan(r, 3, best.t, ex ? r : null);
     const kids = [line('head', h('span', {}, `Bei ${r} gehst du auf`), h('b', { class: 'tr-best' }, sl(best.t)))];
+    if (ex) kids.push(line('pro', h('small', {}, 'Profi-Weg'), EXPERT_NOTE[r]));
     if (best.c < 0.005) kids.push(line('bad', 'Mit 3 Darts ist hier kein Finish mehr zu stellen – einfach maximal scoren (T20).'));
     else {
       kids.push(line('why', h('small', {}, 'Triple sitzt'), flow(p.hit)));
       if (p.miss) kids.push(line('why', h('small', {}, `Nur ${sl('S' + best.t.slice(1))}`), flow(p.miss)));
-      const alts = rank.slice(1).filter(x => Math.abs(x.c - best.c) < 0.005 && Math.abs(x.rob - best.rob) < 0.005).slice(0, 2).map(x => sl(x.t));
+      const alts = ex ? [] : rank.slice(1).filter(x => Math.abs(x.c - best.c) < 0.005 && Math.abs(x.rob - best.rob) < 0.005).slice(0, 2).map(x => sl(x.t));
       if (alts.length) kids.push(line('dim', `Genauso gut: ${alts.join(', ')}`));
       if (best.t !== 'T20') kids.push(reason(r, 'T20'));
     }
@@ -317,8 +319,8 @@ function transTrain({ root, cfg, rng, onDone, setCleanup }) {
   function paintTip() {
     el.fb.querySelector('.tr-tip')?.remove();
     if (!tipOpen || phase === 'done') return;
-    const b = bestTarget(rest, 3 - d);
-    el.fb.append(line('tr-tip', 'Tipp: ', h('b', {}, sl(b.t))));
+    const t = expertAim(tasks[i], keys) || bestTarget(rest, 3 - d).t;
+    el.fb.append(line('tr-tip', 'Tipp: ', h('b', {}, sl(t))));
   }
   function startTask() {
     rest = tasks[i]; d = 0; keys = []; phase = 'aim'; tipOpen = false; t0 = performance.now();
@@ -330,12 +332,13 @@ function transTrain({ root, cfg, rng, onDone, setCleanup }) {
   function enter(k, at = null) {
     if (phase !== 'aim') return;
     const left = 3 - d;
-    const b = bestTarget(rest, left);
+    const exA = expertAim(tasks[i], keys);
+    const b = exA ? { t: exA } : bestTarget(rest, left);
     const num = x => x === 'MISS' ? null : x === '25' || x === '50' ? 'B' : x.slice(1);
     const bn = num(b.t);
     // passt: gleiche Zahl wie empfohlen (Triple oder die Single daneben) – oder gleich gute Alternative
     const aimGuess = k === 'MISS' ? null : k[0] === 'S' ? `T${k.slice(1)}` : k;
-    const ok = num(k) === bn || (aimGuess && judge(rest, left, aimGuess).ok);
+    const ok = num(k) === bn || (!exA && aimGuess && judge(rest, left, aimGuess).ok) || (exA === '25' && num(k) === '19');
     tr.add(ok, performance.now() - t0, { n: tasks[i] });
     if (!ok) errors[tasks[i]] = (errors[tasks[i]] || 0) + 1;
     if (k !== 'MISS') { ib.throwDart(k, rng, at); ib.markHit(ib.darts.length - 1, sl(k)); }

@@ -101,13 +101,41 @@ export function judge(r, d, pick) {
 }
 
 // Beispiel-Verlauf: Ziel t jetzt, dann bestes Ziel; Treffer-Muster pat (true = Triple/Doppel getroffen)
-function follow(r, d, first, pat) {
+// ---------- Profi-Wege (vom Spieler vorgegeben) ----------
+// h = bisherige Treffer dieser Aufnahme, Rückgabe = Ziel für den nächsten Dart
+const EXPERT = {
+  268: h => !h.length ? 'T20' : h[0] === 'S20' ? (h.length === 1 ? 'T18' : h[1] === 'S18' ? 'T20' : null) : null,
+  273: h => !h.length ? 'T19' : h[0] === 'S19' ? 'T20' : null,
+  302: h => !h.length ? 'T18' : h.includes('T18') ? 'T20' : 'T18',
+  306: h => !h.length ? 'T19' : h.includes('T19') ? 'T20' : 'T19',
+  308: h => !h.length ? 'T18' : h[0] !== 'T18' ? 'T20' : h.length === 1 ? 'T18' : h[1] === 'T18' ? 'T18' : 'T20',
+  309: h => !h.length ? 'T19' : h[0] !== 'T19' ? 'T20' : h.length === 1 ? 'T19' : h[1] === 'T19' ? '25' : 'T20',
+};
+export const EXPERT_NOTE = {
+  268: 'T20 – kommt nur die 20, einen auf T18. Kommt wieder nur die 18, zurück auf T20.',
+  273: 'T19 – kommt nur die 19, zweimal zurück auf T20.',
+  302: 'T18 – kommt nur die 18, weiter auf T18. Sobald eine T18 sitzt, auf T20.',
+  306: 'T19 – kommt nur die 19, weiter auf T19, danach T20 fürs Finish.',
+  308: 'T18 – sitzt sie nicht, direkt auf T20. Sitzt T18, weiter T18; kommt dann nur die 18, wieder auf T20.',
+  309: 'T19 – sitzt sie nicht, auf T20. Sitzt T19, weiter T19; kommt dann nur die 19, auf T20. Sitzen zwei T19, weiter T19 oder Bull (25) für ein sicheres Finish (195 − 25 = 170).',
+};
+const numOf = k => k === '25' || k === '50' ? 'B' : k === 'MISS' ? null : k.slice(1);
+// Profi-Ziel, solange der bisherige Verlauf zum Profi-Weg passt (gleiche Zahl getroffen), sonst null
+export function expertAim(start, hits = []) {
+  const fn = EXPERT[start];
+  if (!fn) return null;
+  for (let i = 0; i < hits.length; i++) { const a = fn(hits.slice(0, i)); if (!a || numOf(a) !== numOf(hits[i])) return null; }
+  return fn(hits);
+}
+export const hasExpert = start => !!EXPERT[start];
+
+function follow(r, d, first, pat, start = null) {
   const steps = [], aims = [], rests = [];
   let rest = r, t = first;
   for (let i = 0; i < d; i++) {
     if (i > 0) {
       if (fin(rest)) break; // steht schon auf Finish → nicht weiter stellen
-      t = bestTarget(rest, d - i).t;
+      t = (start != null && expertAim(start, steps)) || bestTarget(rest, d - i).t;
     }
     const o = outcomes(t, SIM_P >= 1 ? 1 : 0.5);
     const res = o.length === 1 ? o[0][1] : (pat[i] ? o[0][1] : o[1][1]);
@@ -117,8 +145,8 @@ function follow(r, d, first, pat) {
   return { steps, aims, rests, rest, ok: fin(rest) };
 }
 // Plan für den Lernmodus: Ziel t – was passiert bei Triple, was bei nur Single (danach immer Treffer)?
-export function plan(r, d, t) {
-  return { hit: follow(r, d, t, [true, true, true]), miss: t[0] === 'T' ? follow(r, d, t, [false, true, true]) : null };
+export function plan(r, d, t, start = null) {
+  return { hit: follow(r, d, t, [true, true, true], start), miss: t[0] === 'T' ? follow(r, d, t, [false, true, true], start) : null };
 }
 export { rescue };
 // Warum ist best besser als mine? Sucht ein typisches Treffer-Muster, bei dem best ein Finish stellt, mine nicht.
