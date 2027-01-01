@@ -149,6 +149,11 @@ export function normalizeSettings(raw, knownGameIds) {
   s.migr7 = true;
   if (raw && !raw.migr8 && (raw.caller === 'voice' || raw.caller == null)) s.caller = 'leek';
   s.migr8 = true;
+  // Schnellstart: bis zu 3 Plätze (Spiel, TheLeek-Programm oder eigener Plan)
+  if (!Array.isArray(s.quickStarts)) s.quickStarts = raw && raw.quickStart ? [raw.quickStart] : [];
+  s.quickStarts = s.quickStarts.filter(q => q && q.t).slice(0, 3);
+  if (typeof s.fullscreenGames !== 'boolean') s.fullscreenGames = false;
+  if (!['classic', 'noir'].includes(s.boardSkin)) s.boardSkin = 'classic';
   if (!Array.isArray(s.homeKpis) || s.homeKpis.length !== 3) s.homeKpis = [{ m: 'x01avg' }, { m: 'dblq' }, { m: 'streak', goal: 7 }];
   if (!s.playerCard || typeof s.playerCard !== 'object') s.playerCard = {};
   if (!Array.isArray(s.hlNames)) s.hlNames = [];

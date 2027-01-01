@@ -22,6 +22,8 @@ import { gameCatOf, sortCats, gameList, catChips, favBar, lpHint } from './categ
 import { checkBadges } from './badges.js';
 import { streak } from './calendar.js';
 import { profiles } from './profile.js';
+import { avatarInner, getAvatar } from './avatar.js';
+import { planGlyph } from './planicons.js';
 import { newsPill, newsDialog } from './news.js';
 
 store.init(GAME_IDS);
@@ -156,7 +158,7 @@ function tabbar(active) {
   return h('nav', { class: 'pro-tabbar' },
     tab('home', 'home', 'Home', goHome),
     tab('stats', 'chart', 'Stats', goStats),
-    s.versus ? tab('vs', 'duel', 'Versus', () => versusFlow(appApi()).start()) : null,
+    tab('set', 'gear', 'Einstellungen', goSettings),
     tab('more', 'more', 'Mehr', goMore));
 }
 function proHome(s, st) {
@@ -165,35 +167,94 @@ function proHome(s, st) {
   const kpiBox = h('div', { class: 'pro-kpis' });
   const paintKpis = () => kpiBox.replaceChildren(...store.settings.homeKpis.map((k, i) => kpiTile(k, i, paintKpis)));
   paintKpis();
-  // Fokus aus der schwächsten bekannten Fähigkeit
-  const skills = skillProfile().filter(x => x.v != null).sort((a, b) => a.v - b.v);
-  const weak = skills[0];
-  const fg = weak ? gameById(FOCUS_GAME[weak.id]) : gameById('ratingtest');
-  const focus = fg ? h('button', { class: 'pro-focus', onClick: () => openSingle(fg.id, goHome) },
-    glyphNode(fg.glyph, 'pf-ic'),
-    h('span', { class: 'pf-txt' }, h('small', {}, weak ? `Fokus heute · ${weak.label}` : 'Erst mal einstufen'), h('b', {}, fg.name), h('span', {}, weak ? `Deine schwächste Disziplin (${weak.raw}).` : 'Leistungstest: 10 Minuten, danach kennt die App deine Stärken.')),
-    hIc('play', 'pf-go')) : null;
   const tile = (ic, title, sub, go, cls = '') => h('button', { class: `pro-tile ${cls}`, onClick: go }, hIc(ic, 'pt-tile-ic'), h('b', {}, title), h('small', {}, sub));
-  const qsP = quickStart();
+  const qs = quickStartBar();
+  const first = name ? name.split(' ')[0] : '';
   show(h('section', { class: 'screen pro' },
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
-        h('div', { class: 'pro-brand' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
-        h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, name ? initials(name) : hIc('user', 'pa-ic'))),
+        h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
+        getAvatar() ? null : h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, avatarInner(name, hIc('user', 'pa-ic')))),
       h('div', { class: 'pro-hello' },
-        h('h1', {}, `${greet()}${name ? `, ${name.split(' ')[0]}` : ''}`),
-        s.streakHome && st.days ? h('span', { class: 'pro-streak' }, hIc('flame', 'ps-ic'), `${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? '' : ' · heute noch nicht'}`) : h('span', { class: 'pro-streak dim' }, st.today ? 'Heute schon trainiert ✓' : 'Bereit fürs Board?')),
+        getAvatar() ? h('button', { class: 'ph-av', onClick: () => subPage('Profil', () => profileCard(goMore)), 'aria-label': 'Profilbild' }, h('img', { src: getAvatar(), alt: '' })) : null,
+        h('div', { class: 'ph-txt' },
+          h('h1', {}, `${greet()}${first ? `, ${first}` : ''}`),
+          st.days ? h('span', { class: 'pro-streak' }, hIc('flame', 'ps-ic flame-live'), `${st.days} Tag${st.days === 1 ? '' : 'e'} in Folge${st.today ? ' ✓' : ' · heute noch nicht'}`) : h('span', { class: 'pro-streak dim' }, st.today ? 'Heute schon trainiert ✓' : 'Bereit fürs Board?'))),
       kpiBox,
       h('p', { class: 'pro-hint' }, 'Kennzahl antippen → Wert & Ziel selbst wählen'),
-      focus,
+      qs.el,
       h('div', { class: 'pro-grid' },
-        h('div', { class: 'qs-wrap' }, tile(String(qsP.glyph).startsWith('@') ? qsP.glyph.slice(1) : 'play', qsP.name, `Schnellstart · ${qsP.sub}`, () => qsP.go(), 'accent'),
-          h('button', { class: 'qs-edit small', onClick: editQuickStart, 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }))),
         tile('list', 'Trainingspläne', s.plans.length ? `${s.plans.length} eigene · Wochenplan` : 'Eigene Tages- & Wochenpläne', () => customFlow(appApi()).start()),
         tile('dart', 'Einzeltraining', `${GAMES.length} Spiele`, () => goSingles()),
         s.versus ? tile('duel', 'Versus', 'Duell auf einem Gerät', () => versusFlow(appApi()).start()) : null,
         tile('academy', 'Leek Academy', 'Lektionen, Theorie, Level', () => academyFlow(appApi()).start()),
         tile('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Quiz', () => learnFlow(appApi()).start())))));
+  countUp(kpiBox);
+  cleanup = qs.stop;
+}
+// Dart fliegt beim ersten Öffnen einmal ins Logo
+let dartShown = false;
+function introDart() {
+  if (dartShown || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  dartShown = true;
+  return h('span', { class: 'pb-dart', 'aria-hidden': 'true', html: '<svg viewBox="0 0 60 12"><path d="M0 6h14" stroke="#cfd3c8" stroke-width="2"/><rect x="14" y="3.5" width="20" height="5" rx="2" fill="#8d938a"/><path d="M34 6h6" stroke="#5c625a" stroke-width="3"/><path d="M40 6 60 0v12z" fill="#7CC242"/></svg>' });
+}
+// Kennzahlen zählen kurz hoch
+function countUp(box) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  box.querySelectorAll('.pk-val').forEach(el => {
+    const tn = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent));
+    if (!tn) return;
+    const txt = tn.textContent, m = txt.match(/-?\d+(?:[.,]\d+)?/);
+    if (!m) return;
+    const dec = (m[0].split(/[.,]/)[1] || '').length, sep = m[0].includes(',') ? ',' : '.';
+    const to = parseFloat(m[0].replace(',', '.'));
+    const t0 = performance.now(), dur = 700;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), v = to * (1 - Math.pow(1 - k, 3));
+      tn.textContent = txt.replace(m[0], v.toFixed(dec).replace('.', sep));
+      if (k < 1 && tn.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+// Schnellstart-Leiste: bis zu 3 Plätze, wischbar, wechselt alle 5 s
+function quickStartBar() {
+  const list = store.settings.quickStarts.map(quickItem).filter(Boolean);
+  const edit = i => editQuickStart(i);
+  if (!list.length) {
+    return { stop: () => {}, el: h('section', { class: 'qs-bar empty' },
+      h('div', { class: 'qs-head' }, h('span', { class: 'label' }, 'Schnellstart')),
+      h('button', { class: 'qs-empty', onClick: () => edit(0) },
+        h('span', { class: 'qs-plus', html: ICONS.plus }),
+        h('span', { class: 'qs-et' }, h('b', {}, 'Leg deinen Schnellstart fest'), h('small', {}, 'Bis zu 3 Spiele oder Trainings – auf der Startseite mit einem Tipp starten.')))) };
+  }
+  const track = h('div', { class: 'qs-track' },
+    list.map((q, i) => h('div', { class: 'qs-slide' },
+      h('button', { class: 'qs-card', 'data-snd': 'start', onClick: () => q.go() },
+        glyphNode(q.glyph, `qs-glyph${String(q.glyph).startsWith('@') ? ' ic' : String(q.glyph).length > 2 ? ' mid' : ''}`),
+        h('span', { class: 'qs-txt' }, h('small', {}, `Schnellstart${list.length > 1 ? ` ${i + 1}/${list.length}` : ''}`), h('b', {}, q.name), h('span', {}, q.sub)),
+        hIc('play', 'qs-go')),
+      h('button', { class: 'qs-edit', onClick: () => edit(i), 'aria-label': `Schnellstart ${i + 1} ändern`, html: ICONS.sliders }))),
+    list.length < 3 ? h('div', { class: 'qs-slide add' }, h('button', { class: 'qs-add', onClick: () => edit(list.length) }, h('span', { class: 'qs-plus', html: ICONS.plus }), h('span', {}, 'Platz hinzufügen'))) : null);
+  const n = track.children.length;
+  const dots = h('div', { class: 'qs-dots' }, Array.from({ length: n }, (_, i) => h('button', { class: 'qs-dot', 'aria-label': `Platz ${i + 1}`, onClick: () => { go(i); pause(); } })));
+  let cur = 0, timer = null, resumeAt = 0;
+  const go = i => { cur = (i + n) % n; const sl = track.children[cur]; if (track.scrollWidth > track.clientWidth + 4) track.scrollTo({ left: sl.offsetLeft - track.offsetLeft - (track.clientWidth - sl.clientWidth) / 2, behavior: 'smooth' }); mark(); };
+  const mark = () => { [...dots.children].forEach((d, i) => d.classList.toggle('on', i === cur)); [...track.children].forEach((c, i) => c.classList.toggle('on', i === cur)); };
+  const pause = () => { resumeAt = Date.now() + 10000; };
+  track.addEventListener('pointerdown', pause, { passive: true });
+  track.addEventListener('scroll', () => {
+    const mid = track.scrollLeft + track.clientWidth / 2;
+    let best = 0, bd = 1e9;
+    [...track.children].forEach((c, i) => { const d = Math.abs(c.offsetLeft - track.offsetLeft + c.clientWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+    if (best !== cur) { cur = best; mark(); }
+  }, { passive: true });
+  const rotN = list.length; // nur echte Plätze automatisch durchwechseln
+  if (rotN > 1) timer = setInterval(() => { if (!track.isConnected) return clearInterval(timer); if (Date.now() < resumeAt || document.hidden) return; go(cur + 1 >= rotN ? 0 : cur + 1); }, 5000);
+  mark();
+  return { stop: () => clearInterval(timer), el: h('section', { class: 'qs-bar', style: { '--qs-n': n } },
+    h('div', { class: 'qs-head' }, h('span', { class: 'label' }, 'Schnellstart'), n > 1 ? dots : null), track) };
 }
 // Stats als eigener Reiter (Pro-Design)
 function goStats() {
@@ -215,17 +276,25 @@ function goMore() {
   show(h('section', { class: 'screen pro-sub more' },
     h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', back), h('h2', {}, 'Mehr')),
     h('div', { class: 'scroll' },
-      h('div', { class: 'more-head' }, h('span', { class: 'pro-avatar big' }, name ? initials(name) : hIc('user', 'pa-ic')), h('div', {}, h('b', {}, name || 'Ohne Name'), h('small', {}, profiles.list.length > 1 ? `${profiles.list.length} Spieler auf diesem Gerät` : 'Lokales Profil – alles bleibt auf dem Gerät'))),
+      h('div', { class: 'more-head' }, h('span', { class: 'pro-avatar big' }, avatarInner(name, hIc('user', 'pa-ic'))), h('div', {}, h('b', {}, name || 'Ohne Name'), h('small', {}, profiles.list.length > 1 ? `${profiles.list.length} Spieler auf diesem Gerät` : 'Lokales Profil – alles bleibt auf dem Gerät'))),
       h('div', { class: 'hx-list' },
         row('user', 'Profil', 'Name ändern, Spieler wechseln oder anlegen', () => subPage('Profil', () => profileCard(goMore))),
         row('trophy', 'Spielerkarte', 'Spitzname, Darts, Walk-on – wie bei der WM', () => subPage('Spielerkarte', () => playerCardEditor())),
-        row('gear', 'Einstellungen', 'Design, Caller, Programme, Daten', () => subPage('Einstellungen', () => renderAdmin({ onBack: goMore, embedded: true }), true)),
+        row('gear', 'Einstellungen', 'Darstellung, Caller, Programme, Daten', goSettings),
         row('chart', 'Statistik', 'Dashboard, Verlauf, Rekorde', goStats),
         row('star', 'Neuigkeiten', 'Neue Spiele & Änderungen', () => newsDialog(id => openSingle(id, goMore))),
         row('academy', 'Leek Academy', 'Einstufung, Lektionen, Theorie', () => academyFlow(appApi()).start()),
         row('learn', 'Darts lernen', 'Rechnen, Finish-Wege, Caller, Quiz', () => learnFlow(appApi()).start()),
         row('phone', 'App auf den Homescreen', 'Vollbild & offline', () => subPage('App installieren', () => installCard(goMore)))),
       h('a', { class: 'donate', href: 'https://www.paypal.me/sirchdani', target: '_blank', rel: 'noopener' }, '♥ Spende – danke für deine Unterstützung'))), { back });
+}
+// Einstellungen als eigener Reiter
+function goSettings() {
+  curTab = 'set';
+  const back = () => { sound.setEnabled(store.settings.sound); syncAwake(); goHome(); };
+  show(h('section', { class: 'screen pro-sub flush' },
+    h('div', { class: 'topbar' }, iconBtn('back', 'Zurück', back), h('h2', {}, 'Einstellungen')),
+    renderAdmin({ onBack: back, embedded: true })), { back });
 }
 function subPage(title, build, flush = false) {
   const back = () => { sound.setEnabled(store.settings.sound); syncAwake(); goMore(); };
@@ -249,25 +318,29 @@ const sessName = x => x?.name || ({ leek: 'TheLeek WarmUp', custom: 'Eigener Pla
 const greet = () => { const hr = new Date().getHours(); return hr < 11 ? 'Guten Morgen' : hr < 18 ? 'Servus' : 'Guten Abend'; };
 const hIc = (name, cls = 'hx-ic') => h('span', { class: cls, html: ICONS[name] });
 
-// Schnellstart auf der Startseite: frei wählbar (TheLeek WarmUp, eigener Plan oder ein Einzelspiel)
-function quickStart() {
-  const q = store.settings.quickStart || { t: 'leek' };
-  if (q.t === 'game' && gameById(q.id)) { const g = gameById(q.id); return { name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) }; }
-  if (q.t === 'plan') { const p = store.settings.plans.find(x => x.id === q.id); if (p) return { name: p.name, sub: `Eigener Plan · ${p.games.length} Spiele`, glyph: '@list', go: () => startProgram('custom', p.games, p.params, p.name) }; }
-  return { name: 'TheLeek WarmUp', sub: 'Dein Standard-Programm', glyph: '@leaf', go: () => fixedPreview('leek', goHome) };
+// Schnellstart-Platz → Anzeige + Start (TheLeek-Programm, eigener Plan oder Einzelspiel)
+function quickItem(q) {
+  if (!q) return null;
+  if (q.t === 'game') { const g = gameById(q.id); return g ? { name: g.name, sub: 'Einzeltraining', glyph: g.glyph, go: () => openSingle(g.id, goHome) } : null; }
+  if (q.t === 'plan') { const p = store.settings.plans.find(x => x.id === q.id); return p ? { name: p.name, sub: `Eigener Plan · ${p.games.length} Spiele`, glyph: planGlyph(p), go: () => startProgram('custom', p.games, p.params, p.name, { icon: p.icon }) } : null; }
+  if (q.t === 'leek' || q.t === 'fixed') { const k = q.id || 'leek'; const F = FIXED[k]; return F ? { name: F.name, sub: 'TheLeek-Programm', glyph: F.glyph || '@leaf', go: () => fixedPreview(k, goHome) } : null; }
+  return null;
 }
-function editQuickStart() {
+const quickStart = () => quickItem(store.settings.quickStarts[0]) || quickItem({ t: 'leek' });
+function editQuickStart(idx = 0) {
   const root = document.getElementById('modal-root');
-  const set = q => { back.remove(); store.saveSettings({ ...store.settings, quickStart: q }); toast(`Schnellstart: ${quickStart().name}`); goHome(); };
-  const cur = store.settings.quickStart || { t: 'leek' };
-  const isCur = (t, id) => cur.t === t && (t === 'leek' || cur.id === id);
-  const progs = [{ id: '__leek', glyph: '@leaf', name: 'TheLeek WarmUp', tile: 'Dein Standard-Programm' }, ...store.settings.plans.map(p => ({ id: p.id, glyph: '@list', name: p.name, tile: `${p.games.length} Spiele` }))];
+  const qs = [...store.settings.quickStarts];
+  const cur = qs[idx] || {};
+  const set = q => { back.remove(); if (q) qs[idx] = q; else qs.splice(idx, 1); store.saveSettings({ ...store.settings, quickStarts: qs.filter(Boolean).slice(0, 3) }); if (q) toast(`Schnellstart ${Math.min(idx + 1, qs.length)}: ${quickItem(q)?.name || ''}`); goHome(); };
+  const isCur = (t, id) => cur.t === t && cur.id === id;
+  const progs = [...Object.entries(FIXED).map(([k, F]) => ({ id: `__${k}`, k, glyph: F.glyph || '@leaf', name: F.name, tile: 'TheLeek-Programm' })), ...store.settings.plans.map(p => ({ id: p.id, glyph: planGlyph(p), name: p.name, tile: `${p.games.length} Spiele` }))];
   const back = h('div', { class: 'modal-back', onClick: e => { if (e.target === back) back.remove(); } },
     h('div', { class: 'modal fav-modal', role: 'dialog', 'aria-modal': 'true' },
-      h('div', { class: 'xs-top' }, h('h3', {}, 'Schnellstart wählen'), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', 'data-key': 'Escape', html: ICONS.close, onClick: () => back.remove() })),
-      h('p', { class: 'muted small-text' }, 'Was soll mit einem Tipp auf der Startseite losgehen?'),
-      gameList({ items: progs, cats: [{ id: 'prog', name: 'Programme' }], catOf: () => 'prog', mark: it => (it.id === '__leek' ? isCur('leek') : isCur('plan', it.id)),
-        onPick: it => set(it.id === '__leek' ? { t: 'leek' } : { t: 'plan', id: it.id }) }),
+      h('div', { class: 'xs-top' }, h('h3', {}, `Schnellstart ${idx + 1} wählen`), h('button', { class: 'icon-btn', 'aria-label': 'Schließen', 'data-key': 'Escape', html: ICONS.close, onClick: () => back.remove() })),
+      h('p', { class: 'muted small-text' }, 'Was soll auf diesem Platz mit einem Tipp losgehen?'),
+      qs[idx] ? h('button', { class: 'btn ghost small danger-text', style: { marginBottom: '8px' }, onClick: () => set(null) }, 'Platz leeren') : null,
+      gameList({ items: progs, cats: [{ id: 'prog', name: 'Trainingsprogramme' }], catOf: () => 'prog', mark: it => (it.k ? (cur.t === 'leek' || cur.t === 'fixed') && (cur.id || 'leek') === it.k : isCur('plan', it.id)),
+        onPick: it => set(it.k ? { t: 'fixed', id: it.k } : { t: 'plan', id: it.id }) }),
       gameList({ items: GAMES, cats: sortCats(store.settings.categories), catOf: gameCatOf(store.settings), mark: g => isCur('game', g.id), onPick: g => set({ t: 'game', id: g.id }) })));
   root.append(back);
 }
@@ -316,7 +389,7 @@ function templateHome(s, st) {
       h('button', { class: 'hx-hero', 'data-snd': 'start', onClick: () => qs.go() },
         h('span', { class: 'hx-hero-txt' }, h('small', {}, 'Schnellstart'), h('b', {}, qs.name), h('span', {}, last ? `Zuletzt: ${sessName(last)} · ${agoTxt(last.end || last.start)}` : qs.sub)),
         hIc('play', 'hx-play')),
-      h('button', { class: 'qs-edit', onClick: editQuickStart, 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }), 'Ändern')),
+      h('button', { class: 'qs-edit', onClick: () => editQuickStart(0), 'aria-label': 'Schnellstart ändern' }, h('span', { html: ICONS.sliders }), 'Ändern')),
     h('div', { class: 'hx-list' }, items.map(row))));
 }
 
@@ -738,20 +811,33 @@ function goWelcome() {
     goHome();
   };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(); } });
-  show(h('section', { class: 'screen welcome' },
-    h('div', { class: 'wl-top' },
-      h('img', { src: brandLogo(), alt: '', width: 96, height: 96 }),
-      h('h1', {}, 'Servus!'),
-      h('p', {}, 'Schön, dass du da bist. Wie dürfen wir dich nennen?')),
-    h('div', { class: 'wl-form' }, inp,
-      h('button', { class: 'btn huge primary', 'data-snd': 'start', onClick: () => done() }, 'Los geht’s'),
-      h('button', { class: 'btn ghost small', onClick: () => done(true) }, 'Überspringen')),
-    h('ul', { class: 'wl-list' },
-      h('li', {}, h('span', { html: ICONS.list }), 'Trainingsprogramme & eigene Wochenpläne'),
-      h('li', {}, h('span', { html: ICONS.academy }), 'Leek Academy: vom Anfänger zum Profi'),
-      h('li', {}, h('span', { html: ICONS.chart }), 'Dashboards mit Rating, Trefferbild & Trends'),
-      h('li', {}, h('span', { html: ICONS.lock }), 'Alles bleibt auf deinem Gerät – kein Konto nötig')),
-    h('p', { class: 'muted small-text', style: { textAlign: 'center' } }, 'Tipp: Unter Einstellungen → „App auf den Homescreen“ wird daraus eine echte App.')));
+  const F = [
+    ['list', 'Trainingsprogramme', 'TheLeek WarmUp oder eigene Pläne – Spiel für Spiel durchgetaktet.'],
+    ['calendar', 'Täglich & wöchentlich', 'Tages- und Wochenpläne, Serien und Erinnerung an dein Ziel.'],
+    ['chart', 'Statistiken', 'Rating, Trefferbild, Trends und Rekorde – für jedes Spiel.'],
+    ['mic', 'Eigener Caller', 'Die Leek-Stimme ruft deine Scores – wie auf der großen Bühne.'],
+    ['learn', 'Zählen üben', 'Ich werde Caller, Rechnen, Übergänge – Kopf trainieren.'],
+    ['target', 'Finishen', 'Random Checkouts, 121, 170 und Finish-Wege bis zur Doppel.'],
+    ['dart', `${GAMES.length} Spiele`, 'Von Around the Clock bis JDC Challenge – alles drin.'],
+    ['academy', 'Leek Academy', 'Einstufung, Lektionen und Level – vom Anfänger zum Profi.'],
+  ];
+  show(h('section', { class: 'screen welcome no-tab' },
+    h('div', { class: 'wl-glow', 'aria-hidden': 'true' }),
+    h('div', { class: 'wl-main' },
+      h('div', { class: 'wl-top' },
+        h('span', { class: 'wl-logo' }, h('img', { src: brandLogo(), alt: '', width: 96, height: 96 })),
+        h('span', { class: 'wl-free' }, hIc('heart', 'wf-ic'), '100 % kostenlos · ohne Werbung · ohne Konto'),
+        h('h1', {}, 'Servus!'),
+        h('p', { class: 'wl-claim' }, 'Dein Dart-Training. ', h('b', {}, 'Jeden Tag ein bisschen besser.')),
+        h('p', {}, 'Schön, dass du da bist. Wie dürfen wir dich nennen?')),
+      h('div', { class: 'wl-form' }, inp,
+        h('button', { class: 'btn huge primary', 'data-snd': 'start', onClick: () => done() }, 'Los geht’s'),
+        h('button', { class: 'btn ghost small', onClick: () => done(true) }, 'Überspringen')),
+      h('p', { class: 'wl-lock' }, hIc('lock', 'wf-ic'), 'Alles bleibt auf deinem Gerät – funktioniert auch offline.')),
+    h('div', { class: 'wl-side' },
+      h('div', { class: 'wl-feats' }, F.map(([ic, t, d], i) => h('div', { class: 'wl-feat', style: { '--i': i } }, hIc(ic, 'wl-fic'), h('b', {}, t), h('span', {}, d)))),
+      h('div', { class: 'wl-mascot', 'aria-hidden': 'true' }, h('img', { src: 'icons/mascot.webp', alt: '' }), h('span', { class: 'wl-bubble' }, 'Auf geht’s – ab ans Board!'))),
+    h('p', { class: 'muted small-text wl-tip' }, 'Tipp: Unter Mehr → „App auf den Homescreen“ wird daraus eine echte App.')));
   setTimeout(() => inp.focus(), 1900);
 }
 
