@@ -3184,3 +3184,12 @@ html:not([data-theme="tsv"]) .splash.fly { background-color: rgba(18,22,18,0); b
 @media (min-width: 700px) { .hx-tiles { grid-template-columns: repeat(3, 1fr); } }
 .cat-head + .bt-grid, .cat-head + .tile-grid { margin-top: 16px !important; } .cat-head { margin-bottom: 0; }
 .cat-head + .empty, .cat-head + .card { margin-top: 12px; }
+/* Unter/um die Menüleiste: durchscrollender Inhalt immer unscharf */
+body:has(.app.with-tabbar .pro-tabbar)::after {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; z-index: 34; pointer-events: none;
+  height: calc(112px + var(--safe-bottom, 0px));
+  backdrop-filter: blur(12px) saturate(120%); -webkit-backdrop-filter: blur(12px) saturate(120%);
+  background: linear-gradient(to top, rgba(14,18,14,.55), rgba(14,18,14,.15) 70%, rgba(14,18,14,0));
+  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%); mask-image: linear-gradient(to top, #000 0%, #000 68%, transparent 100%);
+}
+.pro-tabbar { z-index: 36; }

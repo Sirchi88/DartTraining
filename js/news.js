@@ -14,6 +14,7 @@ export const RELEASES = [
       'Splash: das Logo fliegt zum Schluss nach oben links an seinen Platz',
       'Stabiler nach App-Wechsel am iPhone (Ton, Sprache und Display-an werden sauber pausiert)',
       'Trainingsprogramm: mehr Abstand unter den Überschriften',
+      'Inhalt unter und um die Menüleiste wird beim Scrollen unscharf',
     ],
   },
   {
