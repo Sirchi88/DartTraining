@@ -1,5 +1,5 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v45';
+const CACHE = 'leek-darttraining-v46';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js',
@@ -14,7 +14,7 @@ const ASSETS = [
 ];
 
 // Caller-Stimme: eigener Cache, bleibt über App-Updates erhalten und wird im Hintergrund geladen
-const VOICE = 'leek-voice-v1';
+const VOICE = 'leek-voice-v2';
 const VOICE_KEYS = [...Array.from({ length: 181 }, (_, n) => `n${n}`), 'gameon', 'gameshot', 'match', 'bust'];
 const fillVoice = () => caches.open(VOICE).then(async c => { for (const k of VOICE_KEYS) { const u = `voice/leek/${k}.mp3`; if (!(await c.match(u))) await c.add(u).catch(() => {}); } });
 
