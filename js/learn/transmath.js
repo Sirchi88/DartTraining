@@ -72,9 +72,21 @@ const qual = (r, d, t) => avg(p => EV(r, d, t, p, 'Q'));
 
 const EPS = 0.005;
 // Bewertung aller Ziele: sortiert, bestes zuerst
+// Rettung: Wie gut ist es noch, wenn statt des Triples nur die Single derselben Zahl kommt?
+// (Denkweise der Profis: z. B. 305 → T18, weil nach S18 = 287 mit T20 + T19 noch 170 geht, nach S20 = 285 nicht.)
+const robMemo = new Map();
+function rescue(r, d, t) {
+  if (t[0] !== 'T') return 0;
+  const k = `${r}|${d}|${t}`;
+  if (robMemo.has(k)) return robMemo.get(k);
+  const left = r - Number(t.slice(1));
+  const v = d <= 1 ? (isFinish(left) ? 1 : 0) : Math.max(...TARGETS.map(x => chance(left, d - 1, x)));
+  robMemo.set(k, v);
+  return v;
+}
 export function rankTargets(r, d) {
-  return TARGETS.map((t, i) => ({ t, c: chance(r, d, t), q: qual(r, d, t), i }))
-    .sort((a, b) => (Math.abs(b.c - a.c) > EPS ? b.c - a.c : Math.abs(b.q - a.q) > 0.01 ? b.q - a.q : a.i - b.i));
+  return TARGETS.map((t, i) => ({ t, c: chance(r, d, t), rob: rescue(r, d, t), q: qual(r, d, t), i }))
+    .sort((a, b) => (Math.abs(b.c - a.c) > EPS ? b.c - a.c : Math.abs(b.rob - a.rob) > EPS ? b.rob - a.rob : Math.abs(b.q - a.q) > 0.01 ? b.q - a.q : a.i - b.i));
 }
 export function bestTarget(r, d) { return rankTargets(r, d)[0]; }
 // Ist die Wahl gut genug? (gleiche Finish-Chance wie das beste Ziel)
@@ -82,25 +94,33 @@ export function judge(r, d, pick) {
   const rank = rankTargets(r, d);
   const best = rank[0];
   const mine = rank.find(x => x.t === pick) || { t: pick || 'MISS', c: pick ? chance(r, d, pick) : avg(p => V(r, d - 1, p, 'P')), q: 0 };
-  const ok = mine.c >= best.c - EPS;
+  const ok = mine.c >= best.c - EPS && (mine.rob ?? 0) >= best.rob - EPS;
   // weitere gleichwertige Ziele (für die Erklärung)
-  const alts = rank.filter(x => x.c >= best.c - EPS && x.t !== best.t).slice(0, 2).map(x => x.t);
+  const alts = rank.filter(x => x.c >= best.c - EPS && x.rob >= best.rob - EPS && x.t !== best.t).slice(0, 2).map(x => x.t);
   return { ok, best, mine, alts };
 }
 
 // Beispiel-Verlauf: Ziel t jetzt, dann bestes Ziel; Treffer-Muster pat (true = Triple/Doppel getroffen)
 function follow(r, d, first, pat) {
-  const steps = [];
+  const steps = [], aims = [], rests = [];
   let rest = r, t = first;
   for (let i = 0; i < d; i++) {
-    if (i > 0) t = bestTarget(rest, d - i).t;
+    if (i > 0) {
+      if (fin(rest)) break; // steht schon auf Finish → nicht weiter stellen
+      t = bestTarget(rest, d - i).t;
+    }
     const o = outcomes(t, SIM_P >= 1 ? 1 : 0.5);
     const res = o.length === 1 ? o[0][1] : (pat[i] ? o[0][1] : o[1][1]);
     rest -= valOf(res);
-    steps.push(res);
+    steps.push(res); aims.push(t); rests.push(rest);
   }
-  return { steps, rest, ok: fin(rest) };
+  return { steps, aims, rests, rest, ok: fin(rest) };
 }
+// Plan für den Lernmodus: Ziel t – was passiert bei Triple, was bei nur Single (danach immer Treffer)?
+export function plan(r, d, t) {
+  return { hit: follow(r, d, t, [true, true, true]), miss: t[0] === 'T' ? follow(r, d, t, [false, true, true]) : null };
+}
+export { rescue };
 // Warum ist best besser als mine? Sucht ein typisches Treffer-Muster, bei dem best ein Finish stellt, mine nicht.
 export function whyExample(r, d, best, mine) {
   const pats = [];

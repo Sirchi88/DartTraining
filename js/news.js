@@ -10,7 +10,8 @@ export const RELEASES = [
     notes: [
       'Neues Board Turnier-Original mit Sisal, Metall-Spinne und TheLeek-Aufdruck – dazu echte 3D-Pfeile (Leek Black). Unter Einstellungen → Board-Stil zurück auf Klassisch.',
       'Neues Spiel Übergänge: von 250–350 so schnell wie möglich auf ein Finish stellen, endlos.',
-      'Neu unter Darts lernen: Übergänge üben. Von 265–320 Rest Dart für Dart ein Finish stellen – mit Erklärung, warum z. B. bei 303 T19 besser ist.',
+      'Übergänge üben neu: Lernen (Rest eingeben → Weg mit Begründung, z. B. 305 → T18) und Üben (echte Würfe eintippen, Tipp nach jedem Dart).',
+      'Pfeile fliegen jetzt kurz ein, Treffer sind dezent beschriftet (T20 · 20 · D20), die Spitze leuchtet leicht. TV- und Caller-Sicht zeigen die Aufbautiefe der Scheibe.',
       'Ich werde Caller: echte 3D-Pfeile, TV-Kamera oder Caller-Sicht von der Seite und Auto-Zoom auf die Gruppe.',
       'Finish-Wege: Treffer leuchten mit Label, dein Weg wird als Linie gezeichnet, bei Fehlern zusätzlich der richtige Weg.',
     ],

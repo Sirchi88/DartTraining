@@ -11,7 +11,7 @@ import { checkBadges } from '../badges.js';
 
 export const LEARN_GAMES = {
   finish: { name: 'Finish-Wege', glyph: '@checkTarget', desc: 'Restzahl auschecken – jeder gültige Weg zählt.', run: runFinish, timed: true },
-  trans: { name: 'Übergänge üben', glyph: '@stepDown', desc: 'Rest 265–320: Worauf wirfst du, um ein Finish zu stellen?', run: runTrans, timed: false },
+  trans: { name: 'Übergänge üben', glyph: '@stepDown', desc: 'Worauf gehst du bei 305? Weg lernen und mit echten Würfen üben.', run: runTrans, timed: false },
   caller: { name: 'Ich werde Caller', glyph: '@mic', desc: '3 Darts fliegen ein – Summe ansagen.', run: runCaller, timed: true },
   quiz: { name: 'Dart-Quiz', glyph: '@question', desc: 'Spieler, Turniere, Regeln, Checkouts.', run: runQuiz, timed: false },
 };
@@ -21,7 +21,7 @@ const toParams = (game, c) => {
   const p = { spiel: game, runden: c.rounds };
   if (game !== 'quiz') p.stufe = c.diff;
   if (game === 'finish' || game === 'trans') { p.von = c.min; p.bis = c.max; }
-  if (game === 'trans') p.treffer = c.hit;
+  if (game === 'trans') p.modus = c.mode;
   if (game === 'caller') { p.takt = c.interval; p.werfer = c.thrower; }
   if (game === 'quiz' && c.cats?.length) p.kat = c.cats.join(',');
   return p;
@@ -37,7 +37,7 @@ const fromParams = (p, s) => ({
     cats: p.get('kat') ? p.get('kat').split(',') : [],
     input: s.finishInput,
     view: s.callerView,
-    hit: [35, 50, 75, 100].includes(Number(p.get('treffer'))) ? Number(p.get('treffer')) : s.transHit,
+    mode: ['learn', 'train'].includes(p.get('modus')) ? p.get('modus') : s.transMode,
   },
 });
 const seedKey = (code, game, cfg) => [code, ...Object.entries(toParams(game, cfg)).map(([k, v]) => `${k}=${v}`)].join('|');
@@ -81,7 +81,7 @@ export function learnFlow(app) {
       else { b.highlight(['SEG20', 'SEG1', 'SEG5'], 'steady'); ['T20', 'S1', 'S5'].forEach(k => b.dart(k, true)); }
       art = b.el;
     }
-    const more = { finish: 'Restzahl ansagen und den Weg aufs Board tippen. Jeder gültige Weg zählt – danach siehst du den schnellsten und den konventionellen Weg.', trans: 'Du stehst zwischen 265 und 320 Rest. Tipp aufs Board, worauf du wirfst – je nach Trefferquote (im Setup wählbar) sitzt das Triple oder der Dart landet in der Single. Nach jedem Dart siehst du, ob deine Wahl die beste Finish-Chance hatte und warum. Beispiel 303: T19, denn T19 · 19 · T19 stellt dich auf 170.', caller: 'Drei Darts fliegen ins Board – du rechnest die Summe aus. Drei Werfer-Typen von Amateur bis The Leek.', quiz: 'Multiple Choice rund um Spieler, Turniere, Regeln und Checkouts.' }[id];
+    const more = { finish: 'Restzahl ansagen und den Weg aufs Board tippen. Jeder gültige Weg zählt – danach siehst du den schnellsten und den konventionellen Weg.', trans: 'Lernen: Gib einen Rest ein (z. B. 305) – du siehst, worauf du mit dem ersten Dart gehst und was passiert, wenn nur die Single kommt. Beispiel 305: T18, denn nach 18 bleibt 287 und T20 · T19 stellt dich auf 170 – nach 20 (285) geht nichts mehr. Üben: Die App gibt dir einen Rest, du wirfst echt und tippst jeden Treffer aufs Board. Nach jedem Dart siehst du, ob das die richtige Zahl war.', caller: 'Drei Darts fliegen ins Board – du rechnest die Summe aus. Drei Werfer-Typen von Amateur bis The Leek.', quiz: 'Multiple Choice rund um Spieler, Turniere, Regeln und Checkouts.' }[id];
     return h('button', { class: `learn-card lc-${id}`, onClick: () => setup(id) },
       h('span', { class: 'lc-art' }, art),
       h('span', { class: 'lc-txt' }, h('b', {}, g.name), h('span', {}, g.desc), h('span', { class: 'lc-go' }, 'Los →')),
@@ -94,15 +94,15 @@ export function learnFlow(app) {
     const c = preset || { diff: st.learnDiff, rounds: game === 'quiz' ? st.quizCount : st.learnRounds, min: st.finishMin, max: st.finishMax, interval: st.callerMs, thrower: st.callerThrower, input: st.finishInput, cats: [...st.quizCats] };
     if (game === 'trans' && !preset) { c.min = st.transMin; c.max = st.transMax; }
     c.view = c.view || st.callerView;
-    c.hit = c.hit || st.transHit;
+    c.mode = c.mode || st.transMode || 'learn';
     const g = LEARN_GAMES[game];
     const fields = [];
     if (g.timed) fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Schwierigkeit', h('small', {}, 'Zeit pro Aufgabe')), segmented(diffOptions(), c.diff, v => { c.diff = v; })));
     fields.push(h('div', { class: 'field' }, h('div', { class: 'f-label' }, game === 'quiz' ? 'Fragen' : 'Runden', h('small', {}, 'bis 50')), stepper(c.rounds, { min: 1, max: 50 }, v => { c.rounds = v; })));
     if (game === 'trans') {
       fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Start-Rest', h('small', {}, 'Empfohlen 265–320')), rangeSlider({ min: 182, max: 350, from: c.min, to: c.max, onChange: (a, b) => { c.min = a; c.max = b; store.saveSettings({ ...s(), transMin: a, transMax: b }); } })));
-      fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Trefferquote', h('small', {}, 'Wie oft dein Dart das getippte Triple oder Doppel trifft – sonst landet er in der Single')),
-        segmented([[35, '35 %'], [50, '50 %'], [75, '75 %'], [100, 'Immer']], c.hit, v => { c.hit = v; store.saveSettings({ ...s(), transHit: v }); })));
+      fields.unshift(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Modus', h('small', {}, 'Lernen: Rest eingeben, Weg + Begründung sehen · Üben: Rest vorgegeben, echte Würfe eintippen')),
+        segmented([['learn', 'Lernen'], ['train', 'Üben']], c.mode, v => { c.mode = v; store.saveSettings({ ...s(), transMode: v }); })));
     }
     if (game === 'finish') {
       fields.push(h('div', { class: 'field col' }, h('div', { class: 'f-label' }, 'Zahlenbereich'), rangeSlider({ min: 2, max: 170, from: c.min, to: c.max, onChange: (a, b) => { c.min = a; c.max = b; } })));
@@ -220,7 +220,7 @@ export function learnFlow(app) {
       h('div', { class: 'scroll' },
         h('div', { class: 'stage', style: { flex: 'none' } },
           h('div', { class: 'big medium leek' }, `${res.points}/${res.total}`),
-          h('div', { class: 'label' }, game === 'trans' ? `Richtige Entscheidungen ${quote}% · Finish gestellt ${res.finishes}/${cfg.rounds}` : `Trefferquote ${quote}%`),
+          h('div', { class: 'label' }, game === 'trans' ? (res.finishes == null ? `${res.total} Reste angeschaut` : `Richtige Zahl ${quote}% · Finish gestellt ${res.finishes}/${cfg.rounds}`) : `Trefferquote ${quote}%`),
           h('div', { class: 'statline', style: { marginTop: '10px' } },
             h('div', { class: 'stat' }, h('b', {}, fmtSec(res.avgMs)), h('span', {}, 'Ø Antwortzeit')),
             h('div', { class: 'stat green' }, h('b', {}, res.bestStreak), h('span', {}, 'Beste Serie')),

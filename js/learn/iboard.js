@@ -9,6 +9,8 @@ const R = WIDE;
 const TOL = 2.2;
 const NS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+// Kurz-Label: T20 · 20 · D20 · 25 · Bull
+const shortLabel = k => k === 'MISS' ? '0' : k === '50' ? 'Bull' : k[0] === 'S' ? k.slice(1) : k;
 const polar = (r, deg) => { const a = (deg - 90) * Math.PI / 180; return [r * Math.cos(a), r * Math.sin(a)]; };
 
 // Segment an Board-Koordinate (Mittelpunkt 0/0, Doppel außen = 100)
@@ -60,7 +62,9 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
   let d3Host = null, zoomEl = null, content = svg;
   if (v3) {
     d3Host = h('div', { class: 'ib-d3host' });
-    const bw = h('div', { class: 'ib-bw', style: { transform: `rotateY(${v3.ry}deg) rotateX(${v3.rx}deg)` } }, svg, d3Host);
+    // Aufbautiefe: gestapelte Scheiben hinter dem Board = Rand + zurückgesetzte Bodenplatte
+    const depth = h('div', { class: 'ib-depth', 'aria-hidden': 'true' }, Array.from({ length: 12 }, (_, n) => h('i', { class: n >= 8 ? 'base' : '', style: { transform: `translateZ(${(-(n + 1) * 0.5).toFixed(2)}cqw)` } })));
+    const bw = h('div', { class: 'ib-bw', style: { transform: `rotateY(${v3.ry}deg) rotateX(${v3.rx}deg)` } }, depth, svg, d3Host);
     zoomEl = h('div', { class: 'ib-zoom' }, bw);
     content = h('div', { class: `ib-scene v-${view}` }, zoomEl);
   }
@@ -117,7 +121,7 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
       label.classList.remove('above');
       if (touching) { setHover(null); showLabel(null); }
       touching = false;
-      if (key) { flash(key); onPick(key); }
+      if (key) { flash(key); onPick(key, toBoard(e.clientX, e.clientY)); }
     });
     svg.addEventListener('pointercancel', () => { loupe.style.display = 'none'; touching = false; setHover(null); showLabel(null); });
     svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { setHover(null); showLabel(null); } });
@@ -130,9 +134,12 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
   }
 
   // Fliegender Dart, steckt danach im Segment. Gibt die Position zurück.
-  function throwDart(key, rng = Math.random) {
-    const [x, y] = pointIn(key, rng);
+  // at = [x, y]: genaue Stelle (z. B. angetippt), sonst zufällig im Segment
+  function throwDart(key, rng = Math.random, at = null) {
+    const [x, y] = at && segmentAt(at[0], at[1]) === key ? at : pointIn(key, rng);
     darts.push({ key, x, y });
+    // Spitze leicht hervorheben: genau hier steckt der Pfeil
+    gLbl.append(el('circle', { cx: x.toFixed(2), cy: y.toFixed(2), r: 1.25, class: 'ib-tip' }));
     if (v3) {
       // Schatten + Einschlag im Board, Pfeil als echte 3D-Ebenen (Barrel, Schaft, gekreuzte Flights)
       gDarts.append(el('line', { x1: x.toFixed(2), y1: y.toFixed(2), x2: (x + 15).toFixed(2), y2: (y + 9).toFixed(2), class: 'd3-shadow' }),
@@ -177,10 +184,10 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
     const d = darts[i];
     if (!d) return;
     if (d.key !== 'MISS') board.nodes(d.key).forEach(n => n.classList.add('ib-hit'));
-    const t = text ?? dartLabel(d.key);
-    const w = Math.max(18, t.length * 5.6 + 8);
-    const g = el('g', { class: 'ib-chip', transform: `translate(${(d.x - 4).toFixed(1)},${(d.y + 11).toFixed(1)})` });
-    const r = el('rect', { x: -w / 2, y: -6.5, width: w, height: 13, rx: 6.5 });
+    const t = text ?? shortLabel(d.key);
+    const w = Math.max(11, t.length * 4.1 + 5);
+    const g = el('g', { class: 'ib-chip', transform: `translate(${d.x.toFixed(1)},${(d.y + 8.5).toFixed(1)})` });
+    const r = el('rect', { x: -w / 2, y: -4.5, width: w, height: 9, rx: 4.5 });
     const tx = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }); tx.textContent = t;
     g.append(r, tx);
     gLbl.append(g);
@@ -191,12 +198,7 @@ export function interactiveBoard({ onPick = null, view = 'front' } = {}) {
     if (!pts.length) return;
     const g = el('g', { class: `ib-path${alt ? ' alt' : ''}` });
     if (pts.length > 1) g.append(el('polyline', { points: pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ') }));
-    pts.forEach(([x, y], i) => {
-      const c = el('g', { class: `ib-pn${i === pts.length - 1 ? ' last' : ''}`, transform: `translate(${x.toFixed(1)},${y.toFixed(1)})` });
-      const t = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central' }); t.textContent = i + 1;
-      c.append(el('circle', { r: 6.5 }), t);
-      g.append(c);
-    });
+    pts.forEach(([x, y]) => g.append(el('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 2.2, class: 'ib-pd' })));
     gPath.append(g);
   }
 
