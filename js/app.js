@@ -32,6 +32,8 @@ applyTheme(store.settings.theme);
 setBoardStyle(store.settings.boardStyle);
 setRingStyle(store.settings.ringStyle);
 const isTsv = () => store.settings.theme === 'tsv';
+// Kopfzeile: TSV behält seinen Titel, sonst Wortmarke PORRO
+const brandTitle = () => (isTsv() ? ['Darttraining', h('small', {}, 'mit PORRO')] : [h('img', { class: 'po-name', src: 'icons/porro-wort.svg', alt: 'PORRO', width: 300, height: 33 }), h('small', {}, 'Dein Darttraining')]);
 export const brandLogo = () => (isTsv() ? 'icons/tsv.webp' : 'icons/app-icon.svg');
 sound.setEnabled(store.settings.sound);
 // Display immer an (Einstellung) – sonst nur während eines Trainings
@@ -144,8 +146,8 @@ function goHomeInner() {
   if (['clean', 'today', 'dash'].includes(s.theme)) return templateHome(s, st);
   show(h('section', { class: 'screen' },
     h('header', { class: 'home-head' },
-      h('img', { src: brandLogo(), alt: isTsv() ? 'TSV 1913 Ettringen' : 'DartsOfALeek Logo', width: 72, height: 72 }),
-      h('h1', {}, 'Darttraining', h('small', {}, 'mit The Leek')),
+      h('img', { src: brandLogo(), alt: isTsv() ? 'TSV 1913 Ettringen' : 'PORRO', class: isTsv() ? '' : 'home-icon', width: 72, height: 72 }),
+      h('h1', {}, ...brandTitle()),
       h('div', { class: 'home-actions' },
         iconBtn('gear', 'Auswertung & Einstellungen', () => goHub('stats')))),
     profiles.current.name ? h('button', { class: 'who-chip', onClick: () => goHub('settings') }, h('span', { html: ICONS.user }), `Servus ${profiles.current.name}`) : null,
@@ -183,7 +185,7 @@ function proHome(s, st) {
   show(h('section', { class: 'screen pro' },
     h('div', { class: 'pro-scroll' },
       h('header', { class: 'pro-top' },
-        h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek'))),
+        h('div', { class: 'pro-brand' }, h('span', { class: 'pb-wrap' }, h('img', { src: isTsv() ? brandLogo() : 'icons/app-icon.svg', alt: '', width: 42, height: 42, class: isTsv() ? '' : 'pb-icon' }), introDart()), h('div', {}, ...(isTsv() ? [h('b', {}, 'Darttraining'), h('small', {}, 'mit PORRO')] : brandTitle()))),
         h('div', { class: 'pro-top-r' }, fullscreenBtn('icon-btn fs-btn'), getAvatar() ? null : h('button', { class: 'pro-avatar', onClick: goMore, 'aria-label': 'Profil & Mehr' }, avatarInner(name, hIc('user', 'pa-ic'))))),
       h('div', { class: 'pro-hello' },
         getAvatar() ? h('button', { class: 'ph-av', onClick: () => subPage('Profil', () => profileCard(goMore)), 'aria-label': 'Profilbild' }, h('img', { src: getAvatar(), alt: '' })) : null,
@@ -357,7 +359,7 @@ function editQuickStart(idx = 0) {
 function templateHome(s, st) {
   const t = s.theme;
   const items = HOME_ITEMS(s);
-  const brand = h('div', { class: 'hx-brand' }, h('img', { src: brandLogo(), class: 'pb-icon', alt: '', width: 40, height: 40 }), h('div', {}, h('b', {}, 'Darttraining'), h('small', {}, 'mit The Leek')));
+  const brand = h('div', { class: 'hx-brand' }, h('img', { src: brandLogo(), class: 'pb-icon', alt: '', width: 40, height: 40 }), h('div', {}, ...(isTsv() ? [h('b', {}, 'Darttraining'), h('small', {}, 'mit PORRO')] : brandTitle())));
   const streakEl = s.streakHome && st.days ? h('span', { class: 'hx-streak' }, hIc('flame', 'hx-mini'), `${st.days} Tag${st.days === 1 ? '' : 'e'}`) : null;
   const row = it => h('button', { class: 'hx-row', onClick: it.go }, hIc(it.ic), h('span', { class: 'hx-txt' }, h('b', {}, it.title), h('small', {}, it.sub)), h('span', { class: 'hx-chev', html: ICONS.back }));
   const last = lastSession();
@@ -880,11 +882,9 @@ if (profiles.isNew) goWelcome(); else goHome();
 }
 syncAwake();
 const splash = document.getElementById('splash');
-// Splash: höchstens 1,5 s – Ladebalken als Dartpfeil, danach ausblenden
-if (!isTsv()) setTimeout(() => splash.classList.add('wink'), 450);
-setTimeout(() => splash.classList.remove('wink'), 800);
-setTimeout(() => splash.classList.add('hide'), 1150);
-setTimeout(() => splash.remove(), 1500);
+// Splash: PORRO baut sich in gut 1,1 s auf und steht dann kurz; TSV wie bisher 1,5 s
+setTimeout(() => splash.classList.add('hide'), isTsv() ? 1150 : 1600);
+setTimeout(() => splash.remove(), isTsv() ? 1500 : 1900);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {}));

@@ -51,7 +51,7 @@ const duelUrl = (code, game, cfg, res = null) => {
 const decodeRes = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch { return null; } };
 
 async function share(text, url) {
-  if (navigator.share) { try { await navigator.share({ title: 'Darttraining mit The Leek', text, url }); return; } catch { /* abgebrochen */ } }
+  if (navigator.share) { try { await navigator.share({ title: 'PORRO Darttraining', text, url }); return; } catch { /* abgebrochen */ } }
   try { await navigator.clipboard.writeText(`${text}\n${url}`); toast('Link kopiert ✓'); } catch { prompt('Link kopieren:', url); }
 }
 

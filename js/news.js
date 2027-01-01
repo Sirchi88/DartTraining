@@ -5,6 +5,14 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-05', date: '05.01.2027', title: 'Die App heißt jetzt PORRO',
+    games: [],
+    notes: [
+      'Neuer Name, neues Logo, neues App-Icon und neuer Startbildschirm',
+      'Deine Daten, Pläne und Statistiken bleiben unverändert',
+    ],
+  },
+  {
     id: '2027-01-04', date: '04.01.2027', title: 'Zahlenringe, größere Zielzahlen & Lieblingsdoppel-Zoom',
     games: [],
     notes: [

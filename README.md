@@ -1,4 +1,4 @@
-# Darttraining mit The Leek
+# PORRO – Darttraining
 
 Warm-up- und Einspiel-App für Steeldart (PWA, Deutsch, offline nutzbar, Daten nur lokal im Browser).
 

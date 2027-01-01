@@ -82,7 +82,7 @@ export const store = {
     persist();
   },
   exportAll() {
-    return { app: 'Darttraining mit The Leek', exportedAt: new Date().toISOString(), ...data };
+    return { app: 'PORRO Darttraining', exportedAt: new Date().toISOString(), ...data };
   },
 };
 

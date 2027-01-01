@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Darttraining mit The Leek</title>
-  <meta name="description" content="Warm-up- und Einspiel-App für Steeldart">
+  <title>PORRO – Darttraining</title>
+  <meta name="description" content="PORRO – die Trainings-App für Steeldart. Grown on the oche.">
   <meta name="theme-color" content="#121612">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="The Leek">
+  <meta name="apple-mobile-web-app-title" content="PORRO">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=2">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=3">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=3">
   <link rel="preload" href="fonts/rajdhani-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/sora-600.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
@@ -23,12 +23,15 @@
 </head>
 <body>
   <div id="splash" class="splash" aria-hidden="true">
+    <div class="po-stage">
+      <svg class="po-mark" viewBox="0 0 120 120" aria-hidden="true"><g class="po-leaf"><path d="M-6.0 0 L-7.4399999999999995 -16.2 L0 -36 L7.4399999999999995 -16.2 L6.0 0 Z" fill="#5FA82A" transform="translate(44 50) rotate(-27)"/><path d="M-6.0 0 L-7.4399999999999995 -15.3 L0 -34 L7.4399999999999995 -15.3 L6.0 0 Z" fill="#5FA82A" transform="translate(44 50) rotate(24)"/><path d="M-7.0 0 L-8.68 -20.7 L0 -46 L8.68 -20.7 L7.0 0 Z" fill="#7CC242" transform="translate(44 52) rotate(-2)"/></g><g class="po-stem"><rect x="36" y="46" width="16" height="30" rx="0" fill="#7CC242"/><rect x="36" y="74" width="16" height="34" rx="3" fill="#F3EEDC"/></g><g class="po-ring"><circle cx="67" cy="56" r="18.5" fill="none" stroke="#7CC242" stroke-width="13"/></g><g class="po-bull"><circle cx="67" cy="56" r="5.6" fill="#F3EEDC"/></g></svg>
+      <i class="po-floor"></i><i class="po-oche"></i>
+      <img class="po-word" src="icons/porro-wort.svg" alt="">
+      <p class="po-slogan">Grown on the oche.</p>
+    </div>
     <div class="logo-stack">
-      <img src="icons/logo.webp" alt="" width="640" height="640">
-      <img class="wink-img" src="icons/logo-wink.webp" alt="" width="640" height="640">
       <img class="tsv-img" src="icons/tsv.webp" alt="" width="420" height="418">
     </div>
-    <p class="splash-title">Darttraining mit The Leek</p>
     <div class="sp-stripes"><i></i><i></i><i></i><i></i></div>
     <div class="sp-load"><div class="sp-fill"><svg class="sp-dart" viewBox="0 0 64 16" aria-hidden="true"><path d="M2 3 L14 8 L2 13 L6 8 Z" fill="#7CC242"/><rect x="13" y="7" width="10" height="2" fill="#C9CCC0"/><rect x="22" y="5.5" width="18" height="5" rx="2.5" fill="#F3EEDC"/><path d="M40 6.5 L56 7.5 L62 8 L56 8.5 L40 9.5 Z" fill="#C9CCC0"/></svg></div></div>
   </div>

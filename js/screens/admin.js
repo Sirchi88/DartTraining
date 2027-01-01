@@ -210,12 +210,12 @@ export function renderAdmin({ onBack, embedded = false }) {
   function designCard() {
     const cur = store.settings.theme;
     const DESIGNS = [
-      ['pro', 'Pro (Standard)', 'Kennzahlen, Kacheln, Tab-Leiste unten', 'icons/logo.webp'],
+      ['pro', 'Pro (Standard)', 'Kennzahlen, Kacheln, Tab-Leiste unten', 'icons/app-icon.svg'],
       ['leek', 'TheLeek', 'Klassische Kacheln, Lauch-Maskottchen', 'icons/mascot.webp'],
       ['diagonal', 'TheLeek Diagonal', 'Startseite mit schrägen Feldern', 'icons/thrower.webp'],
-      ['clean', 'Clean List', 'Ruhige Liste – minimalistisch', 'icons/logo.webp'],
-      ['today', 'Heute-Karte', 'Tagesfokus mit Start-Button', 'icons/logo.webp'],
-      ['dash', 'Dashboard', 'Kennzahlen + Tab-Leiste unten', 'icons/logo.webp'],
+      ['clean', 'Clean List', 'Ruhige Liste – minimalistisch', 'icons/app-icon.svg'],
+      ['today', 'Heute-Karte', 'Tagesfokus mit Start-Button', 'icons/app-icon.svg'],
+      ['dash', 'Dashboard', 'Kennzahlen + Tab-Leiste unten', 'icons/app-icon.svg'],
       ['tsv', 'TSV', 'TSV 1913 Ettringen – Blau/Rot/Grün', 'icons/tsv.webp'],
     ];
     const BOARDS = [['real', 'Turnier-Original', 'Sisal, helle Felder'], ['noir', 'Dunkel (Noir)', 'Schwarz-grau, rote & grüne Ringe'], ['classic', 'Klassisch', 'Flach, ohne Aufdruck']];

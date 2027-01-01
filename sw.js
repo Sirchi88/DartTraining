@@ -1,5 +1,5 @@
 // Service Worker: alles vorab cachen → App läuft offline.
-const CACHE = 'leek-darttraining-v50';
+const CACHE = 'leek-darttraining-v51';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/app.js', 'js/ui.js', 'js/store.js', 'js/settings.js', 'js/checkouts.js', 'js/chart.js', 'js/wakelock.js', 'js/x01stats.js', 'js/caller.js', 'js/avatar.js', 'js/planicons.js', 'js/fullscreen.js',
@@ -9,7 +9,7 @@ const ASSETS = [
   'js/screens/summary.js', 'js/screens/history.js', 'js/screens/gamestats.js', 'js/games/score65.js', 'js/games/t4d.js', 'js/games/atcx.js', 'js/games/fussball.js', 'js/games/uebergang.js', 'js/games/rounds.js', 'js/games/shanghai.js', 'js/games/halveit.js', 'js/games/jdc.js', 'js/news.js', 'js/screens/admin.js', 'js/screens/versus.js', 'js/screens/custom.js', 'js/screens/learn.js', 'js/screens/week.js', 'js/leave.js', 'js/games/scoring.js', 'js/games/d27.js', 'js/games/setup.js', 'js/games/leave.js', 'js/x01.js', 'js/playercard.js', 'js/kpis.js', 'js/setupui.js', 'js/gameintro.js', 'js/learn/theory.js', 'js/games/x01game.js',
   'js/dash.js', 'js/cpu.js', 'js/profile.js', 'js/screens/dashboard.js', 'js/screens/academy.js', 'js/games/cricket.js', 'js/games/pressure.js', 'js/games/catch40.js', 'js/games/hundred.js', 'js/games/lucky.js', 'js/games/bullhunter.js', 'js/games/ratingtest.js',
   'fonts/bebas-neue.woff2', 'fonts/rajdhani-600.woff2', 'fonts/rajdhani-700.woff2', 'fonts/sora-600.woff2', 'fonts/inter-400.woff2', 'fonts/inter-600.woff2',
-  'media/awake.mp4', 'icons/logo.webp', 'icons/logo-wink.webp', 'icons/mascot.webp', 'icons/duel.webp', 'icons/thrower.webp', 'icons/tsv.webp', 'icons/heart.webp', 'icons/mascot-learn.webp', 'icons/mascot-board.webp',
+  'media/awake.mp4', 'icons/porro-wort.svg', 'icons/mascot.webp', 'icons/duel.webp', 'icons/thrower.webp', 'icons/tsv.webp', 'icons/heart.webp', 'icons/mascot-learn.webp', 'icons/mascot-board.webp',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png', 'icons/app-icon.svg',
 ];
 
