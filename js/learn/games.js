@@ -302,14 +302,33 @@ function transTrain({ root, cfg, rng, onDone, setCleanup }) {
     tip: h('button', { class: 'btn ghost small', 'data-key': 't', onClick: () => { tipOpen = true; paintTip(); } }, 'Tipp'),
     miss: h('button', { class: 'btn ghost small', onClick: () => enter('MISS') }, 'Daneben'),
     next: h('button', { class: 'btn primary small', 'data-key': 'Enter', onClick: () => next() }, 'Weiter'),
+    undo: h('button', { class: 'btn ghost small undo-btn', 'data-key': 'Backspace', onClick: () => undo() }, icon('undo'), 'Undo'),
   };
+  // Undo: Zustand vor jedem Dart merken (inkl. Bewertung & Zählung), Board wird neu gezeichnet
+  let hist = [];
+  const snap = () => ({ rest, d, keys: [...keys], phase, finishes, errors: { ...errors }, tr: { done: tr.done, correct: tr.correct, streak: tr.streak, bestStreak: tr.bestStreak, times: [...tr.times], items: [...tr.items] },
+    fbCls: el.fb.className, fb: [...el.fb.childNodes].map(n => n.cloneNode(true)), darts: ib.darts.map(x => ({ ...x })) });
+  function undo() {
+    const s0 = hist.pop();
+    if (!s0) return;
+    ({ rest, d, phase, finishes } = s0); keys = s0.keys;
+    Object.keys(errors).forEach(k => delete errors[k]); Object.assign(errors, s0.errors);
+    Object.assign(tr, s0.tr);
+    ib.clearDarts();
+    s0.darts.forEach((x, n) => { ib.throwDart(x.key, rng, [x.x, x.y]); ib.markHit(n, sl(x.key)); });
+    el.fb.className = s0.fbCls; el.fb.replaceChildren(...s0.fb);
+    tipOpen = false; t0 = performance.now();
+    sound.play('tap');
+    paint();
+  }
   root.replaceChildren(h('div', { class: 'game learn-game finish-game trans-game fit-screen' },
     h('div', { class: 'stage lg-stage' }, el.head,
       h('div', { class: 'fin-row' }, h('div', { class: 'fin-lbl' }, 'Rest'), el.rest, el.chips), el.fb),
     h('div', { class: 'fin-board' }, ib.el),
-    h('div', { class: 'btn-row fin-btns' }, el.tip, el.miss, el.next)));
+    h('div', { class: 'btn-row fin-btns' }, el.undo, el.tip, el.miss, el.next)));
   const line = (cls, ...kids) => h('div', { class: `tr-line ${cls}` }, ...kids);
   function paint() {
+    el.undo.disabled = !hist.length;
     el.head.replaceChildren(h('span', {}, `Aufgabe ${i + 1}/${cfg.rounds}`), h('span', { class: 'lg-score' }, `✓ ${tr.correct}/${tr.done}`), h('span', {}, phase === 'done' ? 'Aufnahme fertig' : `Dart ${d + 1}/3`));
     el.rest.textContent = rest;
     el.chips.textContent = keys.map(sl).join(' · ') || ' ';
@@ -323,7 +342,7 @@ function transTrain({ root, cfg, rng, onDone, setCleanup }) {
     el.fb.append(line('tr-tip', 'Tipp: ', h('b', {}, sl(t))));
   }
   function startTask() {
-    rest = tasks[i]; d = 0; keys = []; phase = 'aim'; tipOpen = false; t0 = performance.now();
+    rest = tasks[i]; d = 0; keys = []; phase = 'aim'; tipOpen = false; t0 = performance.now(); hist = [];
     ib.clearDarts(); ib.unmarkAll();
     el.fb.className = 'lg-feedback tr-fb';
     el.fb.replaceChildren(line('ask', 'Wirf deine Aufnahme und tipp jeden Treffer aufs Board.'));
@@ -331,6 +350,7 @@ function transTrain({ root, cfg, rng, onDone, setCleanup }) {
   }
   function enter(k, at = null) {
     if (phase !== 'aim') return;
+    hist.push(snap());
     const left = 3 - d;
     const exA = expertAim(tasks[i], keys);
     const b = exA ? { t: exA } : bestTarget(rest, left);

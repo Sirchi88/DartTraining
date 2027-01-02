@@ -5,6 +5,11 @@ import { gameById } from './games/registry.js';
 
 export const RELEASES = [
   {
+    id: '2027-01-09', date: '09.01.2027', title: 'Übergänge üben mit Undo',
+    games: [],
+    notes: ['Übergänge üben: jeder Dart lässt sich mit Undo (oder ⌫) zurücknehmen – inklusive Bewertung und Zählung. So kannst du einfach ausprobieren, was bei einem anderen Wurf passiert.'],
+  },
+  {
     id: '2027-01-08', date: '08.01.2027', title: 'Aufgeräumt: nur noch Dashboard & TSV',
     games: [],
     notes: [
